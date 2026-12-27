@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const directory = require('./directory_helpers.cjs');
+
+test('同组织去重、多组织归属、筛选与调动保留成员编号',()=>{
+  const {run}=directory("members");
+  run('people.set("p","小林");members=[{person:"p",unit:"A",id:"M1",rid:"r1",role:"测试",type:"外包"}]');
+  assert.equal(run('duplicate("A","p")'),true);
+  assert.equal(run('duplicate("B","p")'),false);
+  assert.equal(run('matches("A","测试","外包","小林").length'),1);
+  assert.equal(run('matches("A","测试","正式","小林").length'),0);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(memberFields("B","p","测试","外包",members[0]))')),
+    [{name:"S.组织单元ID",value:[{text:"B",type:"text"}]}]);
+});
+test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
+  const {run,node,requests}=directory("members");
+  run(`
+    units=[{id:"A",name:"一组"},{id:"B",name:"二组"}];
+    members=[{unit:"A",person:"p",rid:"r1",role:"测试",type:"正式"},
+             {unit:"A",person:"p",rid:"r2",role:"产品",type:"正式"}];
+    const history={replaceState(){}};
+    dialog=(title,html,label,submit)=>{globalThis.fieldsHtml=html;globalThis.save=submit};
+    editMember(members[0]);
+  `);
+  assert.doesNotMatch(run('fieldsHtml'),/所属组织|id="org"/);
+  node('role').value='后端研发';
+  node('type').value='正式';
+  const result=await run('save()');
+  assert.equal(requests.length,1);
+  assert.deepEqual(requests[0][1].record,{id:'r1',payloadFieldList:[
+    {name:'S.角色',value:[{text:'后端研发',type:'text'}]}
+  ]});
+  assert.equal(result.check(),false);
+  run('members[0].role="后端研发"');
+  assert.equal(result.check(),true);
+  run('editMember(null)');
+  assert.match(run('fieldsHtml'),/所属组织<select id="org"/);
+});
+test('批量逐人提交，遇到失败停止，不重复写入',async()=>{
+  const {run,requests}=directory("members");
+  run('const original=write;write=(...args)=>args[3][0].value[0].id==="p2"?Promise.reject(Error("写入结果未知")):original(...args)');
+  const result=await run('addPeople("A",["p1","p2","p3"],"测试","正式")');
+  assert.match(result.message,/已添加 1 人/);
+  assert.equal(requests.length,1);
+  assert.equal(requests[0][1].tableName,"组织成员");
+  assert.equal(requests[0][1].record.payloadFieldList[0].value[0].id,"p1");
+});

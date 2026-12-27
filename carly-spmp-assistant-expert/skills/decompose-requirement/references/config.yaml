@@ -1,0 +1,140 @@
+# decompose-requirement 的唯一业务配置。改列、改可填字段、改状态枚举都改这里，模板与脚本不用动。
+
+app: SPMP
+title: 需求拆解管理看板
+subtitle: SPMP
+
+project:
+  filter_field: S.项目ID
+  id_field: S.项目ID
+  name_field: S.项目
+  # 项目下拉的取值来源：直接取「签约项目」表里的 项目ID / 项目
+  # 创建首条需求时仅从签约项目选择项目 ID，项目名称由平台关联。
+  contract_table: 签约项目
+  source_app: SPMP
+  source_table: 签约项目
+  status_field: ""
+  active_status: ""
+
+# 左上角「盒子」抽屉：客户需求列表 + 新增（客户需求、描述），自动带上当前项目
+requirements:
+  label: 客户需求
+  app: SPMP
+  table: 客户需求
+  pk: S.需求ID
+  title: S.客户需求
+  meta: [S.描述]
+  project_field: S.项目ID
+  project_name_field: S.项目
+  fields:
+    - name: S.客户需求
+      label: 客户需求
+      required: true
+    - name: S.描述
+      label: 描述
+      type: textarea
+
+columns:
+  - key: domain
+    label: 业务领域
+    table: 业务领域
+    pk: S.领域ID
+    title: S.领域
+    desc: S.描述
+    meta: [S.项目, S.描述]
+    project_form: true
+    fields:
+      - name: S.领域
+        label: 名称
+        required: true
+      - name: S.描述
+        label: 描述
+        type: textarea
+
+  - key: subcontract
+    label: 专业分包
+    table: 专业分包
+    pk: S.专业ID
+    title: S.专业分包
+    desc: S.描述
+    fk: S.领域ID
+    meta: [S.角色, S.描述]
+    fields:
+      - name: S.专业分包
+        label: 名称
+        required: true
+      - name: S.角色
+        label: 角色
+      - name: S.描述
+        label: 描述
+        type: textarea
+
+  - key: module
+    label: 系统模块
+    table: 系统模块
+    pk: S.模块ID
+    title: S.系统模块
+    desc: S.描述
+    fk: S.分包ID
+    # 关联字段名为分包ID，存的是上级「专业分包」的专业ID
+    parent_pk: S.专业ID
+    meta: [S.描述]
+    fields:
+      - name: S.系统模块
+        label: 名称
+        required: true
+      - name: S.描述
+        label: 描述
+        type: textarea
+
+  - key: structure
+    label: 模块结构
+    table: 模块结构
+    pk: S.结构ID
+    title: S.模块结构
+    desc: S.描述
+    fk: S.模块ID
+    meta: [S.描述]
+    fields:
+      - name: S.模块结构
+        label: 名称
+        required: true
+      - name: S.描述
+        label: 描述
+        type: textarea
+
+  - key: process
+    label: 工序细项
+    table: 工序细项
+    pk: S.工序ID
+    title: S.工序细项
+    desc: S.描述
+    fk: S.结构ID
+    # 这一列额外按「客户需求」筛选：只显示 S.需求ID 命中右侧所选需求的记录
+    req_field: S.需求ID
+    # 角色仅从上级专业分包读取，不写入工序细项。
+    meta: [S.描述, S.估点, S.状态]
+    inherit:
+      - field: S.角色
+        label: 角色
+        ancestor: subcontract
+        source: S.角色
+        display_only: true
+    fields:
+      - name: S.需求ID
+        label: 客户需求
+        type: ref
+        table: 客户需求
+        value: S.需求ID
+        title: S.客户需求
+        project_field: S.项目ID
+        required: true
+      - name: S.工序细项
+        label: 工序细项
+        required: true
+      - name: S.描述
+        label: 描述
+        type: textarea
+      - name: S.估点
+        label: 估点
+        type: number

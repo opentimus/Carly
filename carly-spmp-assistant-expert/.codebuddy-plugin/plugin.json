@@ -1,0 +1,190 @@
+{
+  "name": "carly-expert",
+  "version": "1.0.0",
+  "description": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and authorized chatbot notifications.",
+  "author": {
+    "name": "timus",
+    "email": "info@timus.chat"
+  },
+  "license": "Apache-2.0",
+  "agents": [
+    "./agents/carly-expert.md"
+  ],
+  "skills": [
+    "./skills/timus-app-data",
+    "./skills/manage-organization",
+    "./skills/manage-organization-member",
+    "./skills/manage-todo",
+    "./skills/send-chatbot-notification",
+    "./skills/manage-defect",
+    "./skills/manage-project-plan",
+    "./skills/manage-task-progress",
+    "./skills/manage-channel",
+    "./skills/manage-customer-project",
+    "./skills/manage-project",
+    "./skills/decompose-requirement",
+    "./skills/manage-project-pricing",
+    "./skills/manage-receivable-payable",
+    "./skills/manage-cash-flow",
+    "./skills/analyze-business",
+    "./skills/business-overview"
+  ],
+  "dependencies": {
+    "connectors": [
+      "timus-runtime"
+    ]
+  },
+  "expertType": "agent",
+  "agentName": "carly-expert",
+  "displayName": {
+    "en": "Carly",
+    "zh": "卡利"
+  },
+  "profession": {
+    "en": "Carly",
+    "zh": "卡利"
+  },
+  "displayDescription": {
+    "en": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and authorized chatbot notifications.",
+    "zh": "个人事务助理，支持合作渠道、客户关系、签约项目、项目定价、应收应付、实收实付、经营分析、需求拆解、项目计划、任务进度、待办派发、缺陷管理、组织管理、成员管理及会话通知。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "10-ProjectQuality",
+  "defaultInitPrompt": {
+    "en": "Assign a todo for Barry",
+    "zh": "给 Barry 安排一个待办"
+  },
+  "plugin": "carly-expert",
+  "tags": [
+    {
+      "en": "Todo Dispatch",
+      "zh": "待办派发"
+    },
+    {
+      "en": "Board Review",
+      "zh": "看板查看"
+    },
+    {
+      "en": "Data Entry",
+      "zh": "数据录入"
+    },
+    {
+      "en": "Chatbot Notifications",
+      "zh": "会话通知"
+    },
+    {
+      "en": "Defect Management",
+      "zh": "缺陷管理"
+    },
+    {
+      "en": "Project Planning",
+      "zh": "项目计划"
+    },
+    {
+      "en": "Task Progress",
+      "zh": "任务进度"
+    },
+    {
+      "en": "Channel management",
+      "zh": "渠道管理"
+    },
+    {
+      "en": "Project Management",
+      "zh": "项目管理"
+    },
+    {
+      "en": "Customers and Projects",
+      "zh": "客户与项目"
+    },
+    {
+      "en": "Requirements Breakdown",
+      "zh": "需求拆解"
+    },
+    {
+      "en": "Project Pricing",
+      "zh": "项目定价"
+    },
+    {
+      "en": "Receivables and Payables",
+      "zh": "应收应付"
+    },
+    {
+      "en": "Payment Management",
+      "zh": "实收实付"
+    },
+    {
+      "en": "Financial Analytics",
+      "zh": "经营分析"
+    },
+    {
+      "en": "Organizations",
+      "zh": "组织管理"
+    },
+    {
+      "en": "Members",
+      "zh": "成员管理"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "en": "Assign a todo for Barry",
+      "zh": "给 Barry 安排一个待办"
+    },
+    {
+      "en": "Show my todo board",
+      "zh": "看待办泳道看板"
+    },
+    {
+      "en": "Manage organizations",
+      "zh": "打开组织管理"
+    },
+    {
+      "en": "Manage members",
+      "zh": "打开成员管理"
+    },
+    {
+      "en": "Open the defect board",
+      "zh": "打开缺陷管理看板"
+    },
+    {
+      "en": "Create a project plan",
+      "zh": "创建项目计划"
+    },
+    {
+      "en": "Show task progress",
+      "zh": "进入任务管理页"
+    },
+    {
+      "en": "Open channel management",
+      "zh": "打开渠道管理"
+    },
+    {
+      "en": "Open project management",
+      "zh": "打开项目管理"
+    },
+    {
+      "en": "Open customer and project cards",
+      "zh": "打开客户与项目卡片"
+    },
+    {
+      "en": "Open the requirements breakdown board",
+      "zh": "打开需求拆解看板"
+    },
+    {
+      "en": "Open Project Pricing",
+      "zh": "打开项目定价"
+    },
+    {
+      "en": "Open Receivables and Payables",
+      "zh": "打开应收应付"
+    },
+    {
+      "en": "Open Payment Management",
+      "zh": "打开实收实付"
+    },
+    {
+      "en": "Open Financial Analytics",
+      "zh": "打开经营分析"
+    }
+  ]
+}

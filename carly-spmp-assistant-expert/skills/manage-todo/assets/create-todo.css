@@ -1,0 +1,57 @@
+button.create-primary{background:#2563db;border-color:#2563db;color:white;font-weight:600;padding:7px 14px;min-height:33px}
+button.create-primary:hover{background:#1c53c0;color:white}
+#creator{position:fixed;inset:auto;z-index:80;width:min(460px,calc(100vw - 24px));max-width:none;max-height:min(78vh,720px);height:auto;
+  margin:0;padding:0;background:var(--bg);color:var(--text);border:1px solid var(--line-soft);border-radius:14px;
+  box-shadow:0 18px 50px #0006;overflow:hidden;display:none;flex-direction:column}
+#creator[open]{display:flex}
+#creator::backdrop{background:transparent}
+#creator header,#creator .spread{display:flex;align-items:center;gap:10px}
+#creator header{justify-content:space-between;padding:14px 16px 8px;flex:0 0 auto}
+#creator h2{margin:0;font-size:15px;font-weight:600}
+#dismiss{border:0;background:none;font-size:19px;line-height:1;padding:2px 5px;color:var(--hint);border-radius:6px}
+#dismiss:hover{color:var(--text);background:var(--head)}
+#editor{flex:1;min-height:0;overflow:auto;padding:10px 16px 16px}
+#creator label{font-weight:500;font-size:12px}
+#creator select,#creator textarea,#creator input:not([type=checkbox]){display:block;border:1px solid var(--line-soft);background:var(--head);color:var(--text);padding:8px 10px;border-radius:8px;width:100%;min-width:0;font:inherit;font-size:12.5px;outline-color:var(--st1)}
+#creator textarea{resize:vertical;margin:8px 0;line-height:1.5;min-height:58px}
+@media (forced-colors:none){
+  #creator select{
+    appearance:none;
+    -webkit-appearance:none;
+    padding-right:32px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 11px center;
+    background-size:12px 8px;
+  }
+}
+#draftUnit{margin:6px 0 12px}
+#creator .spread>:first-child{flex:1;min-width:0}
+#creator .spread button{flex-shrink:0}
+#creator .draft{padding:10px 12px 12px;background:var(--head);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+#creator .draft input[type=checkbox]{accent-color:#2563db;vertical-align:middle;margin:0 6px 2px 0}
+#creator .draft input[inputmode]{width:34%}
+#creator .draft button{background:none;border:0;color:var(--hint);padding:2px 5px;font-size:12px}
+#creator .draft button:hover{color:var(--err)}
+#appendDraft{width:100%;background:none;border:1px dashed var(--line-soft);padding:9px;color:var(--muted)}
+#appendDraft:hover{color:var(--text);border-color:var(--muted)}
+#creator footer{padding:11px 16px 12px;border-top:1px solid var(--line);background:var(--head);flex:0 0 auto}
+#selectedCount{font-size:12px;color:var(--muted)}
+#feedback:not(:empty),#creator .error{color:var(--warn);margin:5px 0;overflow-wrap:anywhere;max-height:78px;overflow:auto;font-size:12px}
+#creator button:disabled{opacity:.5;cursor:default}
+
+/* 负责人行右侧 + 号：轻量新增待办浮层（只需输入待办文本） */
+.quick-create{position:fixed;z-index:80;width:min(320px,calc(100vw - 24px));padding:14px 14px 12px;
+  background:var(--bg);border:1px solid var(--line-soft);border-radius:12px;box-shadow:0 16px 42px #0006}
+.quick-create.hidden{display:none!important}
+.quick-create .qc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.quick-create .qc-head b{font-size:14px;font-weight:600}
+#qcClose{border:0;background:none;font-size:18px;line-height:1;padding:1px 5px;color:var(--hint);border-radius:6px}
+#qcClose:hover{color:var(--text);background:var(--head)}
+.quick-create .qc-who{font-size:11.5px;color:var(--hint);margin-bottom:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-create #qcTask{display:block;width:100%;min-width:0;border:1px solid var(--line-soft);background:var(--head);color:var(--text);
+  padding:9px 10px;border-radius:8px;font:inherit;font-size:12.5px;outline-color:var(--st1)}
+.quick-create #qcError{color:var(--warn);font-size:12px;margin-top:6px;overflow-wrap:anywhere}
+.quick-create #qcError:empty{display:none}
+.quick-create .qc-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:11px}
+.quick-create .qc-actions button{min-height:30px;padding:5px 13px;font-size:12px;font-weight:400}

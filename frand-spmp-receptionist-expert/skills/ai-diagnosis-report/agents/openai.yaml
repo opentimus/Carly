@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目管理与 AI 分工测评"
+  short_description: "通过十轮开放访谈，从项目管理现状诊断组织成熟度，给出三项改进与投入量级，生成 HTML 报告"
+  default_prompt: "请用 $ai-diagnosis-report 开始测评。"

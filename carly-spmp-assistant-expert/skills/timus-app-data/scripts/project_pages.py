@@ -1,0 +1,227 @@
+"""项目计划和任务进度共用的本机预览、导出与写入范围。"""
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+from build_cred import read_connector, write_cred
+from skill_files import load_builder, read_template
+
+SKILLS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SKILLS / "manage-task-progress/scripts"))
+
+
+def _value_text(value) -> str:
+    if isinstance(value, dict):
+        value = value.get("value")
+    if isinstance(value, list):
+        if not value:
+            return ""
+        first = value[0]
+        if isinstance(first, dict):
+            return str(first.get("text") or first.get("name") or "")
+        return "" if first is None else str(first)
+    return "" if value is None else str(value)
+
+
+def _value_float(value) -> float:
+    try:
+        number = float(_value_text(value).strip())
+    except ValueError:
+        return 0.0
+    if not math.isfinite(number):
+        return 0.0
+    return round(number, 2)
+
+
+def _value_int(value) -> int:
+    try:
+        number = float(_value_text(value).strip())
+    except ValueError:
+        return 0
+    if not math.isfinite(number):
+        return 0
+    return int(round(number))
+
+
+def _plan_day(value):
+    number = _value_int(value)
+    return number if number > 0 else None
+
+
+def render_template(path: Path, dynamic=False) -> str:
+    template = read_template(path)
+    if dynamic:
+        bootstrap = (SKILLS / "timus-app-data/assets/bootstrap.js").read_text(encoding="utf-8")
+        head, body = template.split("<script>\n", 1)
+        script, tail = body.split("</script>", 1)
+        template = (head + "<script>\nfunction startPage(initialData){\n"
+                    + script.replace("__PLAN_DATA__", "initialData") + "\n}\n"
+                    + bootstrap + "</script>" + tail)
+    api = (SKILLS / "timus-app-data/assets/api.js").read_text(encoding="utf-8")
+    return template.replace("__API_JS__", api)
+
+
+def export_html(page: str, target: Path, relay_port: int) -> dict:
+    config = read_connector()
+    if any(v and v in page for v in (config["token"], config["base"])):
+        raise ValueError("导出内容含连接器凭据或网关地址")
+    target = target.expanduser().resolve()
+    if target.name == "timus-cred.js":
+        raise ValueError("输出文件不能使用凭据文件名")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    cred = write_cred(target.parent, relay_port, False)
+    target.write_text(page, encoding="utf-8")
+    return cred
+
+
+def shell(kind, team):
+    if kind == "progress":
+        empty = {"projects": [], "rows": [], "plans": [], "status_options": []}
+        return load_builder("manage-task-progress").render_html(empty, 0, team, dynamic=True)
+    return load_builder("manage-project-plan").render_html({}, team, dynamic=True, relay_port=0)[0]
+
+
+def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
+    from prepare_progress import DEFAULT_APP, LOGICAL_FIELDS, PACK, lookup_text, prepare, resolve_fields
+    from pack_lib import load_pack, resolve_app
+
+    if kind == "progress":
+        team, payload, _, _ = prepare(DEFAULT_APP, project, prefetch=prefetch, pack=pack, fetch=fetch)
+        return team, payload
+    import timus_api
+    if fetch is None:
+        fetch = timus_api.fetch_all
+    input_id = str(data.get("project_id") or data.get("S.项目ID") or "")
+    if project and input_id and project != input_id:
+        raise ValueError("输入数据与指定的项目 ID 不一致")
+    selected = project or input_id
+    pack = pack or load_pack(str(PACK), target_app=DEFAULT_APP)
+    app = resolve_app(pack, DEFAULT_APP)
+    team = str(pack["apps"][app]["team_code"])
+    fproj = resolve_fields(pack, app, "签约项目", LOGICAL_FIELDS["project"])
+    fields = resolve_fields(pack, app, "项目计划", LOGICAL_FIELDS["plan"])
+    raw_projects = fetch(team, "签约项目", [],
+                         [fproj["id"], fproj["name"], fproj["status"], fproj["unit"]])
+    projects = []
+    seen = set()
+    for raw in raw_projects:
+        pid = _value_text(timus_api.get_field(raw, fproj["id"]))
+        if not pid or pid in seen:
+            continue
+        seen.add(pid)
+        projects.append({
+            "id": pid,
+            "name": _value_text(timus_api.get_field(raw, fproj["name"])),
+            "status": _value_text(timus_api.get_field(raw, fproj["status"])),
+            "unit": lookup_text(timus_api.get_field(raw, fproj["unit"])),
+        })
+    if not selected and len(projects) == 1:
+        selected = projects[0]["id"]
+    if selected and selected not in seen:
+        raise ValueError("指定的项目不在签约项目列表")
+    name = next((p["name"] for p in projects if p["id"] == selected), "")
+    field_names = list(dict.fromkeys(fields.values()))
+    raw_plans = fetch(team, "项目计划", [], field_names)
+    plans = {p["id"]: [] for p in projects}
+    positions = {}
+    for raw in raw_plans:
+        pid = _value_text(timus_api.get_field(raw, fields["project_id"]))
+        if pid not in plans:
+            continue
+        pos = positions.get(pid, 0) + 1
+        positions[pid] = pos
+        start = _plan_day(timus_api.get_field(raw, fields["day_start"]))
+        end = _plan_day(timus_api.get_field(raw, fields["day_end"]))
+        if start and end and end < start:
+            end = start
+        priority = _value_int(timus_api.get_field(raw, fields["priority"]))
+        if priority <= 0:
+            priority = pos
+        plans[pid].append({
+            "id": str(raw.get("id") or ""),
+            "里程碑": _value_text(timus_api.get_field(raw, fields["milestone"])),
+            "任务": _value_text(timus_api.get_field(raw, fields["task"])),
+            "角色": _value_text(timus_api.get_field(raw, fields["role"])),
+            "估点": _value_float(timus_api.get_field(raw, fields["point"])),
+            "优先级": priority,
+            "第几天开始": start,
+            "第几天结束": end,
+            "状态": _value_text(timus_api.get_field(raw, fields["status"])),
+        })
+    for items in plans.values():
+        items.sort(key=lambda row: (0, row["优先级"]) if row["优先级"] > 0 else (1, 0))
+    from pack_lib import resolve_table
+    plan_table = resolve_table(pack, app, "项目计划")
+    status_options = list((pack["apps"][app].get("options") or {}).get(
+        plan_table + "." + fields["status"], []))
+    return team, {
+        "project_id": selected,
+        "selected_project": selected,
+        "project_name": name,
+        "projects": projects,
+        "plansByProject": plans,
+        "planStatusOptions": status_options,
+        "fields": {"project_id": fproj["id"], "plan": fields},
+        "rows": data.get("rows", []),
+        "draft_project_id": input_id if data.get("rows") else "",
+    }
+
+
+def preview(kind: str, project: str, data: dict, prefetch: bool) -> str:
+    team, payload = bootstrap(kind, project, data, prefetch)
+    if kind == "progress":
+        return load_builder("manage-task-progress").render_html(payload, 0, team)
+    return load_builder("manage-project-plan").render_html(payload, team, projects=payload["projects"], relay_port=0)[0]
+
+
+def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
+    """仅允许计划、进度和导入工序细项各自需要的操作。"""
+    app, table = payload.get("appName"), payload.get("tableName")
+    record = payload.get("record")
+    if not isinstance(record, dict):
+        return False
+    if kind == "plan" and (app, table) == (team, "工序细项"):
+        if operation == "page":
+            return True
+        return (operation == "edit" and bool(record.get("id"))
+                and record.get("payloadFieldList") == [{"name": "S.状态", "value": "已下发"}])
+    if app != team:
+        return False
+    if kind == "progress" and table == "组织成员":
+        return operation == "page"   # 导入计划时按交付单元与角色挑选负责人，只读
+    if kind == "progress" and table == "缺陷问题":
+        # 卡片缺陷抽屉：读缺陷，只允许改状态，且只在 待启动/处理中/已完成 之间循环
+        if operation == "page":
+            return True
+        fields = record.get("payloadFieldList")
+        return (operation == "edit" and bool(record.get("id"))
+                and isinstance(fields, list) and len(fields) == 1
+                and isinstance(fields[0], dict)
+                and fields[0].get("name") == "S.状态"
+                and fields[0].get("value") in ("待启动", "处理中", "已完成"))
+    if kind == "plan":
+        if operation == "page" and table in ("客户需求", "模块结构", "系统模块", "专业分包"):
+            return True
+        if table != "项目计划" or operation not in ("page", "add", "edit", "delete"):
+            return False
+    elif table not in ("任务进度", "项目计划"):
+        return False
+    if operation == "page":
+        return True
+    if operation == "delete":
+        deletable = ("任务进度", "项目计划") if kind == "progress" else ("项目计划",)
+        return table in deletable and bool(record.get("id"))
+    if operation not in ("edit", "add") or (operation == "edit" and not record.get("id")):
+        return False
+    names = {"S.任务", "S.里程碑", "S.估点"}
+    if operation == "add":
+        names.add("S.项目ID")
+    if table == "项目计划":
+        names.update(("S.第几天开始", "S.第几天结束", "S.角色", "S.备注", "S.状态"))
+    else:
+        names.update(("S.开始时间", "S.结束时间", "S.任务状态", "S.负责人", "S.角色"))
+    fields = record.get("payloadFieldList")
+    return isinstance(fields, list) and bool(fields) and all(
+        isinstance(f, dict) and f.get("name") in names and f.get("value") is not None for f in fields)

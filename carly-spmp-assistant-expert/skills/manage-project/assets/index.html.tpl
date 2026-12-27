@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__STYLE_CSS__</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <button class="ghost small hidden" id="btnBack" data-act="back">← 返回项目</button>
+    <div class="masthead-top">
+      <div class="masthead-lead">
+        <h1 id="pageTitle">项目管理</h1>
+        <p class="sub hidden" id="pageSub"></p>
+      </div>
+    </div>
+    <div class="badges" id="badges">
+      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>签约项目 <b id="statProjects">—</b></span>
+      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9M16 4l1 1M20 8l-1-1"/></svg>进行中 <b id="statActive">—</b></span>
+      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>定价明细 <b id="statPrices">—</b></span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <div id="projectStatusFilters" class="status-filters" role="group" aria-label="项目状态">
+        <button type="button" data-status="" aria-pressed="true">全部</button>
+        <button type="button" data-status="待启动" aria-pressed="false">待启动</button>
+        <button type="button" data-status="进行中" aria-pressed="false">进行中</button>
+        <button type="button" data-status="已结束" aria-pressed="false">已结束</button>
+      </div>
+      <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="filterCards" aria-label="搜索" placeholder="搜索项目、客户、交付单元"></label>
+    </nav>
+  </header>
+
+  <div class="conn hidden" id="connBar"></div>
+
+  <section id="viewProjects">
+    <div class="cust-grid" id="projectGrid"></div>
+  </section>
+
+  <section id="viewDetail" class="hidden">
+    <div class="detail-section">
+      <div class="detail-head">
+        <div>
+          <h2>定价标准明细</h2>
+          <p class="hint" id="pricingHint"></p>
+        </div>
+      </div>
+      <div class="pricing-list" id="pricingList"></div>
+    </div>
+  </section>
+</div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script src="timus-cred.js"></script>
+<script>
+__APP_JS__</script>
+</body>
+</html>

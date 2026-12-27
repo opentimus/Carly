@@ -1,0 +1,337 @@
+"""One loopback server per Carly workspace and connector identity."""
+import json
+import selectors
+import socketserver
+import threading
+import time
+import traceback
+from contextlib import nullcontext
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+try:
+    from vaultfs import activate as _vault_activate
+    _vault_activate()
+except ImportError:
+    pass
+
+from client import state_dir, MAX_REQUEST
+from pages import Pages, PROJECT, DIRECTORY, SKILLS, stamp
+from cache import TTL
+from router import ROOT, registry
+from build_cred import read_connector, ENV_FILE, MCP_FILE
+from csp_relay import upstream_post
+import config_page
+import directory_policy
+
+HOST = "127.0.0.1"
+API_PREFIX = "api/internal/lowcode/normal/app/table/record/"
+# 页面内每 4 分钟心跳一次（见 HEARTBEAT），打开的标签页会持续续活本机服务；
+# 全部标签页关闭后再空闲一天才退出，避免页面放久后 fetch 直接 Failed to fetch。
+IDLE = 86400
+HEARTBEAT = (b"<script>setInterval(function(){"
+             b"fetch('./alive',{cache:'no-store'}).catch(function(){})"
+             b"},240000)</script>")
+
+
+def settings_stamp():
+    return tuple(stamp(p) if p.exists() else None for p in (ENV_FILE, MCP_FILE))
+
+
+CODE_FILES = (*Path(ROOT, "runtime").glob("*.py"), *SKILLS.glob("*/scripts/*.py"))
+
+
+def code_stamp():
+    try:
+        return tuple(stamp(path) for path in CODE_FILES)
+    except FileNotFoundError:
+        return None
+
+
+class LocalServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # A loopback-only listener needs no reverse DNS lookup.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
+def cacheable(result):
+    status, payload = result
+    if status != 200 or len(payload)>512*1024:
+        return False
+    try:
+        data = json.loads(payload)
+        rows = data.get("data", data)
+        return (not data.get("errorCode") and data.get("success") is not False
+                and isinstance(rows.get("rows"), list) and not rows.get("pageToken")
+                and int(rows.get("total") or 0) <= len(rows["rows"]))
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
+class Handler(BaseHTTPRequestHandler):
+    # Reuse this thread and its upstream TLS connection for adjacent requests.
+    protocol_version = "HTTP/1.1"
+    timeout = 15
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, data=b"", mime="application/json"):
+        if not isinstance(data, bytes):
+            data = json.dumps(data, ensure_ascii=False).encode()
+        if status >= 400:
+            # A rejected POST may still have unread bytes on the connection.
+            self.close_connection = True
+        self.send_response(status)
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.send_header("Content-Type", mime+"; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'; connect-src 'self'; base-uri 'none'")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_error(self, error):
+        """把未预期的异常写入本机服务日志，便于定位根因。"""
+        try:
+            log = Path(state_dir()) / "server.log"
+            if log.exists() and log.stat().st_size > 512 * 1024:
+                log.write_text("", encoding="utf-8")
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            with log.open("a", encoding="utf-8") as stream:
+                stream.write("[{}] {}: {}\n".format(stamp, type(error).__name__, error))
+                stream.write(traceback.format_exc())
+        except OSError:
+            pass
+
+    def locate(self):
+        if self.headers.get("Host") != self.server.host:
+            self.reply(403)
+            return
+        if settings_stamp() != self.server.settings:
+            self.reply(409, {"errorMessage": "连接配置已变化，请重新打开页面"})
+            return
+        try:
+            found = self.server.pages.locate(urlsplit(self.path).path)
+        except Exception:
+            self.reply(503, {"errorMessage":"页面配置异常，请运行诊断"})
+            return
+        if not found:
+            self.reply(404)
+        return found
+
+    def redirect_go(self, query):
+        """左侧导航统一入口：按路由 key 生成（或复用）当前会话地址后跳转。"""
+        if self.headers.get("Host") != self.server.host:
+            return self.reply(403)
+        if settings_stamp() != self.server.settings:
+            return self.reply(409, {"errorMessage": "连接配置已变化，请重新打开页面"})
+        route = (parse_qs(query).get("route") or [""])[0].strip()
+        row = registry()[0].get(route)
+        if not row or "view" not in row:
+            return self.reply(404)
+        try:
+            path, _ = self.server.pages.launch({"route": route})
+        except ValueError as error:
+            return self.reply(400, {"errorMessage": str(error)})
+        self.send_response(302)
+        self.send_header("Location", "http://" + self.server.host + path)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'; connect-src 'self'; base-uri 'none'")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self):
+        parts = urlsplit(self.path)
+        if parts.path == "/go":
+            return self.redirect_go(parts.query)
+        found = self.locate()
+        if not found:
+            return
+        page, suffix, session = found
+        if not suffix:
+            html = page.html
+            if isinstance(html, bytes):
+                html = html.replace(b"</body>", HEARTBEAT + b"</body>", 1) if b"</body>" in html else html + HEARTBEAT
+            else:
+                html = html.replace("</body>", HEARTBEAT.decode() + "</body>", 1) if "</body>" in html else html + HEARTBEAT.decode()
+            return self.reply(200, html, "text/html")
+        if suffix == "alive":
+            return self.reply(200, {"ok": True})
+        if page.view == "config" and suffix == "config/load":
+            try:
+                return self.reply(200, config_page.state())
+            except (config_page.PackError, OSError) as error:
+                return self.reply(400, {"errorMessage": str(error)})
+        if suffix == "bootstrap" and page.view in PROJECT:
+            try:
+                payload = self.server.pages.bootstrap(page, session)
+            except ValueError as error:
+                return self.reply(400, {"errorMessage":str(error)})
+            except RuntimeError as error:
+                self.log_error(error)
+                return self.reply(502, {"errorMessage":"读取项目失败：" + str(error)})
+            except Exception as error:
+                self.log_error(error)
+                return self.reply(500, {"errorMessage":"读取项目失败：本机服务内部错误，请查看服务日志或重新打开页面"})
+            return self.reply(200, payload)
+        self.reply(404)
+
+    def do_POST(self):
+        if (self.headers.get("Origin") != "http://"+self.server.host
+                or self.headers.get_content_type() != "application/json"):
+            return self.reply(403)
+        found = self.locate()
+        if not found:
+            return
+        page, suffix, _ = found
+        if page.view == "config":
+            if suffix not in ("config/save", "config/sync"):
+                return self.reply(404)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 2**20:
+                    return self.reply(400)
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict):
+                    return self.reply(400, {"errorMessage": "请求格式错误"})
+                if suffix == "config/sync":
+                    result = config_page.sync(data.get("version"), str(data.get("app") or ""))
+                else:
+                    with self.server.write_lock:
+                        result = config_page.save(data.get("config"), data.get("version"))
+            except config_page.ConflictError as error:
+                return self.reply(409, {"errorMessage": str(error)})
+            except config_page.RemoteError as error:
+                return self.reply(502, {"errorMessage": str(error) or "同步远端失败"})
+            except (config_page.PackError, ValueError, TypeError, KeyError) as error:
+                return self.reply(400, {"errorMessage": str(error) or "配置校验失败"})
+            except OSError:
+                return self.reply(500, {"errorMessage": "保存配置失败，请检查文件权限后重试"})
+            return self.reply(200, result)
+        if not suffix.startswith(API_PREFIX):
+            return self.reply(404)
+        op = suffix[len(API_PREFIX):]
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 2**20:
+                return self.reply(400)
+            body = self.rfile.read(size)
+            data = json.loads(body)
+            if not page.allowed(op, data):
+                return self.reply(403, {"errorMessage":"该页面没有此操作权限"})
+        except directory_policy.DirectoryError as err:
+            return self.reply(403, {"errorMessage":str(err)})
+        except (TypeError, AttributeError, KeyError, ValueError):
+            return self.reply(400)
+        guarded = page.view in DIRECTORY and op != "page"
+        with self.server.write_lock if guarded else nullcontext():
+            if guarded:
+                try:
+                    directory_policy.validate(page.view, op, data["record"], page.directory)
+                except directory_policy.DirectoryError as err:
+                    return self.reply(409, {"errorMessage":str(err)})
+                except Exception:
+                    return self.reply(409, {"errorMessage":"目录校验失败，未提交修改，请刷新核对"})
+            target = suffix[3:]
+            query = urlsplit(self.path).query
+            if query:
+                target += "?" + query
+            headers = {"Authorization":"Bearer "+self.server.token, "Content-Type":"application/json",
+                       "Accept":"application/json"}
+            def forward():
+                status, payload, _ = upstream_post(target, body, headers, retry=op=="page")
+                return status, payload
+
+            cache = self.server.pages.queries
+            try:
+                if op == "page":
+                    ttl = TTL.get(data["tableName"], 0)
+                    if page.view in DIRECTORY or page.view in ("receivable", "payment", "pricing", "analytics"):
+                        ttl = 0
+                    if "pageToken=" in query or len(body) > 65536:
+                        ttl = 0
+                    result = cache.get((target, body), ttl, forward, cacheable)
+                else:
+                    cache.invalidate()
+                    try:
+                        result = forward()
+                    finally:
+                        cache.invalidate(delay=3)
+            except Exception:
+                return self.reply(502, {"errorMessage":"网关连接中断"})
+            self.reply(*result)
+
+
+class Control(socketserver.StreamRequestHandler):
+    timeout = 5
+
+    def handle(self):
+        service = self.server.web
+        try:
+            req = json.loads(self.rfile.readline(MAX_REQUEST+1))
+            stale = service.settings != settings_stamp() or service.code != code_stamp()
+            if req.get("status"):
+                pages = service.pages
+                result = {"running":True, "cached_pages":len(pages.cached),
+                          "page_hits":pages.hits, "page_misses":pages.misses,
+                          "query_hits":pages.queries.hits, "query_misses":pages.queries.misses,
+                          "stale":stale}
+            elif stale:
+                service.retire = True
+                self.server.server_close()
+                result = {"stale":True}
+            else:
+                started = time.perf_counter()
+                path, hit = service.pages.launch(req)
+                result = {"url":"http://"+service.host+path,
+                          "timing":{"page_hit":hit, "prepare_ms":round((time.perf_counter()-started)*1000,2)}}
+        except ValueError as e:
+            result = {"error":str(e)}
+        except Exception:
+            result = {"error":"页面初始化失败，请运行 python3 runtime/doctor.py"}
+        self.wfile.write(json.dumps(result).encode()+b"\n")
+
+
+def main():
+    registry()
+    config = read_connector()
+    if not config["token"]:
+        raise SystemExit("缺少连接器令牌")
+    addr = Path(state_dir()) / "ctl"
+    addr.unlink(missing_ok=True)
+    with LocalServer((HOST,0), Handler) as web, socketserver.UnixStreamServer(str(addr),Control) as ctrl:
+        ctrl.web = web
+        web.host = f"{HOST}:{web.server_port}"
+        web.code = code_stamp()
+        web.settings = settings_stamp()
+        web.token = config["token"]
+        web.pages = Pages()
+        web.write_lock = threading.Lock()
+        web.retire = False
+        identity = addr.stat().st_ino
+        try:
+            with selectors.DefaultSelector() as poll:
+                for srv in (web, ctrl):
+                    poll.register(srv, selectors.EVENT_READ)
+                print("ready", flush=True)
+                while not web.retire:
+                    events = poll.select(IDLE)
+                    if not events:
+                        break
+                    for event, _ in events:
+                        event.fileobj._handle_request_noblock()
+        finally:
+            if addr.exists() and addr.stat().st_ino == identity:
+                addr.unlink()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,165 @@
+/* 界面文案多语种：按 window.__I18N__ 字典翻译已渲染的 DOM 文本（仅 en 生效）。 */
+(function () {
+  var root = document.documentElement;
+  var lang = window.__LANG__ || "zh";
+  if (lang !== "en") {
+    if (root) root.removeAttribute("data-i18n-pending");
+    return;
+  }
+  var DICT = window.__I18N__ || {};
+  var TEXT = DICT.text || {};
+  var PATTERNS = [];
+  (DICT.patterns || []).forEach(function (pair) {
+    try { PATTERNS.push([new RegExp(pair[0]), String(pair[1]).replace(/\{(\d)\}/g, "$$$1")]); } catch (err) {}
+  });
+  var ATTRS = ["placeholder", "title", "aria-label", "alt", "data-status-label"];
+  var SKIP = { SCRIPT: 1, STYLE: 1, PRE: 1, CODE: 1 };
+  var SHORT = [];
+  Object.keys(TEXT).forEach(function (key) { if (key.length <= 6) SHORT.push(key); });
+  SHORT.sort(function (a, b) { return b.length - a.length; });
+  var memo = {};
+  var applying = false;
+  var DEBUG = /[?&]i18n=debug/.test(location.search);
+  var misses = typeof Set === "function" ? new Set() : null;
+
+  function blocked(node) {
+    var el = node.nodeType === 1 ? node : node.parentNode;
+    while (el && el.nodeType === 1) {
+      if (SKIP[el.tagName]) return true;
+      if (el.getAttribute && el.getAttribute("translate") === "no") return true;
+      el = el.parentNode;
+    }
+    return false;
+  }
+
+  function deep(text) {
+    if (memo[text] !== undefined) return memo[text];
+    var out = text;
+    for (var pass = 0; pass < 2; pass++) {
+      /* 句式优先：整句翻译比短词切分更具体，先跑避免长句被拆碎 */
+      for (var j = 0; j < PATTERNS.length; j++) {
+        if (PATTERNS[j][0].test(out)) out = out.replace(PATTERNS[j][0], PATTERNS[j][1]);
+      }
+      for (var i = 0; i < SHORT.length; i++) {
+        if (out.indexOf(SHORT[i]) >= 0) out = out.split(SHORT[i]).join(TEXT[SHORT[i]]);
+      }
+    }
+    memo[text] = out;
+    return out;
+  }
+  function tr(value) {
+    if (!value) return value;
+    var key = String(value).trim();
+    if (!key) return value;
+    var hit = TEXT[key];
+    var matched = hit !== undefined;
+    if (!matched) {
+      for (var i = 0; i < PATTERNS.length; i++) {
+        if (PATTERNS[i][0].test(key)) { hit = key.replace(PATTERNS[i][0], PATTERNS[i][1]); matched = true; break; }
+      }
+    }
+    if (!matched) return value;
+    if (/[\u4e00-\u9fff]/.test(hit)) hit = deep(hit);
+    if (hit === key) return value;
+    var at = value.indexOf(key);
+    return at < 0 ? value : value.slice(0, at) + hit + value.slice(at + key.length);
+  }
+
+  function doAttrs(el) {
+    if (!el.getAttribute) return;
+    for (var i = 0; i < ATTRS.length; i++) {
+      var name = ATTRS[i];
+      if (!el.hasAttribute(name)) continue;
+      var value = el.getAttribute(name);
+      var next = tr(value);
+      if (next !== value) el.setAttribute(name, next);
+    }
+  }
+
+  /* confirm/alert/prompt 不走 DOM，包装一层让弹窗文案同样翻译 */
+  ["confirm", "alert"].forEach(function (name) {
+    var orig = window[name];
+    if (typeof orig !== "function" || orig.__i18n) return;
+    var wrapped = function (msg) { return orig.call(window, tr(String(msg == null ? "" : msg))); };
+    wrapped.__i18n = true;
+    window[name] = wrapped;
+  });
+  if (typeof window.prompt === "function" && !window.prompt.__i18n) {
+    var origPrompt = window.prompt;
+    var wrappedPrompt = function (msg, def) { return origPrompt.call(window, tr(String(msg == null ? "" : msg)), def); };
+    wrappedPrompt.__i18n = true;
+    window.prompt = wrappedPrompt;
+  }
+
+  function walk(node) {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      var value = node.nodeValue;
+      var next = tr(value);
+      if (next !== value) { node.nodeValue = next; return; }
+      var text = String(value || "").trim();
+      if (DEBUG && misses && text && /[\u4e00-\u9fff]/.test(text)) misses.add(text);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (blocked(node)) {
+      if (DEBUG && misses && node.tagName !== "SCRIPT") misses.add("BLOCKED:" + node.tagName + "." + String(node.className || "") + "|" + String(node.textContent || "").trim().slice(0, 24));
+      return;
+    }
+    doAttrs(node);
+    if (node.tagName === "TEXTAREA") return;
+    for (var child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+
+  function translateAll() {
+    if (applying) return;
+    applying = true;
+    try {
+      if (document.body) walk(document.body);
+      if (document.title) {
+        var title = tr(document.title);
+        if (title !== document.title) document.title = title;
+      }
+    } catch (err) {
+      /* 翻译失败不影响页面可用 */
+    } finally {
+      applying = false;
+      if (root) root.removeAttribute("data-i18n-pending");
+    }
+  }
+
+  function start() {
+    translateAll();
+    if (typeof MutationObserver !== "function" || !document.body) return;
+    new MutationObserver(function (records) {
+      if (applying) return;
+      applying = true;
+      try {
+        for (var i = 0; i < records.length; i++) {
+          var record = records[i];
+          if (record.type === "characterData") { walk(record.target.parentNode); continue; }
+          if (record.type === "attributes") { doAttrs(record.target); continue; }
+          for (var j = 0; j < record.addedNodes.length; j++) walk(record.addedNodes[j]);
+        }
+      } catch (err) {
+      } finally {
+        applying = false;
+      }
+    }).observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ATTRS
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+  setTimeout(function () { if (root) root.removeAttribute("data-i18n-pending"); }, 2000);
+  if (DEBUG) {
+    setTimeout(function () {
+      if (misses) console.info("i18n-miss " + JSON.stringify(Array.from(misses)));
+    }, 2500);
+  }
+})();

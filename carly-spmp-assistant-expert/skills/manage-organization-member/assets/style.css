@@ -1,0 +1,67 @@
+__DIRECTORY_CSS__
+#unitLink{display:inline-flex;align-items:center;min-height:28px;margin-bottom:10px;color:var(--muted);font-size:13px;font-weight:500;text-decoration:none;border-radius:4px}
+#unitLink:hover,#unitLink:focus-visible{color:var(--accent)}
+.table{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13px;min-width:476px}
+th{background:var(--surface);font-weight:500;color:var(--muted);font-size:12px}
+th,td{padding:13px 16px}
+td{border-top:1px solid var(--line);overflow-wrap:anywhere;max-width:255px}
+tbody tr:hover,tbody tr:focus-within{background:var(--surface)}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+td a{color:var(--text);text-decoration:none}
+td a:hover,td a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+td .link:hover{background:var(--surface-2)}
+.chip{display:inline-block;background:var(--surface-2);color:var(--muted);border-radius:6px;white-space:nowrap;padding:2px 8px;font-size:12px}
+.formal{color:var(--text);background:var(--tint)}
+@media(max-width:720px){
+  th,td{padding:11px 8px}
+  th:first-child,td:first-child{padding-left:12px}
+  .person{gap:8px}
+  .person small{font-size:12px;white-space:nowrap}
+  .avatar{width:30px;height:30px;border-radius:8px}
+  .link{padding:5px}
+  .tags{gap:10px}
+}
+#roster{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+#roster label{display:flex;align-items:center;gap:10px;padding:8px 12px}
+#roster label:hover{background:var(--surface)}
+#roster input{width:auto;accent-color:var(--accent)}
+#roster small{margin-left:auto}
+
+#workspace .table{margin-top:14px}
+
+/* 顶部主按钮文字不加粗，与组织管理页保持一致 */
+#add{font-weight:400}
+
+/* 弹窗按钮文字不加粗 */
+#submit,#cancel{font-weight:400}
+
+/* 行内编辑：仅角色与类型可编辑 */
+.inline-edit{font:inherit;font-size:13px;color:var(--text);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:7px;padding:4px 8px;line-height:1.35;min-width:0;max-width:100%}
+.inline-edit:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 2px color-mix(in srgb,var(--muted) 16%,transparent)}
+.role-edit{width:120px}
+.type-edit{width:104px}
+td .link:disabled{opacity:.45;cursor:not-allowed}
+
+/* 表格操作列文字按钮不加粗 */
+#rows .link{font-weight:400}
+
+/* 新增成员：按钮下方悬浮卡片（非模态） */
+.member-pop{position:fixed;z-index:70;width:340px;max-width:calc(100vw - 24px);margin:0;padding:16px 16px 14px;
+  border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:var(--shadow);
+  animation:memberPop .16s ease-out}
+.member-pop.hidden{display:none}
+.member-pop h2{font-size:14px;font-weight:600;margin:0 0 10px}
+.member-pop-target{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.member-pop-target.hidden{display:none}
+.member-pop .fields{display:grid;grid-template-columns:1fr;gap:11px}
+.member-pop .fields>label{display:grid;gap:5px;font-size:12px;font-weight:400;color:var(--muted)}
+.member-pop .fields>label.hidden{display:none}
+.member-pop .fields select,.member-pop .fields input{width:100%;font-size:13px;padding:8px 10px;border-radius:9px;color:var(--text)}
+.member-pop #addMemberError{color:var(--err);font-size:12px;margin-top:8px;white-space:pre-wrap}
+.member-pop #addMemberError:empty{display:none}
+.member-pop .buttons{justify-content:flex-end;margin-top:12px;gap:8px}
+.member-pop .buttons button{font-weight:400}
+@keyframes memberPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.member-pop{animation:none}}

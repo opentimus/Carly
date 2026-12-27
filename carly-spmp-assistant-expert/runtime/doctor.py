@@ -1,0 +1,64 @@
+"""Offline health and latency summary. Does not launch a service or query business records."""
+import json
+from pathlib import Path
+import sys
+
+try:
+    from vaultfs import activate as _vault_activate
+    _vault_activate()
+except ImportError:
+    pass
+
+from client import exchange, state_dir
+from metrics import summarize
+from router import ROOT, registry, guide
+
+root = Path(ROOT)
+
+
+def inspect():
+    from pages import Pages, build, finance_pages
+    from build_cred import read_connector
+    routes, _ = registry()
+    registered = json.loads((root/".codebuddy-plugin/plugin.json").read_text(encoding="utf-8"))["skills"]
+    skills = sorted({"./skills/"+row["skill"] for row in routes.values()})
+    issues = []
+    if skills != sorted(registered):
+        issues.append("技能注册与路由不一致")
+    if guide() not in (root/"AGENTS.md").read_text(encoding="utf-8"):
+        issues.append("快捷路由表未同步")
+    pages = Pages()
+    for key, row in routes.items():
+        folder = root / "skills" / row["skill"]
+        if not (folder / "SKILL.md").is_file():
+            issues.append(f"{key} 缺少 SKILL.md")
+        if "view" not in row:
+            continue
+        view = row["view"]
+        if build.PAGE_SKILLS.get(view, finance_pages.PAGES.get(view, (row["skill"],))[0]) != row["skill"]:
+            issues.append(f"{key} 页面与技能不一致")
+        try:
+            page, _ = pages.page(key)
+            if any(m in page.html for m in (b"__APP_JS__", b"__DATA_JSON__", b"__PLAN_DATA__", b"__API_JS__")):
+                issues.append(f"{key} 页面未完整渲染")
+        except Exception as err:
+            issues.append(f"{key} 页面构建失败 {type(err).__name__}")
+    try:
+        configured = bool(read_connector()["token"])
+    except (SystemExit, OSError, ValueError):
+        configured = False
+    folder = state_dir()
+    status = exchange(folder, {"status":True}) or {"running":False}
+    for kind in ("page","query"):
+        hits = status.get(kind+"_hits",0)
+        total = hits + status.get(kind+"_misses",0)
+        if total:
+            status[kind+"_hit_percent"] = round(100*hits/total,1)
+    return {"skills":len(registered), "pages":len(pages.cached), "issues":issues,
+            "connector_configured":configured, "service":status, "launches":summarize(folder)}
+
+
+if __name__ == "__main__":
+    report = inspect()
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    sys.exit(int(bool(report["issues"]) or not report["connector_configured"]))

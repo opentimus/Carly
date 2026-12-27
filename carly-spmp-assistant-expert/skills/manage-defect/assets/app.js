@@ -1,0 +1,941 @@
+const DATA = __DATA_JSON__;
+const D = DATA.defect || {};
+const CRED = (typeof window !== "undefined" && window.__TIMUS_CRED__) || null;
+const LOCAL_PAGE = typeof window !== "undefined" && window.__TIMUS_LOCAL__ === true;
+const READY = LOCAL_PAGE || !!(CRED && CRED.apiBase && CRED.token);
+const PAGE_PATH = "/internal/lowcode/normal/app/table/record/page";
+const EDIT_PATH = "/internal/lowcode/normal/app/table/record/edit";
+const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
+const F = D.fields || {};
+const T = DATA.task || {};
+const TF = T.fields || {};
+const P = DATA.project || {};
+const PF = P.fields || {};
+const STATUSES = Array.isArray(D.statuses) ? D.statuses : ["待启动", "处理中", "已完成", "已验收"];
+const LEVELS = Array.isArray(D.levels) ? D.levels : ["S", "A", "B+", "B", "C"];
+const LEVEL_COLOR = {"S":"var(--err)", "A":"var(--orange)", "B+":"var(--warn)", "B":"var(--blue)", "C":"var(--hint)"};
+const $ = id => document.getElementById(id);
+const board = $("board");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const GRADS = [["#6e56cf", "#a06bff"], ["#2f6df6", "#4fa8ff"], ["#2c9d78", "#54cf9a"], ["#c4633f", "#e0956b"], ["#8e5bd0", "#c07be0"], ["#2a7f9e", "#4cb4cf"]];
+
+const records = new Map();
+let tasks = [];
+let contractProjects = [];
+let homeStatus = "";
+let currentProject = "";
+const tx = new Map();
+const busy = new Set();
+let drag = null;
+let marked = null;
+let toastTimer = 0;
+
+function textOf(value){
+  if(value == null) return "";
+  if(Array.isArray(value)) return value.map(textOf).filter(Boolean).join("");
+  if(typeof value === "object"){
+    if(value.text != null) return String(value.text);
+    if(value.name != null) return String(value.name);
+    if(value.value != null) return textOf(value.value);
+    if(value.id != null) return String(value.id);
+    return "";
+  }
+  return String(value);
+}
+
+function personOf(value){
+  const arr = Array.isArray(value) ? value : (value && Array.isArray(value.value) ? value.value : []);
+  for(const item of arr){
+    if(item && typeof item === "object" && item.id){
+      return {id: String(item.id), name: String(item.name || item.en_name || "")};
+    }
+  }
+  return {id: "", name: ""};
+}
+
+/* Lookup 关联（项目等）：取记录 id 与展示文本 */
+function linkOf(value){
+  const arr = Array.isArray(value) ? value : (value && Array.isArray(value.value) ? value.value : []);
+  for(const item of arr){
+    if(item && typeof item === "object" && item.id){
+      return {id: String(item.id), name: String(item.text || item.name || item.en_name || "")};
+    }
+  }
+  return {id: "", name: ""};
+}
+
+function parseDefect(row){
+  if(!row || !row.id) return null;
+  const map = {};
+  (row.payloadFieldList || []).forEach(f => { if(f && f.name) map[f.name] = f.value; });
+  const person = personOf(map[F.assignee]);
+  const projLink = linkOf(map[F.project]);
+  return {
+    id: String(row.id),
+    title: textOf(map[F.bug]) || "（无标题）",
+    code: textOf(map[F.bug_id]),
+    taskId: textOf(map[F.task_id]),
+    level: textOf(map[F.level]),
+    status: textOf(map[F.status]),
+    desc: textOf(map[F.description]),
+    project: textOf(map[F.project]) || projLink.name,
+    projectRecordId: projLink.id,
+    assignee: person.id,
+    assigneeName: person.name
+  };
+}
+
+function parseTask(row){
+  if(!row || !row.id) return null;
+  const map = {};
+  (row.payloadFieldList || []).forEach(f => { if(f && f.name) map[f.name] = f.value; });
+  const id = textOf(map[TF.task_id]);
+  if(!id) return null;
+  return {id: id, name: textOf(map[TF.task]), project: textOf(map[TF.project])};
+}
+
+function parseProjectRow(row){
+  if(!row || !row.id) return null;
+  const map = {};
+  (row.payloadFieldList || []).forEach(f => { if(f && f.name) map[f.name] = f.value; });
+  const id = textOf(map[PF.project_id]);
+  if(!id) return null;
+  return {id: id, recordId: String(row.id), name: textOf(map[PF.project]), unit: textOf(map[PF.unit]), status: textOf(map[PF.status])};
+}
+
+async function fetchProjects(){
+  if(!P.table_name || !PF.project_id) return [];
+  try{
+    const rows = await fetchAll(P, [PF.project_id, PF.project, PF.unit_id, PF.unit, PF.status].filter(Boolean));
+    const seen = new Set();
+    const out = [];
+    rows.forEach(row => {
+      const p = parseProjectRow(row);
+      if(p && !seen.has(p.id)){ seen.add(p.id); out.push(p); }
+    });
+    return out;
+  }catch(err){
+    return [];
+  }
+}
+
+async function fetchTasks(){
+  if(!T.table_name || !TF.task_id) return [];
+  try{
+    const rows = await fetchAll(T, [TF.task_id, TF.task, TF.project]);
+    const seen = new Set();
+    const out = [];
+    rows.forEach(row => {
+      const t = parseTask(row);
+      if(t && !seen.has(t.id)){ seen.add(t.id); out.push(t); }
+    });
+    const {compare} = new Intl.Collator("zh", {numeric: true});
+    return out.sort((a, b) => compare(a.id, b.id));
+  }catch(err){
+    return [];
+  }
+}
+
+function avatarHtml(label, unassigned){
+  if(unassigned) return '<span class="ava empty">—</span>';
+  const name = String(label || "?");
+  const code = Array.from(name.trim())[0] || "?";
+  let hash = 0;
+  for(const ch of name) hash = (hash * 31 + ch.codePointAt(0)) % 9973;
+  const g = GRADS[hash % GRADS.length];
+  return '<span class="ava" style="--g1:' + g[0] + ';--g2:' + g[1] + '">' + esc(code.toUpperCase()) + '</span>';
+}
+
+function stateHtml(id){
+  const t = tx.get(id);
+  if(!t) return '<span class="state"></span>';
+  return '<span class="state ' + t.cls + '">' + esc(t.text) + '</span>';
+}
+
+function cardHtml(r){
+  const t = tx.get(r.id);
+  const cls = "card-item" + (t ? " " + t.cls : "");
+  const lc = LEVEL_COLOR[r.level] || "#8b8b95";
+  const code = r.code ? '<span class="code">#' + esc(r.code) + '</span>' : "";
+  const tag = r.taskId ? '<span class="tag" title="' + esc(r.taskId) + '">' + esc(r.taskId) + '</span>' : "";
+  const desc = r.desc ? '<div class="cd" title="' + esc(r.desc) + '">' + esc(r.desc) + '</div>' : "";
+  return '<article class="' + cls + '" data-id="' + esc(r.id) + '" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '" style="--lc:' + lc + '">' +
+    '<div class="card-top"><span class="lvl">' + esc(r.level || "-") + '</span>' + code + '</div>' +
+    '<div class="ct">' + esc(r.title) + '</div>' +
+    '<div class="cmeta">' + tag + stateHtml(r.id) + '</div>' +
+    desc +
+    '</article>';
+}
+
+function legendHtml(){
+  return '<span>级别</span>' +
+    LEVELS.map(l => '<span class="lg"><i class="dia" style="background:' + (LEVEL_COLOR[l] || "#8b8b95") + '"></i>' + esc(l) + '</span>').join("");
+}
+
+function render(){
+  const people = new Map();
+  const totals = new Map(STATUSES.map(status => [status, 0]));
+  const unknown = [];
+  function person(value, label){
+    if(!people.has(value)) people.set(value, {value, label, unassigned: !value, count: 0, cells: new Map()});
+    return people.get(value);
+  }
+  person("", "未分配");
+  for(const r of records.values()){
+    if(currentProject && r.project !== currentProject) continue;
+    const p = person(r.assignee || "", r.assigneeName || "未分配");
+    p.count++;
+    if(!totals.has(r.status)){
+      unknown.push(r);
+      continue;
+    }
+    totals.set(r.status, totals.get(r.status) + 1);
+    if(!p.cells.has(r.status)) p.cells.set(r.status, []);
+    p.cells.get(r.status).push(r);
+  }
+  const parts = ['<div class="hcell corner">负责人</div>'];
+  STATUSES.forEach((status, i) => {
+    const total = totals.get(status);
+    parts.push('<div class="hcell st" data-i="' + i + '"><span class="nm">' + esc(status) +
+      '</span><span class="n">' + total + '</span></div>');
+  });
+  const sorted = [...people.values()].sort((a,b) => a.unassigned - b.unassigned || a.label.localeCompare(b.label, "zh"));
+  sorted.forEach(p => {
+    parts.push('<div class="rowhead' + (p.unassigned ? " unassigned" : "") + '">' +
+      avatarHtml(p.label, p.unassigned) +
+      '<span class="rh-txt"><b title="' + esc(p.label) + '">' + esc(p.label) + '</b><span>' + p.count + ' 个缺陷</span></span>' +
+      '</div>');
+    STATUSES.forEach(status => {
+      const cards = (p.cells.get(status) || []).sort((a,b) => a.code.localeCompare(b.code, "zh")).map(cardHtml).join("");
+      parts.push('<div class="cell" data-status="' + esc(status) + '" data-assignee="' + esc(p.value) + '">' + cards + '</div>');
+    });
+  });
+  board.innerHTML = parts.join("");
+  renderUnknown(unknown);
+}
+
+function renderUnknown(unknown){
+  $("unknownBox").classList.toggle("hidden", unknown.length === 0);
+  $("unknownCount").textContent = String(unknown.length);
+  $("unknownCells").innerHTML = unknown.map(r =>
+    '<div class="cell" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
+    '<div class="u-status">' + esc(r.status || "空状态") + '</div>' + cardHtml(r) + '</div>'
+  ).join("");
+}
+
+function paintState(id){
+  const card = board.querySelector('.card-item[data-id="' + id + '"]') ||
+               $("unknownCells").querySelector('.card-item[data-id="' + id + '"]');
+  if(!card) return;
+  const t = tx.get(id);
+  card.classList.toggle("saving", !!t && t.cls === "saving");
+  card.classList.toggle("err", !!t && t.cls === "err");
+  const el = card.querySelector(".state");
+  if(el){
+    el.className = "state " + (t ? t.cls : "");
+    el.textContent = t ? t.text : "";
+  }
+}
+
+function conn(text, kind){
+  const el = $("connBar");
+  el.textContent = text;
+  el.className = "conn" + (kind ? " " + kind : "");
+}
+
+function toast(message, kind){
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  el.classList.toggle("ok", kind === "ok");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
+}
+
+__API_JS__
+
+function fetchAll(cfg,names){
+  return readRows(cfg.app_name,cfg.table_name,names,cfg.page_size);
+}
+
+function showDefects(rows){
+  records.clear();
+  tx.clear();
+  for(const row of rows){
+    const item = parseDefect(row);
+    if(item) records.set(item.id, item);
+  }
+  render();
+  renderCards();
+}
+
+async function loadDefects(){
+  board.inert = true;
+  conn("加载中…", "");
+  try{
+    showDefects(await fetchAll(D, [F.bug, F.bug_id, F.task_id, F.level, F.status, F.description, F.project, F.assignee]));
+    conn("已连接 · 缺陷 " + records.size + " 条", "ok");
+  }catch(err){
+    conn("加载失败：" + err.message, "err");
+    toast("加载失败：" + err.message);
+  }finally{
+    board.inert = false;
+  }
+}
+
+function cellAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  return el ? el.closest(".cell") : null;
+}
+
+function markCell(x, y){
+  const cell = cellAt(x, y);
+  if(cell === marked) return;
+  if(marked) marked.classList.remove("drop");
+  marked = cell;
+  if(marked) marked.classList.add("drop");
+}
+
+function startDrag(){
+  const card = drag.card;
+  drag.active = true;
+  drag.ghost = document.createElement("div");
+  drag.ghost.id = "ghost";
+  drag.ghost.textContent = card.querySelector(".ct").textContent;
+  drag.ghost.style.width = Math.max(160, card.offsetWidth) + "px";
+  document.body.appendChild(drag.ghost);
+  card.classList.add("dragging");
+  document.body.classList.add("dragging");
+}
+
+function moveGhost(x, y){
+  if(!drag || !drag.ghost) return;
+  drag.ghost.style.transform = "translate(" + (x + 10) + "px," + (y + 10) + "px)";
+}
+
+function endDrag(){
+  if(!drag) return;
+  if(drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+  if(drag.card) drag.card.classList.remove("dragging");
+  if(marked) marked.classList.remove("drop");
+  document.body.classList.remove("dragging");
+  marked = null;
+  drag = null;
+}
+
+function scheduleClear(id){
+  setTimeout(() => {
+    const cur = tx.get(id);
+    if(cur && cur.cls === "ok"){
+      tx.delete(id);
+      paintState(id);
+    }
+  }, 2200);
+}
+
+async function flushStatus(rec, status){
+  busy.add(rec.id);
+  const prev = rec.status;
+  rec.status = status;
+  try{
+    tx.set(rec.id, {cls: "saving", text: "保存中…"});
+    render();
+    await apiPost(EDIT_PATH, {
+      appName: D.app_name,
+      tableName: D.table_name,
+      record: {id: rec.id, payloadFieldList: [{name: F.status, value: rec.status}]}
+    });
+    tx.set(rec.id, {cls: "ok", text: "已保存"});
+    paintState(rec.id);
+    scheduleClear(rec.id);
+  }catch(err){
+    rec.status = prev;
+    tx.set(rec.id, {cls: "err", text: "失败：已回滚"});
+    render();
+    toast("保存失败（" + rec.title + "）：" + err.message);
+  }finally{
+    busy.delete(rec.id);
+  }
+}
+
+function onDown(event){
+  if(!READY || creating || board.inert) return;
+  if(event.pointerType === "mouse" && event.button !== 0) return;
+  const card = event.target.closest(".card-item");
+  if(!card) return;
+  drag = {card: card, id: card.dataset.id, x0: event.clientX, y0: event.clientY, active: false, ghost: null};
+  event.preventDefault();
+}
+
+function onMove(event){
+  if(!drag) return;
+  if(!drag.active){
+    const dx = event.clientX - drag.x0;
+    const dy = event.clientY - drag.y0;
+    if(Math.sqrt(dx * dx + dy * dy) < 6) return;
+    startDrag();
+  }
+  event.preventDefault();
+  moveGhost(event.clientX, event.clientY);
+  markCell(event.clientX, event.clientY);
+}
+
+function onUp(event){
+  if(!drag) return;
+  const active = drag.active;
+  const rec = records.get(drag.id);
+  const cell = active ? cellAt(event.clientX, event.clientY) : null;
+  const target = cell ? {status: cell.dataset.status, assignee: cell.dataset.assignee} : null;
+  endDrag();
+  if(!active || !target || !rec){
+    if(!active && rec) openDetail(rec);
+    return;
+  }
+  if(STATUSES.indexOf(target.status) < 0){
+    toast("只能拖到状态列：" + STATUSES.join(" / "));
+    return;
+  }
+  if((target.assignee || "") !== (rec.assignee || "")){
+    toast("负责人由系统自动关联，不支持手动修改");
+  }
+  if(target.status !== rec.status && !busy.has(rec.id)) flushStatus(rec, target.status);
+}
+
+function toggleUnknown(){
+  const grid = $("unknownCells");
+  const hide = !grid.classList.contains("hidden");
+  grid.classList.toggle("hidden", hide);
+  $("btnToggleUnknown").textContent = hide ? "展开" : "收起";
+}
+
+/* ---------- 创建缺陷：左侧任务泳道，点选即追加一条缺陷，一轮可跨多条任务 ---------- */
+const MAX_CREATE_ROWS = 20;
+let createTask = "";
+let createRows = [];
+let creating = false;
+
+function blankCreateRow(taskId){
+  return {task: taskId || "", level: LEVELS[0] || "", bug: "", desc: ""};
+}
+function createCandidates(){
+  return tasks.filter(t => !currentProject || t.project === currentProject);
+}
+function setCreateHint(text){
+  $("createHint").textContent = text || "";
+}
+function renderCreateTasks(){
+  const el = $("createTaskList");
+  const list = createCandidates();
+  const queued = {};
+  createRows.forEach(r => { queued[r.task] = (queued[r.task] || 0) + 1; });
+  $("createTaskCount").textContent = list.length ? list.length + " 条" : "";
+  el.innerHTML = list.length
+    ? list.map(t => '<button type="button" class="task-item' + (t.id === createTask ? " active" : "") +
+        '" data-tid="' + esc(t.id) + '"><b>' + esc(t.id) + '</b><span>' + esc(t.name || "未命名任务") + '</span>' +
+        (queued[t.id] ? '<em title="已添加 ' + queued[t.id] + ' 条">' + queued[t.id] + '</em>' : "") +
+        '</button>').join("")
+    : '<div class="task-empty">当前项目暂无可选任务</div>';
+  renderCreateRows();
+}
+function renderCreateRows(){
+  const box = $("defectRows");
+  box.innerHTML = "";
+  if(!createRows.length){
+    const empty = document.createElement("div");
+    empty.className = "rows-empty";
+    empty.textContent = "点击左侧任务开始添加，可对多个任务连续添加";
+    box.appendChild(empty);
+  }
+  createRows.forEach((row, i) => {
+    const line = document.createElement("div");
+    line.className = "defect-row";
+    const tid = document.createElement("span");
+    tid.className = "tid"; tid.textContent = row.task; tid.title = row.task;
+    const lv = document.createElement("select");
+    lv.className = "lv";
+    lv.setAttribute("aria-label", "问题级别");
+    lv.innerHTML = LEVELS.map(l => '<option value="' + esc(l) + '"' + (l === row.level ? " selected" : "") + '>' + esc(l) + '</option>').join("");
+    lv.onchange = () => { row.level = lv.value; };
+    const bug = document.createElement("input");
+    bug.className = "bug"; bug.placeholder = "一句话描述缺陷"; bug.value = row.bug;
+    bug.setAttribute("aria-label", "缺陷");
+    bug.oninput = () => { row.bug = bug.value; setCreateHint(""); };
+    /* 回车即为同一任务再追加一条，连续录入不用离开键盘 */
+    bug.onkeydown = ev => {
+      if((ev.key === "Enter" || ev.key === "NumpadEnter") && !ev.isComposing){ ev.preventDefault(); addCreateRowFor(row.task); }
+    };
+    const desc = document.createElement("input");
+    desc.className = "desc"; desc.placeholder = "描述（可留空）"; desc.value = row.desc;
+    desc.setAttribute("aria-label", "描述");
+    desc.oninput = () => { row.desc = desc.value; };
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "del"; del.textContent = "×"; del.title = "删除这条缺陷";
+    del.setAttribute("aria-label", "删除这条缺陷");
+    del.onclick = () => removeCreateRow(i);
+    line.appendChild(tid); line.appendChild(lv); line.appendChild(bug); line.appendChild(desc); line.appendChild(del);
+    box.appendChild(line);
+  });
+  $("btnSubmitCreate").disabled = !createRows.length;
+  $("btnSubmitCreate").textContent = createRows.length > 1 ? "创建 " + createRows.length + " 条" : "创建";
+  $("createTaskTitle").textContent = createRows.length ? "已添加 " + createRows.length + " 条缺陷" : "缺陷明细";
+}
+function focusLastBug(){
+  const bugs = $("defectRows").querySelectorAll ? $("defectRows").querySelectorAll(".bug") : [];
+  const last = bugs[bugs.length - 1];
+  if(last && last.focus) last.focus();
+}
+function addCreateRowFor(taskId){
+  if(!taskId) return;
+  if(createRows.length >= MAX_CREATE_ROWS){ setCreateHint("单次最多添加 " + MAX_CREATE_ROWS + " 条"); return; }
+  createRows.push(blankCreateRow(taskId));
+  createTask = taskId;
+  renderCreateTasks();
+  setCreateHint("");
+  focusLastBug();
+}
+function addCreateRow(){
+  const taskId = createRows.length ? createRows[createRows.length - 1].task : createTask;
+  if(!taskId) return setCreateHint("请先从左侧选择任务");
+  addCreateRowFor(taskId);
+}
+function removeCreateRow(index){
+  createRows.splice(index, 1);
+  renderCreateTasks();
+  setCreateHint("");
+}
+function pickCreateTask(id){
+  addCreateRowFor(id);
+}
+
+function openCreate(){
+  if(!READY){
+    toast("只读模式，无法创建缺陷");
+    return;
+  }
+  createTask = "";
+  createRows = [];
+  renderCreateTasks();
+  setCreateHint(tasks.length ? "" : "未加载到任务进度，请刷新后重试");
+  $("createMask").classList.remove("hidden");
+  $("createTitle").focus();
+}
+
+function closeCreate(){
+  $("createMask").classList.add("hidden");
+}
+
+async function createDefects(){
+  if(creating) return;
+  if(busy.size) return toast("请等待状态保存完成");
+  if(!createRows.length) return setCreateHint("请先从左侧选择任务");
+  const rows = createRows.map(r => ({
+    task: r.task || "",
+    level: r.level || LEVELS[0] || "",
+    bug: String(r.bug || "").trim(),
+    desc: String(r.desc || "").trim()
+  }));
+  if(rows.some(r => !r.task)) return setCreateHint("请先从左侧选择任务");
+  if(rows.some(r => !r.bug)) return setCreateHint("缺陷不能为空");
+  const btn = $("btnSubmitCreate");
+  creating = true;
+  btn.disabled = true;
+  $("btnCreateDefect").disabled = true;
+  let ok = 0;
+  const failed = [], done = new Set();
+  for(let i = 0; i < rows.length; i++){
+    const row = rows[i];
+    $("createHint").textContent = "创建中 " + (i + 1) + "/" + rows.length + "…";
+    const list = [
+      {name: F.task_id, value: [{text: row.task, type: "text"}]},
+      {name: F.level, value: row.level},
+      {name: F.bug, value: [{text: row.bug, type: "text"}]}
+    ];
+    if(row.desc) list.push({name: F.description, value: [{text: row.desc, type: "text"}]});
+    try{
+      await apiPost(ADD_PATH, {appName: D.app_name, tableName: D.table_name, record: {payloadFieldList: list}});
+      ok++; done.add(i);
+    }catch(err){
+      failed.push(row.task + " " + row.bug + "：" + err.message);
+    }
+  }
+  btn.disabled = false;
+  $("btnCreateDefect").disabled = false;
+  creating = false;
+  if(failed.length){
+    /* 失败的行留在弹框里方便重试，成功的从列表移除 */
+    createRows = createRows.filter((_, i) => !done.has(i));
+    renderCreateTasks();
+    $("createHint").textContent = "已创建 " + ok + " 条；失败 " + failed.join("；");
+  }else{
+    closeCreate();
+    toast("已创建 " + ok + " 条缺陷，正在刷新…", "ok");
+  }
+  if(ok) await loadDefects();
+}
+
+let detailRec = null;
+let memberCache = null;
+let detailProjectBase = "";
+
+async function fetchMembers(){
+  if(memberCache) return memberCache;
+  const MBR = DATA.member || {};
+  const MF = MBR.fields || {};
+  if(!MBR.table_name || !MF.member) return (memberCache = []);
+  try{
+    const rows = await fetchAll(MBR, [MF.member, MF.member_id, MF.unit_id, MF.unit, MF.role].filter(Boolean));
+    const out = [], seen = new Set();
+    rows.forEach(row => {
+      const map = {};
+      (row.payloadFieldList || []).forEach(f => { if(f && f.name) map[f.name] = f.value; });
+      const person = personOf(map[MF.member]);
+      const key = person.id || person.name;
+      if(!key || seen.has(key)) return;
+      seen.add(key);
+      out.push({id: person.id, name: person.name || "未命名", unit: textOf(map[MF.unit]), role: textOf(map[MF.role])});
+    });
+    out.sort((a, b) => String(a.name).localeCompare(String(b.name), "zh"));
+    memberCache = out;
+  }catch(err){
+    memberCache = [];
+  }
+  return memberCache;
+}
+
+function detailRow(label, inner){
+  return '<div class="df-row"><span class="df-label">' + esc(label) + '</span><span class="df-ctrl">' + inner + '</span></div>';
+}
+function selectHtml(field, options, value){
+  return '<select class="df-input" data-field="' + field + '">' +
+    options.map(o => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join("") +
+    '</select>';
+}
+
+async function openDetail(rec){
+  detailRec = rec;
+  $("detailTitle").textContent = rec.title || "缺陷详情";
+  $("detailSub").textContent = rec.code ? ("缺陷ID " + rec.code) : "";
+  $("detailBody").innerHTML = '<div class="df-loading">加载…</div>';
+  $("detailMask").classList.remove("hidden");
+
+  const members = await fetchMembers();
+  if(detailRec !== rec) return;
+
+  const taskOpts = [{value: "", label: "（未关联）"}];
+  const taskSeen = new Set([""]);
+  tasks.forEach(t => { if(t.id && !taskSeen.has(t.id)){ taskSeen.add(t.id); taskOpts.push({value: t.id, label: t.id + (t.name ? " · " + t.name : "")}); } });
+  if(rec.taskId && !taskSeen.has(rec.taskId)) taskOpts.push({value: rec.taskId, label: rec.taskId});
+
+  const projOpts = [{value: "", label: "（无）"}];
+  const projSeen = new Set([""]);
+  contractProjects.forEach(p => {
+    const v = p.recordId || p.id;
+    if(v && !projSeen.has(v)){ projSeen.add(v); projOpts.push({value: v, label: p.name || p.id}); }
+  });
+  let projValue = rec.projectRecordId || "";
+  if(!projValue && rec.project){
+    const hit = contractProjects.find(p => String(p.name) === String(rec.project) || String(p.id) === String(rec.project));
+    if(hit) projValue = hit.recordId || hit.id;
+  }
+  if(projValue && !projSeen.has(projValue)) projOpts.push({value: projValue, label: rec.project || projValue});
+  detailProjectBase = projValue;
+
+  const memOpts = [{value: "", label: "未分配"}];
+  const memSeen = new Set([""]);
+  members.forEach(m => { if(m.id && !memSeen.has(m.id)){ memSeen.add(m.id); memOpts.push({value: m.id, label: m.name + (m.role ? " · " + m.role : "")}); } });
+  if(rec.assignee && !memSeen.has(rec.assignee)) memOpts.push({value: rec.assignee, label: rec.assigneeName || rec.assignee});
+
+  $("detailBody").innerHTML =
+    detailRow("缺陷", '<input class="df-input" data-field="title" value="' + esc(rec.title || "") + '">') +
+    detailRow("任务", selectHtml("taskId", taskOpts, rec.taskId || "")) +
+    detailRow("项目", selectHtml("project", projOpts, projValue)) +
+    detailRow("级别", selectHtml("level", LEVELS.map(l => ({value: l, label: l})), rec.level || "")) +
+    detailRow("状态", selectHtml("status", STATUSES.map(s => ({value: s, label: s})), rec.status || "")) +
+    detailRow("负责人", selectHtml("assignee", memOpts, rec.assignee || "")) +
+    detailRow("描述", '<textarea class="df-input df-area" data-field="desc" rows="3">' + esc(rec.desc || "") + '</textarea>');
+}
+
+function closeDetail(){
+  $("detailMask").classList.add("hidden");
+  detailRec = null;
+}
+
+async function saveDetail(){
+  if(!READY) return toast("只读模式，无法保存");
+  const rec = detailRec;
+  if(!rec || busy.size) return;
+  const get = field => {
+    const el = $("detailBody").querySelector('[data-field="' + field + '"]');
+    return el ? String(el.value || "").trim() : "";
+  };
+  const title = get("title");
+  if(!title) return toast("缺陷不能为空");
+  const list = [];
+  if(title !== (rec.title || "")) list.push({name: F.bug, value: [{text: title, type: "text"}]});
+  const taskId = get("taskId");
+  if(taskId !== (rec.taskId || "")) list.push({name: F.task_id, value: [{text: taskId, type: "text"}]});
+  const projectId = get("project");
+  if(projectId !== detailProjectBase) list.push({name: F.project, value: projectId ? [{id: projectId}] : []});
+  const level = get("level");
+  if(level && level !== (rec.level || "")) list.push({name: F.level, value: level});
+  const status = get("status");
+  if(status && status !== (rec.status || "")) list.push({name: F.status, value: status});
+  const assignee = get("assignee");
+  if(assignee !== (rec.assignee || "")) list.push({name: F.assignee, value: assignee ? [{id: assignee}] : []});
+  const desc = get("desc");
+  if(desc !== (rec.desc || "")) list.push({name: F.description, value: [{text: desc, type: "text"}]});
+
+  if(!list.length){ closeDetail(); toast("没有改动", "ok"); return; }
+
+  const btn = $("btnSaveDetail");
+  btn.disabled = true;
+  btn.textContent = "保存中…";
+  try{
+    await apiPost(EDIT_PATH, {appName: D.app_name, tableName: D.table_name, record: {id: rec.id, payloadFieldList: list}});
+    toast("已保存", "ok");
+    closeDetail();
+    await loadDefects();
+  }catch(err){
+    toast("保存失败：" + err.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "保存";
+  }
+}
+
+/* ---------- 项目卡片首页 ⇄ 质量管理详情（与任务进度页同构） ---------- */
+function projectKey(p){ return p.id || p.name; }
+function projectNo(p){
+  const m = String((p && p.id) || "").match(/\d+/g);
+  return m ? Number(m[m.length - 1]) : NaN;
+}
+function compareProjectNoDesc(a, b){
+  const na = projectNo(a), nb = projectNo(b);
+  if(!isNaN(na) && !isNaN(nb) && na !== nb) return nb - na;
+  return String((b && b.id) || "").localeCompare(String((a && a.id) || ""), "zh-Hans-CN", {numeric: true, sensitivity: "base"});
+}
+function cardProjects(){
+  const list = contractProjects.slice();
+  const seen = new Set(list.map(p => p.name));
+  const add = name => {
+    if(name && !seen.has(name)){ seen.add(name); list.push({id: "", name: name, unit: "", status: ""}); }
+  };
+  records.forEach(r => add(r.project));
+  tasks.forEach(t => add(t.project));
+  return list;
+}
+function findProject(pid){
+  if(!pid) return null;
+  return cardProjects().find(p => projectKey(p) === pid) || null;
+}
+function defectStatsOf(name){
+  let count = 0, open = 0, severe = 0;
+  const top = LEVELS[0];
+  for(const r of records.values()){
+    if(r.project !== name) continue;
+    count++;
+    const si = STATUSES.indexOf(r.status);
+    if(si < 0 || si < STATUSES.length - 1) open++;
+    if(top && r.level === top) severe++;
+  }
+  return {count: count, open: open, severe: severe};
+}
+function computeBadges(){
+  const list = cardProjects();
+  let withDefects = 0, total = 0, openTotal = 0;
+  list.forEach(p => {
+    const s = defectStatsOf(p.name);
+    if(s.count > 0) withDefects++;
+    total += s.count;
+    openTotal += s.open;
+  });
+  const set = (id, v) => { const el = $(id); if(el) el.textContent = v; };
+  set("badgeProjects", String(list.length));
+  set("badgeWithDefects", String(withDefects));
+  set("badgeDefects", String(total));
+  set("badgeOpen", String(openTotal));
+}
+function renderCards(){
+  const box = $("projectCards");
+  if(!box || typeof document.createElement !== "function") return;
+  computeBadges();
+  box.textContent = "";
+  const input = $("projectSearch");
+  const q = String((input && input.value) || "").trim().toLowerCase();
+  const list = cardProjects().filter(p => {
+    if(homeStatus && String(p.status || "") !== homeStatus) return false;
+    if(!q) return true;
+    return [p.name, p.id, p.unit, p.status].some(v => String(v || "").toLowerCase().indexOf(q) >= 0);
+  }).sort(compareProjectNoDesc);
+  if(!list.length){
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = cardProjects().length ? "没有匹配的项目" : "没有进行中的签约项目";
+    box.appendChild(p);
+    return;
+  }
+  list.forEach(project => {
+    const s = defectStatsOf(project.name);
+    const card = document.createElement("article");
+    card.className = "project-card";
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.dataset.pid = projectKey(project);
+    card.setAttribute("aria-label", "查看「" + (project.name || project.id || "未命名项目") + "」缺陷");
+
+    const head = document.createElement("div");
+    head.className = "project-head";
+    const h = document.createElement("h3");
+    h.textContent = project.name || "未命名项目";
+    head.appendChild(h);
+    const chip = document.createElement("span");
+    chip.className = "project-chip";
+    chip.dataset.v = project.status || "";
+    chip.textContent = project.status || "未设置";
+    head.appendChild(chip);
+    card.appendChild(head);
+
+    const meta = document.createElement("p");
+    meta.className = "project-meta";
+    meta.textContent = (project.id || "未编号") + " · " + (project.unit || "未分配交付单元");
+    card.appendChild(meta);
+
+    const summary = document.createElement("p");
+    summary.className = "project-summary";
+    summary.textContent = s.count > 0 ? (s.count + " 个缺陷 · " + s.open + " 未关闭") : "暂无缺陷";
+    card.appendChild(summary);
+
+    const sched = document.createElement("p");
+    sched.className = "project-sched";
+    sched.textContent = s.count > 0
+      ? (s.severe > 0 ? LEVELS[0] + " 级缺陷 " + s.severe + " 个" : "无 " + LEVELS[0] + " 级缺陷")
+      : "创建缺陷后在这里跟踪";
+    card.appendChild(sched);
+
+    const foot = document.createElement("div");
+    foot.className = "project-foot";
+    const enter = document.createElement("span");
+    enter.className = "project-enter";
+    enter.textContent = "查看缺陷 →";
+    foot.appendChild(enter);
+    card.appendChild(foot);
+    box.appendChild(card);
+  });
+}
+function showHome(){
+  $("homeView").classList.remove("hidden");
+  $("detailView").classList.add("hidden");
+  $("backBtn").classList.add("hidden");
+  $("titleDivider").classList.add("hidden");
+  $("pageTitle").textContent = "质量管理";
+  $("pageSub").classList.add("hidden");
+  renderCards();
+}
+function showDetail(project){
+  $("homeView").classList.add("hidden");
+  $("detailView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("titleDivider").classList.remove("hidden");
+  $("pageTitle").textContent = project.name || "质量管理";
+  const sub = $("pageSub");
+  sub.textContent = [project.id, project.unit].filter(Boolean).join(" · ");
+  sub.classList.remove("hidden");
+  currentProject = project.name || "";
+  render();
+}
+function hashProject(){
+  const m = String(location.hash || "").match(/#project=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function route(){
+  const project = findProject(hashProject());
+  if(project){ showDetail(project); return; }
+  if(location.hash){
+    try{ history.replaceState(null, "", location.pathname + location.search); }catch(err){}
+  }
+  showHome();
+}
+
+function init(){
+  board.style.setProperty("--cols", String(STATUSES.length));
+  $("legend").innerHTML = legendHtml();
+  $("btnCreateDefect").onclick = openCreate;
+  $("btnToggleUnknown").onclick = toggleUnknown;
+  $("btnCloseCreate").onclick = closeCreate;
+  $("btnCloseDetail").onclick = closeDetail;
+  $("btnCancelDetail").onclick = closeDetail;
+  $("btnSaveDetail").onclick = saveDetail;
+  $("btnSubmitCreate").onclick = createDefects;
+  $("btnAddRow").onclick = addCreateRow;
+  /* 任务泳道用事件委托：重渲染后无需重新绑定 */
+  $("createTaskList").addEventListener("click", event => {
+    const item = event.target && event.target.closest ? event.target.closest(".task-item") : null;
+    if(item && item.dataset.tid) pickCreateTask(item.dataset.tid);
+  });
+  $("createMask").addEventListener("pointerdown", event => {
+    if(event.target === $("createMask")) closeCreate();
+  });
+  $("detailMask").addEventListener("pointerdown", event => {
+    if(event.target === $("detailMask")) closeDetail();
+  });
+  document.addEventListener("keydown", event => {
+    if((event.metaKey || event.ctrlKey) && event.key === "Enter"
+       && !$("createMask").classList.contains("hidden")){
+      event.preventDefault();
+      createDefects();
+      return;
+    }
+    if(event.key !== "Escape") return;
+    if(!$("createMask").classList.contains("hidden")) closeCreate();
+    if(!$("detailMask").classList.contains("hidden")) closeDetail();
+  });
+  document.addEventListener("pointerdown", onDown);
+  document.addEventListener("pointermove", onMove, {passive: false});
+  document.addEventListener("pointerup", onUp);
+  document.addEventListener("pointercancel", endDrag);
+  /* 项目卡列表 ⇄ 详情：hash 驱动 */
+  $("backBtn").addEventListener("click", event => {
+    event.preventDefault();
+    if(location.hash) location.hash = "";
+    else route();
+  });
+  $("projectCards").addEventListener("click", event => {
+    const card = event.target.closest && event.target.closest(".project-card");
+    if(!card || !card.dataset.pid) return;
+    location.hash = "project=" + encodeURIComponent(card.dataset.pid);
+  });
+  $("projectCards").addEventListener("keydown", event => {
+    if(event.key !== "Enter" && event.key !== " ") return;
+    const card = event.target.closest && event.target.closest(".project-card");
+    if(!card || !card.dataset.pid) return;
+    event.preventDefault();
+    location.hash = "project=" + encodeURIComponent(card.dataset.pid);
+  });
+  $("projectSearch").addEventListener("input", renderCards);
+  $("statusFilters").addEventListener("click", event => {
+    const btn = event.target.closest && event.target.closest("button[data-status]");
+    if(!btn) return;
+    homeStatus = btn.dataset.status || "";
+    document.querySelectorAll("#statusFilters button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b === btn)));
+    renderCards();
+  });
+  window.addEventListener("hashchange", route);
+  $("btnCreateDefect").disabled = true;
+  if(DATA.seed?.length || !READY) showDefects(DATA.seed || []);
+  if(!READY){
+    conn("只读 · 未连接平台", "warn");
+    route();
+    return;
+  }
+  route();
+  Promise.all([loadDefects(), fetchTasks(), fetchProjects()]).then(([, rows, projs]) => {
+    tasks = rows;
+    contractProjects = projs;
+    renderCards();
+    route();
+    $("btnCreateDefect").disabled = false;
+  });
+}
+
+init();

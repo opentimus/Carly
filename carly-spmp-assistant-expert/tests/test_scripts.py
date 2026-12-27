@@ -1,0 +1,327 @@
+"""回归测试：python3 -m unittest discover -s tests -v"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
+PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
+PAGE = SCRIPTS / "build_page.py"
+APP = "03.SPMP.TIMUS"
+TABLE = "待办任务"
+BARRY_ID = "on_9586d8c62af05dd143b0b1719fce0b35"
+sys.path.insert(0, str(SCRIPTS))
+
+import point_util  # noqa: E402
+from pack_lib import (PackError, billing_item, dump_config, is_placeholder, load_config,
+                      load_pack, parse_config_text, write_config)  # noqa: E402
+
+
+def run(script: str, *args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, str(SCRIPTS / script), *args],
+                          input=stdin, capture_output=True, text=True)
+
+
+class PackTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.pack = Path(self.temp.name) / "pack.yaml"
+        shutil.copyfile(PACK, self.pack)
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def test_requires_team_code(self) -> None:
+        self.assertEqual(load_pack(str(self.pack))["apps"][APP]["team_code"], "SPMP")
+        text = self.pack.read_text(encoding="utf-8").replace('team_code: "SPMP"\n', "")
+        self.pack.write_text(text, encoding="utf-8")
+        with self.assertRaises(PackError):
+            load_pack(str(self.pack))
+
+    def test_roles_members_options(self) -> None:
+        pack = load_pack(str(self.pack))["apps"][APP]
+        self.assertEqual(pack["roles"][TABLE]["task"], "S.待办")
+        self.assertEqual(pack["members"]["Barry"], BARRY_ID)
+        self.assertEqual(pack["options"]["组织成员.S.类型"], ["试用期", "正式", "外包"])
+
+    def test_table_metadata(self) -> None:
+        app = load_pack(str(self.pack))["apps"][APP]
+        self.assertEqual(len(app["tables"]), 18)
+        self.assertEqual(sum(map(len, app["tables"].values())), 134)
+        self.assertEqual(app["table_ids"]["项目计划"], "tbl8r7W4DSqPtYxB")
+        self.assertEqual(app["field_types"]["项目计划"]["S.状态"], "SingleSelect")
+        self.assertEqual(app["field_types"]["业务领域"]["S.项目"], "Text")
+        self.assertEqual(app["field_types"]["客户需求"]["S.项目"], "Lookup")
+
+    def test_missing_field_type(self) -> None:
+        raw = self.pack.read_text(encoding="utf-8")
+        needle = ('          S.第几天结束: "Number"\n          S.状态: "SingleSelect"\n'
+                  '          S.备注: "Text"\n        任务进度:')
+        self.assertIn(needle, raw)
+        text = raw.replace(needle, '          S.第几天结束: "Number"\n          S.备注: "Text"\n        任务进度:', 1)
+        self.pack.write_text(text, encoding="utf-8")
+        with self.assertRaisesRegex(PackError, "项目计划.*field_types"):
+            load_pack(str(self.pack))
+
+    def test_role_field_must_exist(self) -> None:
+        text = re.sub(r'(?m)^(          task: )"?S\.待办"?$', r"\1S.不存在", self.pack.read_text(encoding="utf-8"), count=1)
+        self.pack.write_text(text, encoding="utf-8")
+        with self.assertRaises(PackError):
+            load_pack(str(self.pack))
+
+    def test_placeholder(self) -> None:
+        self.assertTrue(is_placeholder("TODO_APP"))
+        self.assertTrue(is_placeholder("tblDemoTask"))
+        self.assertFalse(is_placeholder("S.待办"))
+
+    def test_init_billing_item(self) -> None:
+        pack = load_pack(str(self.pack))
+        self.assertEqual(pack["init"]["billing_item"], {"id": "TJF-400", "name": "产品开发-开发服务"})
+        self.assertEqual(billing_item(pack), {"id": "TJF-400", "name": "产品开发-开发服务"})
+        self.assertEqual(pack["meta"]["chatbot"], "OTER")
+        config = load_config(str(self.pack))
+        config["init"]["billing_item"]["id"] = ""
+        with self.assertRaisesRegex(PackError, "billing_item"):
+            write_config(str(self.pack), config)
+
+    def test_config_round_trip_keeps_header(self) -> None:
+        config = load_config(str(self.pack))
+        text = dump_config(config)
+        self.assertEqual(parse_config_text(text), config)
+        self.assertTrue(text.startswith("# 表名"))
+        write_config(str(self.pack), config)
+        self.assertEqual(load_config(str(self.pack)), config)
+        self.assertTrue(self.pack.read_text(encoding="utf-8").startswith("# 表名"))
+
+    def test_i18n_round_trip_and_validation(self) -> None:
+        config = load_config(str(self.pack))
+        app = config["metadata"]["apps"][APP]
+        app["i18n"] = {TABLE: {"S.待办": {"en": "To-do", "ja": "やること", "ko": ""}}}
+        text = dump_config(config)
+        self.assertNotIn('ko: ""', text)
+        parsed = parse_config_text(text)
+        self.assertEqual(parsed["metadata"]["apps"][APP]["i18n"], {TABLE: {"S.待办": {"en": "To-do", "ja": "やること"}}})
+        write_config(str(self.pack), config)
+        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"][TABLE]["S.待办"]["ja"], "やること")
+        form = load_config(str(self.pack))
+        form["metadata"]["apps"][APP]["i18n"][TABLE]["表单"] = {"en": "To-do Form"}
+        write_config(str(self.pack), form)
+        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"][TABLE]["表单"]["en"], "To-do Form")
+        bad = load_config(str(self.pack))
+        bad["metadata"]["apps"][APP]["i18n"] = {TABLE: {"S.不存在": {"en": "x"}}}
+        with self.assertRaisesRegex(PackError, "i18n"):
+            write_config(str(self.pack), bad)
+        bad["metadata"]["apps"][APP]["i18n"] = {TABLE: {"S.待办": {"fr": "x"}}}
+        with self.assertRaisesRegex(PackError, "语种"):
+            write_config(str(self.pack), bad)
+        bad["metadata"]["apps"][APP]["i18n"] = {"不存在表": {"S.待办": {"en": "x"}}}
+        with self.assertRaisesRegex(PackError, "i18n"):
+            write_config(str(self.pack), bad)
+
+    def test_option_i18n_round_trip_and_validation(self) -> None:
+        config = load_config(str(self.pack))
+        app = config["metadata"]["apps"][APP]
+        app["option_i18n"] = {"组织成员.S.类型": {"试用期": {"en": "Probation", "ja": "試用期間", "ko": ""}}}
+        text = dump_config(config)
+        self.assertNotIn('ko: ""', text)
+        parsed = parse_config_text(text)
+        self.assertEqual(parsed["metadata"]["apps"][APP]["option_i18n"],
+                         {"组织成员.S.类型": {"试用期": {"en": "Probation", "ja": "試用期間"}}})
+        write_config(str(self.pack), config)
+        saved = load_config(str(self.pack))
+        self.assertEqual(saved["metadata"]["apps"][APP]["option_i18n"]["组织成员.S.类型"]["试用期"]["ja"], "試用期間")
+        bad = load_config(str(self.pack))
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.类型": {"不存在": {"en": "x"}}}
+        with self.assertRaisesRegex(PackError, "option_i18n"):
+            write_config(str(self.pack), bad)
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.不存在": {"试用期": {"en": "x"}}}
+        with self.assertRaisesRegex(PackError, "option_i18n"):
+            write_config(str(self.pack), bad)
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.类型": {"试用期": {"fr": "x"}}}
+        with self.assertRaisesRegex(PackError, "语种"):
+            write_config(str(self.pack), bad)
+
+    def test_init_required(self) -> None:
+        text = self.pack.read_text(encoding="utf-8")
+        self.pack.write_text(text.split("\ninit:", 1)[0] + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(PackError, "init"):
+            load_pack(str(self.pack))
+
+
+class PageTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.temp.name)
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def _page(self, command: str, *args: str) -> tuple[dict, str]:
+        out = self.dir / "{}.html".format(command)
+        proc = run("build_page.py", command, "--output", str(out), *args)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        page = out.read_text(encoding="utf-8")
+        self.assertIn("async function apiPost(", page)
+        self.assertNotIn("__API_JS__", page)
+        return json.loads(proc.stdout), page
+
+    def test_board(self) -> None:
+        result, page = self._page("board")
+        self.assertEqual(Path(result["output"]).name, "board.html")
+        for token in ("S.状态", "已验收", "组织单元", "组织成员", "timus-cred.js"):
+            self.assertIn(token, page)
+        data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
+        self.assertEqual(data["board"]["statuses"], ["待处理", "进行中", "已完成", "已验收"])
+        self.assertEqual(data["board"]["unit_table"]["fields"]["unit_id"], "S.组织单元ID")
+
+    def test_master(self) -> None:
+        _, page = self._page("master")
+        data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
+        self.assertEqual(data["master"]["types"], ["试用期", "正式", "外包"])
+        self.assertEqual(data["master"]["unit"]["fields"]["unit"], "S.组织单元")
+        self.assertEqual(data["master"]["member"]["fields"]["unit_id"], "S.组织单元ID")
+
+    def test_channel(self):
+        from build_page import customer_writes
+        _, page = self._page("channel")
+        cards = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])["cards"]
+        self.assertTrue(cards["channelPage"])
+        self.assertEqual(set(customer_writes(cards)), {
+            (table, op) for table in ("合作渠道", "客户关系") for op in ("add", "edit")
+        })
+
+    def test_customer(self) -> None:
+        from build_page import customer_writes
+        _, page = self._page("customer")
+        cards = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])["cards"]
+        self.assertEqual(cards["app_name"], "SPMP")
+        self.assertEqual([cards[key]["table"] for key in ("channel", "customer", "project", "unit")],
+                         ["合作渠道", "客户关系", "签约项目", "组织单元"])
+        self.assertEqual(cards["statuses"]["customer"], ["正常", "公海", "对接中"])
+        self.assertEqual(cards["statuses"]["project"], ["进行中", "已结束", "待启动"])
+        self.assertEqual(cards["defaults"]["project_status"], "进行中")
+        writes = customer_writes(cards)
+        self.assertEqual(writes["签约项目", "add"], {"S.客户ID", "S.项目", "S.交付单元ID", "S.状态", "S.备注"})
+        self.assertNotIn("S.客户ID", writes["签约项目", "edit"])
+        self.assertNotIn("S.渠道", writes["客户关系", "edit"])
+        self.assertNotIn(("合作渠道", "edit"), writes)
+        self.assertNotIn(("合作渠道", "add"), writes)
+        self.assertNotIn(("组织单元", "add"), writes)
+
+    def test_defect(self) -> None:
+        _, page = self._page("defect")
+        data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
+        self.assertEqual(data["defect"]["table_name"], "缺陷问题")
+        self.assertEqual(data["defect"]["statuses"], ["待启动", "处理中", "已完成", "已验收"])
+        self.assertEqual(data["defect"]["levels"], ["S", "A", "B+", "B", "C"])
+        self.assertEqual(data["task"]["table_name"], "任务进度")
+        self.assertEqual(data["task"]["fields"]["task"], "S.任务")
+        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+        checks = Path(__file__).with_name("defect_board_checks.js").read_text(encoding="utf-8")
+        subprocess.run(["node", "-"], input=checks.replace("// BOARD_SCRIPT", script.rsplit("init();", 1)[0]),
+                       text=True, check=True)
+
+    def test_creator_render(self):
+        _, page = self._page("board")
+        for token in ("＋ 添加待办", "粘贴多行可拆分", "function submitDrafts", "#creator", "quickCreate"):
+            self.assertIn(token, page)
+        self.assertNotIn('id="openCreate"', page)
+        self.assertNotIn("__CREATE_", page)
+        self.assertNotIn("minutesTab", page)
+        self.assertNotIn("manualTab", page)
+
+
+
+class PrepTaskTests(unittest.TestCase):
+    def _run(self, payload: dict) -> subprocess.CompletedProcess[str]:
+        return run("prep_task.py", "--input", "-", stdin=json.dumps(payload, ensure_ascii=False))
+
+    def test_unit_and_members_injected(self) -> None:
+        proc = self._run({"unit": "TIMUS", "units": ["TIMUS"],
+                          "members": {"甲": "on_platform"}, "items": [{"task": "检查字幕", "assignee": "甲"}]})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        field = {item["name"]: item["value"] for item in json.loads(proc.stdout)["payloads"][0]}
+        self.assertEqual(field["S.组织单元"][0]["text"], "TIMUS")
+        self.assertEqual(field["S.负责人"][0]["id"], "on_platform")
+
+    def test_platform_members_replace_local_directory(self) -> None:
+        for members in ({}, {"甲": "on_platform"}):
+            proc = self._run({"unit": "TIMUS", "members": members,
+                              "items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("不在该组织单元", proc.stderr)
+
+    def test_invalid_item_keeps_valid_tasks(self) -> None:
+        proc = self._run({"unit": "TIMUS", "items": [None, {"task": "检查字幕", "assignee": BARRY_ID}]})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(len(result["payloads"]), 1)
+        self.assertEqual(result["failed"], ["第 1 条待办须为对象"])
+
+    def test_unknown_unit_exits_2(self) -> None:
+        proc = self._run({"unit": "不存在", "units": ["TIMUS"],
+                          "items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("组织单元", proc.stderr)
+
+    def test_missing_unit_exits_2(self) -> None:
+        proc = self._run({"items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("缺少组织单元", proc.stderr)
+
+
+class UtilTests(unittest.TestCase):
+    def test_point_normalize(self) -> None:
+        self.assertEqual(point_util.normalize("6.567")["text"], "6.57")
+
+    def test_point_rejects_non_numeric(self) -> None:
+        with self.assertRaises(point_util.PointError):
+            point_util.normalize("abc")
+
+    def test_date_batch(self) -> None:
+        proc = run("date_util.py", "batch", "--start-date", "2026-01-01", "--task", "甲|1|2")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        item = json.loads(proc.stdout)["items"][0]
+        self.assertEqual((item["start_date"], item["end_date"]), ("2026-01-01", "2026-01-02"))
+
+    def test_resolve(self) -> None:
+        proc = run("data_tool.py", "resolve", "table", "--app", APP, "--table", "组织单元")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["fields"], ["S.组织单元ID", "S.组织单元", "S.负责人", "S.备注"])
+
+
+class BuildHtmlTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.temp.name)
+        self.payload = self.dir / "p.json"
+        self.payload.write_text(json.dumps({"title": "</script><b>标题</b>", "rows": [{"a": 1}]},
+                                           ensure_ascii=False), encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def test_escapes_and_writes(self) -> None:
+        out = self.dir / "page.html"
+        proc = run("build_html.py", "--payload", str(self.payload), "--output", str(out))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = out.read_text(encoding="utf-8")
+        self.assertIn("<\\/script", text)
+        self.assertNotIn("__DATA_JSON__", text)
+
+    def test_rejects_outside_output(self) -> None:
+        proc = run("build_html.py", "--payload", str(self.payload),
+                   "--output", "/etc/timus_review.html")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("输出路径", proc.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

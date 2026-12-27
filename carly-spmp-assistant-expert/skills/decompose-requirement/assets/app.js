@@ -1,0 +1,1297 @@
+const BOARD = __BOARD_CONFIG__;
+const APP = BOARD.app;
+const DEFS = BOARD.columns;
+const PROJ = BOARD.project || {};
+const REQ = BOARD.requirements || null;
+const COL_IDX = Object.fromEntries(DEFS.map((d, i) => [d.key, i]));
+const DEF = k => DEFS[COL_IDX[k]];
+// 引入到项目面板的签约项目 ID：仅存本机浏览器，垃圾箱只从这里移除，不删平台数据
+const LS_PROJECTS = 'timus.cascade.projects';
+function readPicked(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(LS_PROJECTS) || '[]');
+    return Array.isArray(raw) ? raw.map(String).filter(Boolean) : [];
+  }catch(e){ return []; }
+}
+function savePicked(list){
+  try{ localStorage.setItem(LS_PROJECTS, JSON.stringify(list)); }catch(e){}
+}
+// 上次选中的项目：仅存本机浏览器，下次进入自动恢复；不在已引入清单里时回退到第一个
+const LS_FILTER = 'timus.cascade.filterProject';
+function readFilterProj(){
+  try{ return String(localStorage.getItem(LS_FILTER) || ''); }catch(e){ return ''; }
+}
+function saveFilterProj(id){
+  try{
+    if(id) localStorage.setItem(LS_FILTER, id);
+    else localStorage.removeItem(LS_FILTER);
+  }catch(e){}
+}
+const state = {projects:[], picked:readPicked(), filterProject:readFilterProj(), curProject:null, cols:{}, drag:null,
+  reqs:[], pickReqs:new Set(), reqLoading:false, reqErr:null,
+  projErr:null, filtOpen:false, kw:''};
+DEFS.forEach(d => state.cols[d.key] = {version:0, all:[], items:[], sel:null, loading:false, loaded:false, error:null});
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function cred(){ return window.__TIMUS_CRED__; }
+
+async function requestOnce(mode, op, query, body){
+  const c = cred();
+  if(!c && !window.__TIMUS_LOCAL__) throw new Error('缺少本机凭证 timus-cred.js');
+  const base = window.__TIMUS_LOCAL__ ? './api' : mode === 'relay' ? c.relay : c.apiBase;
+  if(!base) throw new Error('凭证中缺少 ' + (mode === 'relay' ? 'relay' : 'apiBase'));
+  let url = base.replace(/\/$/, '') + BOARD.path_prefix + op;
+  if(query) url += '?' + new URLSearchParams(query).toString();
+  let res;
+  try{
+    const headers = {'Content-Type':'application/json'};
+    if(!window.__TIMUS_LOCAL__) headers.Authorization = 'Bearer ' + c.token;
+    res = await fetch(url, {method:'POST', headers, body: JSON.stringify(body)});
+  }catch(err){
+    const e = new Error(err && err.message ? err.message : '网络不可达');
+    e.network = true;
+    throw e;
+  }
+  if(op !== 'page' && res.status === 502) throw new Error('写入结果未知，请刷新核对');
+  let j; try{ j = await res.json(); }catch(_){ throw new Error('响应不是 JSON（HTTP ' + res.status + '）'); }
+  const bad = !res.ok || j.errorCode || j.success === false ||
+    (j.code && !['0','200','ok','success'].includes(String(j.code).toLowerCase()));
+  if(bad) throw new Error(j.errorMessage || j.message || ('HTTP ' + res.status));
+  return j;
+}
+
+let PATH_MODE = null;
+async function api(op, query, body){
+  if(body.appName !== APP) throw new Error('仅允许访问 SPMP');
+  if(window.__TIMUS_LOCAL__){
+    try{ return await requestOnce(null, op, query, body); }
+    catch(err){
+      if(op !== 'page' && err.network) throw new Error('写入结果未知，请刷新核对');
+      throw err;
+    }
+  }
+  const head = PATH_MODE || (location.protocol === 'file:' ? 'direct' : 'relay');
+  const modes = head === 'relay' ? ['relay','direct'] : ['direct','relay'];
+  let lastNet = null;
+  for(const mode of modes){
+    if(mode === 'relay' && !(cred() && cred().relay)) continue;
+    try{
+      const out = await requestOnce(mode, op, query, body);
+      PATH_MODE = mode;
+      return out;
+    }catch(err){
+      if(!err.network) throw err;
+      if(op !== 'page') throw new Error('网络中断，写入结果未知，请刷新核对');
+      lastNet = err;
+    }
+  }
+  throw new Error('请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行' + (lastNet ? '（' + lastNet.message + '）' : ''));
+}
+
+function valueText(v){
+  if(v == null) return '';
+  if(typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+  if(Array.isArray(v)) return v.map(x => (x && typeof x === 'object') ? (x.text ?? x.name ?? '') : (x == null ? '' : x)).filter(x => x !== '').join('');
+  if(typeof v === 'object'){ if(Array.isArray(v.value)) return valueText(v.value); if(v.text != null) return v.text; return ''; }
+  return '';
+}
+function norm(row){
+  const m = {__id: row.id};
+  (row.payloadFieldList || []).forEach(f => { m[f.name] = valueText(f.value); });
+  return m;
+}
+
+const PAGE_SIZE = 500;
+
+// 级联删除需要完整的下游数据，分页中断时禁止使用部分结果。
+async function fetchAll(table, qf, appName){
+  const body = {appName: appName || APP, tableName: table, record:{}};
+  if(qf.length) body.record.queryFieldList = qf;
+  if(table === PROJ.contract_table){
+    body.record.payloadFieldList = [PROJ.id_field, PROJ.name_field].map(name => ({name}));
+  }
+  const out = [], cursors = new Set();
+  let pageNum = 1, cursor = '', total = 0;
+  while(true){
+    const query = {pageNum:String(pageNum++), pageSize:String(PAGE_SIZE)};
+    if(cursor) query.pageToken = cursor;
+    const result = await api('page', query, body);
+    const data = result.data || result;
+    const rows = data.rows || [];
+    out.push(...rows.map(norm));
+    total = Number(data.total || total);
+    if(total && out.length >= total) break;
+    cursor = data.pageToken || '';
+    if(!rows.length || (!total && !cursor)) break;
+    if(cursor && cursors.has(cursor)) throw new Error(table + ' 分页游标重复');
+    if(cursor) cursors.add(cursor);
+  }
+  if(out.length < total) throw new Error(table + ' 数据未加载完整，请刷新');
+  return out;
+}
+
+async function loadCol(key){
+  const d = DEF(key), c = state.cols[key];
+  const version = ++c.version;
+  c.loading = true; c.error = null;
+  try{
+    // 首列始终全量拉，项目作用域在 reshape 里本地过滤：切项目不再产生请求
+    const rows = await fetchAll(d.table, [], APP);
+    if(version !== c.version) return;
+    const selPk = c.sel?.[d.pk];
+    c.all = rows;
+    c.byId = new Map(rows.map(row => [String(row[d.pk]),row]));
+    c.loaded = true;
+    c.sel = selPk == null ? null : (c.byId.get(String(selPk)) || null);
+  }catch(e){
+    if(version !== c.version) return;
+    c.error = e.message || String(e); c.all = []; c.byId = new Map(); c.loaded = false; c.sel = null;
+  }
+  c.loading = false;
+  schedulePaint(COL_IDX[key]);
+}
+
+// 同一帧只从最靠左的变更列开始更新。
+let pending = DEFS.length;
+function schedulePaint(start = 0){
+  if(pending === DEFS.length) requestAnimationFrame(() => {
+    const first = pending;
+    pending = DEFS.length;
+    render(first);
+  });
+  pending = Math.min(pending, start);
+}
+
+function reshape(i){
+  const d = DEFS[i], c = state.cols[d.key];
+  const parent = DEFS[i - 1];
+  const prev = parent && state.cols[parent.key];
+  if(prev ? !prev.items.length : PROJ.filter_field && !state.filterProject){
+    c.items = [];
+    c.sel = null;
+    return;
+  }
+  let ids;
+  if(prev){
+    ids = new Set();
+    for(const row of prev.sel ? [prev.sel] : prev.items){
+      const id = row[parent.pk];
+      if(id != null && id !== '') ids.add(String(id));
+    }
+  }
+  c.items = c.all.filter(it => {
+    if(parent){
+      if(!ids.has(String(it[d.fk] ?? ''))) return false;
+    }else if(PROJ.filter_field && String(it[PROJ.filter_field] ?? '') !== state.filterProject) return false;
+    return !d.req_field || !state.pickReqs.size || state.pickReqs.has(String(it[d.req_field] ?? ''));
+  });
+  if(c.sel && !c.items.includes(c.sel)) c.sel = null;
+}
+
+// 项目下拉：从配置的来源表（默认「签约项目」）取 项目ID / 项目 去重，没有「全部项目」这一项
+async function loadProjects(rowsP){
+  if(!PROJ.id_field) return;
+  try{
+    let rows = [];
+    if(PROJ.source_table) rows = rowsP ? await rowsP : await fetchAll(PROJ.source_table, [], PROJ.source_app || APP);
+    const seen = new Set();
+    const list = [];
+    rows.forEach(it => {
+      const id = String(it[PROJ.id_field] || '').trim();
+      if(!id || seen.has(id)) return;
+      seen.add(id);
+      list.push({
+        id,
+        name: it[PROJ.name_field] || id,
+        status: PROJ.status_field ? String(it[PROJ.status_field] || '') : ''
+      });
+    });
+    const active = PROJ.active_status || '';
+    list.sort((a, b) => {
+      const ra = active && a.status === active ? 0 : 1;
+      const rb = active && b.status === active ? 0 : 1;
+      return ra - rb || String(b.id).localeCompare(String(a.id));
+    });
+    // 只展示通过 + 引入的项目；平台已不存在的项目从本机引入列表里剔除
+    const byId = new Map(list.map(p => [p.id, p]));
+    const kept = state.picked.filter(id => byId.has(id));
+    if(kept.length !== state.picked.length){ state.picked = kept; savePicked(kept); }
+    const visible = kept.map(id => byId.get(id));
+    state.projErr = null;
+    state.projects = visible;
+    state.curProject = visible.find(p => p.id === state.filterProject) || visible[0] || null;
+    state.filterProject = state.curProject?.id || '';
+    saveFilterProj(state.filterProject);
+  }catch(e){
+    state.projErr = e.message || String(e);
+    toast('项目列表加载失败：' + (e.message || e), true);
+  }
+  renderFilt();
+  schedulePaint();
+}
+
+// 需求取全表缓存一次，面板上按当前项目级联过滤（reqsInProject）
+async function loadReqOptions(rowsP){
+  if(!REQ || !REQ.table){ state.reqs = []; state.reqLoading = false; renderFilt(); return; }
+  state.reqLoading = true; state.reqErr = null; renderFilt();
+  try{
+    const rows = rowsP ? await rowsP : await fetchAll(REQ.table, [], REQ.app || APP);
+    state.reqs = rows.map(it => ({
+      id: String(it[REQ.pk] || '').trim(),
+      name: String(it[REQ.title] || '').trim() || String(it[REQ.pk] || ''),
+      desc: (REQ.meta || []).map(f => it[f]).filter(Boolean).join(' · '),
+      projId: REQ.project_field ? String(it[REQ.project_field] || '').trim() : '',
+      record: it
+    })).filter(r => r.id);
+  }catch(e){
+    state.reqErr = e.message || String(e); state.reqs = [];
+  }
+  state.reqLoading = false;
+  // 已选里剔除表里已不存在的需求
+  if(state.pickReqs.size){
+    const ok = new Set(state.reqs.map(r => r.id));
+    for(const id of state.pickReqs) if(!ok.has(id)) state.pickReqs.delete(id);
+  }
+  renderFilt();
+  schedulePaint();
+}
+
+// 需求跟着项目级联：只保留当前项目下的需求作为可选项
+function reqsInProject(){
+  if(!state.filterProject) return [];
+  return state.reqs.filter(r => r.projId === state.filterProject);
+}
+
+function reqPickText(){
+  const n = state.pickReqs.size;
+  if(!n) return '';
+  if(n === 1){
+    const hit = state.reqs.find(r => r.id === [...state.pickReqs][0]);
+    return hit ? hit.name : '1 项需求';
+  }
+  return n + ' 项需求';
+}
+
+// 顶部按钮文案：项目名 + 需求范围（未选需求不显示，减少噪音）
+function filtText(){
+  const p = state.curProject ? state.curProject.name : '未选项目';
+  const r = reqPickText();
+  return r ? p + ' · ' + r : p;
+}
+
+// 合并面板：项目单选 radio + 需求多选 checkbox，两个搜索框各自过滤
+function renderFilt(reqOnly = false){
+  const btn = $('#btnFilt');
+  if(btn){
+    btn.classList.toggle('on', state.filtOpen || state.pickReqs.size > 0);
+    const tx = $('#filtTx');
+    if(tx){ tx.textContent = filtText(); tx.title = (state.curProject ? state.curProject.name + ' ' + state.curProject.id : '') + (state.pickReqs.size ? ' · 已选 ' + state.pickReqs.size + ' 项需求' : ''); }
+    const dot = $('#filtDot');
+    if(dot) dot.hidden = state.pickReqs.size === 0;
+  }
+  if(state.filtOpen){
+    if(!reqOnly) renderProjList();
+    renderFiltReqList();
+  }
+}
+
+function renderProjList(){
+  const box = $('#fpProjList');
+  if(!box) return;
+  const kw = (state.kw || '').trim().toLowerCase();
+  const list = state.projects.filter(p => !kw || (p.name + ' ' + p.id).toLowerCase().includes(kw));
+  const cnt = $('#fpProjCnt');
+  if(cnt) cnt.textContent = state.projects.length + ' 个';
+  if(state.projErr){ box.innerHTML = '<div class="fp-empty">加载失败：' + esc(state.projErr) + '</div>'; return; }
+  if(!state.projects.length){ box.innerHTML = '<div class="fp-empty">点击右上角 + 引入签约项目</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="fp-empty">没有匹配的项目</div>'; return; }
+  box.innerHTML = list.map(p =>
+    '<div class="fp-row' + (p.id === state.filterProject ? ' cur' : '') + '">' +
+      '<input type="radio" name="fpProj" data-pid="' + esc(p.id) + '"' + (p.id === state.filterProject ? ' checked' : '') + '>' +
+      '<span class="nm">' + esc(p.name) + '</span><span class="cd">' + esc(p.id) + '</span>' +
+      '<button class="fp-ico del" data-pdel="' + esc(p.id) + '" title="从列表移除（仅前端不展示，不删除平台数据）">' + ICON_TRASH + '</button></div>'
+  ).join('');
+}
+
+function renderFiltReqList(){
+  const box = $('#fpReqList');
+  if(!box) return;
+  const all = reqsInProject();               // 只列当前项目下的需求
+  const cnt = $('#fpReqCnt');
+  const picked = r => state.pickReqs.has(r.id);
+  const pickedHere = all.filter(picked).length;
+  if(cnt) cnt.textContent = state.reqLoading ? '加载中…' : (pickedHere ? '已选 ' + pickedHere + ' / ' + all.length : all.length + ' 条');
+  if(state.reqLoading){ box.innerHTML = '<div class="skel"></div><div class="skel"></div>'; return; }
+  if(state.reqErr){ box.innerHTML = '<div class="fp-empty">加载失败：' + esc(state.reqErr) + '</div>'; return; }
+  if(!state.filterProject){ box.innerHTML = '<div class="fp-empty">请先在上方选择项目</div>'; return; }
+  if(!all.length){ box.innerHTML = '<div class="fp-empty">该项目下暂无客户需求</div>'; return; }
+  const kw = (state.kw || '').trim().toLowerCase();
+  const shown = !kw ? all : all.filter(r => (r.name + ' ' + r.id).toLowerCase().includes(kw));
+  const hiddenPicked = kw ? pickedHere - shown.filter(picked).length : 0;
+  if(!shown.length){
+    box.innerHTML = '<div class="fp-empty">没有匹配的需求</div>' +
+      (hiddenPicked ? '<div class="fp-grp"><span>另有 ' + hiddenPicked + ' 条已选被搜索隐藏</span><span class="ln"></span></div>' : '');
+    return;
+  }
+  let html = shown.map(r =>
+    '<div class="fp-row"><input type="checkbox" data-rid="' + esc(r.id) + '"' +
+      (state.pickReqs.has(r.id) ? ' checked' : '') + '>' +
+      '<span class="nm" title="' + esc(r.desc || r.name) + '">' + esc(r.name) + '</span>' +
+      '<span class="cd">' + esc(r.id) + '</span>' +
+      '<button class="fp-ico" data-redit="' + esc(r.record.__id ?? '') + '" title="编辑需求">' + ICON_EDIT + '</button>' +
+      '<button class="fp-ico del" data-rdel="' + esc(r.record.__id ?? '') + '" title="删除需求及其关联工序细项">' + ICON_TRASH + '</button></div>'
+  ).join('');
+  if(hiddenPicked) html += '<div class="fp-grp"><span>另有 ' + hiddenPicked + ' 条已选被搜索隐藏</span><span class="ln"></span></div>';
+  box.innerHTML = html;
+}
+
+function toggleFiltPanel(force){
+  const on = force == null ? !state.filtOpen : !!force;
+  state.filtOpen = on;
+  $('#filtPanel').classList.toggle('on', on);
+  renderFilt();
+}
+
+async function loadAll(){
+  await Promise.all(DEFS.map(d => loadCol(d.key)));
+}
+
+function loadFilters(){
+  const sameSrc = !!(REQ && REQ.table && PROJ.source_table === REQ.table &&
+    (PROJ.source_app || APP) === (REQ.app || APP));
+  const shared = sameSrc ? fetchAll(REQ.table, [], REQ.app || APP) : undefined;
+  return Promise.all([loadProjects(shared), loadReqOptions(shared)]);
+}
+
+function boot(){
+  return Promise.all([loadAll(), loadFilters()]);
+}
+
+// ---------- 需求新增 / 编辑（并入筛选面板） ----------
+// 两个入口：项目组「+」新增项目+首个需求；需求组「+」在当前项目下新增需求
+let editingReq = null;
+
+const ICON_TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>';
+const ICON_EDIT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+
+// 通用字段控件（需求表的 fields 配置）
+function reqFieldCtl(f, i, v, tag){
+  const id = 'data-' + tag + '="' + i + '"';
+  if(f.type === 'textarea') return '<textarea rows="2" ' + id + '>' + esc(v) + '</textarea>';
+  if(f.type === 'select') return '<select ' + id + '><option value="">请选择</option>' +
+    f.options.map(o => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  if(f.type === 'number') return '<input type="number" step="0.01" ' + id + ' value="' + esc(v) + '">';
+  return '<input ' + id + ' value="' + esc(v) + '" autocomplete="off">';
+}
+
+function reqFieldsHtml(tag, rec){
+  const val = n => rec && rec[n] != null ? String(rec[n]) : '';
+  return (REQ.fields || []).map((f, i) =>
+    '<div class="fld"><label>' + esc(f.label) + (f.required ? '<span class="req">*</span>' : '') + '</label>' +
+    reqFieldCtl(f, i, val(f.name), tag) + '</div>'
+  ).join('');
+}
+
+// 签约项目由客户卡片页维护，这里只把项目引入前端列表，需求在需求组「+」中创建。
+async function openProjCreate(){
+  const box = $('#fpProjForm');
+  if(!box.hidden){ closeProjCreate(); return; }
+  $('#fpProjAdd').classList.add('on');
+  box.hidden = false;
+  box.innerHTML = '<div class="fld"><label>签约项目<span class="req">*</span></label>' +
+    '<select data-newproj="id"><option value="">正在加载…</option></select></div>' +
+    '<div class="row"><button class="ghost" id="fpProjCancel">取消</button><button class="primary" id="fpProjSave" disabled>引入项目</button></div>';
+  $('#fpProjCancel').onclick = closeProjCreate;
+  const button = $('#fpProjSave'), select = box.querySelector('[data-newproj="id"]');
+  button.onclick = submitProjCreate;
+  try{
+    const rows = await fetchAll(PROJ.contract_table, [], APP);
+    const picked = new Set(state.projects.map(p => p.id));
+    const seen = new Set();
+    const options = rows.filter(r => {
+      const id = String(r[PROJ.id_field] || '').trim();
+      if(!id || seen.has(id) || picked.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    select.innerHTML = '<option value="">' + (options.length ? '请选择签约项目' : '没有可引入的签约项目') + '</option>' +
+      options.map(r => {
+        const id = String(r[PROJ.id_field] || '').trim();
+        return '<option value="' + esc(id) + '">' + esc(r[PROJ.name_field] || '') + '（' + esc(id) + '）</option>';
+      }).join('');
+    button.disabled = !options.length;
+  }catch(err){
+    select.innerHTML = '<option value="">签约项目加载失败</option>';
+    toast(err.message, true);
+  }
+}
+
+function closeProjCreate(){
+  const box = $('#fpProjForm');
+  if(box){ box.hidden = true; box.innerHTML = ''; }
+  const b = $('#fpProjAdd');
+  if(b) b.classList.remove('on');
+}
+
+function reqPayload(tag, pid){
+  const text = value => [{text:String(value ?? ''), type:'text'}];
+  const payload = [];
+  if(tag !== 'editreq'){
+    if(!pid) return toast('请先选择项目', true);
+    payload.push({name:REQ.project_field, value:text(pid)});
+  }
+  for(const [i, f] of (REQ.fields || []).entries()){
+    const el = document.querySelector('[data-' + tag + '="' + i + '"]');
+    const raw = el?.value.trim();
+    if(!raw){
+      if(!f.required) continue;
+      toast('请填写' + f.label, true);
+      el?.focus();
+      return;
+    }
+    const value = f.type === 'number' ? Number(raw) : f.type === 'select' ? raw : text(raw);
+    payload.push({name:f.name, value});
+  }
+  return payload;
+}
+
+async function submitProjCreate(){
+  const select = document.querySelector('[data-newproj="id"]');
+  const pid = select.value;
+  if(!pid){ toast('请选择签约项目', true); select.focus(); return; }
+  if(!state.picked.includes(pid)){
+    state.picked.push(pid);
+    savePicked(state.picked);
+  }
+  const btn = $('#fpProjSave');
+  btn.disabled = true; btn.textContent = '引入中…';
+  try{
+    closeProjCreate();
+    // 引入后自动切到该项目，便于接着往下拆结构
+    state.filterProject = pid;
+    saveFilterProj(pid);
+    state.pickReqs = new Set();
+    DEFS.forEach(d => state.cols[d.key].sel = null);
+    await loadProjects();
+    toast('已引入项目 ' + pid);
+  }catch(e){
+    toast('引入失败：' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = '引入项目';
+  }
+}
+
+// 需求组「+」：在当前项目下新增需求
+function openReqCreate(){
+  if(!REQ || !REQ.table) return;
+  if(!state.filterProject){ toast('请先选择项目', true); return; }
+  const box = $('#fpReqForm');
+  if(!box){ return; }
+  if(!box.hidden){ closeReqCreate(); return; }
+  editingReq = null;
+  $('#fpReqAdd').classList.add('on');
+  box.hidden = false;
+  box.innerHTML =
+    reqFieldsHtml('newreq', null) +
+    '<div class="row"><button class="ghost" id="fpReqCancel">取消</button><button class="primary" id="fpReqSave">创建</button></div>';
+  $('#fpReqCancel').onclick = closeReqCreate;
+  $('#fpReqSave').onclick = () => submitReqForm('newreq', null);
+  const el = box.querySelector('[data-newreq="0"]');
+  if(el) el.focus();
+}
+
+function openReqEdit(rec){
+  if(!REQ || !REQ.table || !rec) return;
+  editingReq = rec;
+  $('#fpReqForm').hidden = false;
+  $('#fpReqForm').innerHTML =
+    reqFieldsHtml('editreq', rec) +
+    '<div class="row"><button class="ghost" id="fpReqCancel">取消</button><button class="primary" id="fpReqSave">保存</button></div>';
+  $('#fpReqCancel').onclick = closeReqCreate;
+  $('#fpReqSave').onclick = () => submitReqForm('editreq', rec);
+  const el = $('#fpReqForm').querySelector('input,textarea,select');
+  if(el) el.focus();
+}
+
+function closeReqCreate(){
+  editingReq = null;
+  const box = $('#fpReqForm');
+  if(box){ box.hidden = true; box.innerHTML = ''; }
+  const b = $('#fpReqAdd');
+  if(b) b.classList.remove('on');
+}
+
+async function submitReqForm(tag, rec){
+  if(!REQ || !REQ.table) return;
+  const payload = reqPayload(tag, state.filterProject);
+  if(!payload) return;
+  const btn = $('#fpReqSave');
+  btn.disabled = true; btn.textContent = '保存中…';
+  try{
+    if(rec){
+      await api('edit', null, {appName: REQ.app || APP, tableName: REQ.table, record:{id:rec.__id, payloadFieldList: payload}});
+      toast('需求已保存');
+    } else {
+      await api('add', null, {appName: REQ.app || APP, tableName: REQ.table, record:{payloadFieldList: payload}});
+      toast('需求已创建');
+    }
+    closeReqCreate();
+    await loadFilters();
+  }catch(e){
+    toast('保存失败：' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = rec ? '保存' : '创建';
+  }
+}
+
+// ---------- 级联删除：项目 / 需求 ----------
+// 同层并发，失败时保留上级，避免留下孤儿记录。
+async function batchDelete(jobs){
+  let ok = 0;
+  const fails = [];
+  for(const {app, table, recs, title, pk} of jobs){
+    await Promise.all(recs.map(async r => {
+      try{
+        await api('delete', null, {appName:app || APP, tableName:table, record:{id:r.__id}});
+        ok++;
+      }catch(e){ fails.push((r[title] || r[pk] || '记录') + '：' + e.message); }
+    }));
+    if(fails.length) break;
+  }
+  return {ok, fails};
+}
+
+// 工序细项按「需求ID」反查：删需求要连带清掉挂在它下面的所有细项
+async function featsOfReq(reqId){
+  const d = DEF('process');
+  if(!d || !d.req_field || !reqId) return [];
+  return fetchAll(d.table, [{name: d.req_field, operator: 'eq', value: String(reqId)}], APP);
+}
+
+async function delReq(rec){
+  if(!REQ || !REQ.table || !rec) return;
+  const nm = rec[REQ.title] || rec[REQ.pk] || '该需求';
+  const reqId = String(rec[REQ.pk] || '');
+  let feats = [];
+  try{ feats = await featsOfReq(reqId); }catch(e){ toast('关联工序细项查询失败：' + (e.message || e), true); return; }
+  const tip = feats.length
+    ? '删除需求「' + nm + '」将同时删除关联的 ' + feats.length + ' 条工序细项。\n此操作不可撤销，确认删除？'
+    : '删除需求「' + nm + '」？此操作不可撤销。';
+  if(!await askConfirm('删除需求', tip)) return;
+
+  toast(feats.length ? '正在删除 ' + (feats.length + 1) + ' 条…' : '正在删除…');
+  const d = DEF('process');
+  const jobs = [];
+  if(feats.length) jobs.push({...d, recs: feats});
+  jobs.push({...REQ, recs: [rec]});
+
+  const {fails} = await batchDelete(jobs);
+  if(fails.length){
+    toast('需求删除未全部成功：' + fails[0] + (fails.length > 1 ? ' 等 ' + fails.length + ' 条失败' : ''), true);
+  } else {
+    toast(feats.length ? '已删除需求「' + nm + '」及其 ' + feats.length + ' 条工序细项' : '需求已删除');
+  }
+  if(editingReq && String(editingReq.__id) === String(rec.__id)) closeReqCreate();
+  await Promise.all([loadFilters(), loadCol('process')]);
+}
+
+// 从项目面板移除：只改本机引入列表，不删除签约项目、需求或拆解记录
+function removePickedProject(projectId){
+  state.picked = state.picked.filter(id => id !== projectId);
+  savePicked(state.picked);
+  state.projects = state.projects.filter(p => p.id !== projectId);
+  const changed = state.filterProject === projectId;
+  if(changed){
+    state.pickReqs = new Set();
+    DEFS.forEach(d => state.cols[d.key].sel = null);
+    state.curProject = state.projects[0] || null;
+    state.filterProject = state.curProject?.id || '';
+    saveFilterProj(state.filterProject);
+  }
+  renderFilt();
+  if(changed) render();
+}
+
+
+const columnIcons = [
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg>',
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>',
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>',
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg>',
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 10-10 10L2 12zM8 12l3 3 5-6"/></svg>'
+];
+function render(start = 0){
+  const board = $('#board');
+  board.style.setProperty('--cols', DEFS.length);
+  if(board.children.length !== DEFS.length){
+    board.innerHTML = DEFS.map((d,i) =>
+      '<section class="col" data-col="' + d.key + '">' +
+        '<div class="col-head"><div class="col-name">' + (columnIcons[i] || '') + '<b>' + esc(d.label) + '</b>' +
+          '<span class="cnt">0</span></div>' +
+          '<button class="add" data-add="' + d.key + '" title="新增">+</button></div>' +
+        '<div class="col-body"></div></section>'
+    ).join('');
+  }
+  for(let i = start; i < DEFS.length; i++){
+    reshape(i);
+    renderCol(DEFS[i].key);
+  }
+  renderCrumb();
+  if(start) return;
+  const noCred = !window.__TIMUS_LOCAL__ && !(cred() && cred().apiBase && cred().token);
+  $('#roBanner').classList.toggle('on', noCred);
+  $('#roBanner').textContent = noCred ? '未检测到本机凭证 timus-cred.js，页面为只读；请与 timus-cred.js 放在同一目录后刷新。' : '';
+}
+
+function renderCol(key){
+  const d = DEF(key), c = state.cols[key];
+  const col = document.querySelector('.col[data-col="' + key + '"]');
+  if(!col) return;
+  const body = col.querySelector('.col-body');
+  if(body) body.innerHTML = renderBody(d, c);
+  const cnt = col.querySelector('.cnt');
+  if(cnt) cnt.textContent = c.items ? c.items.length : 0;
+}
+
+function renderBody(d, c){
+  if(c.loading) return '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  if(c.error) return '<div class="err">加载失败：' + esc(c.error) + '<br><button data-retry="' + d.key + '">重试</button></div>';
+  if(!c.items.length){
+    const di = COL_IDX[d.key] || 0;
+    const anyAnc = di > 0 && DEFS.slice(0, di).some(x => state.cols[x.key].sel);
+    const tip = di === 0 ? '暂无数据' : (anyAnc ? '该上级下暂无数据' : '该项目下暂无数据');
+    return '<div class="empty">' + esc(tip) + '</div>';
+  }
+  return c.items.map((it, i) => cardHtml(d, it, i)).join('');
+}
+
+function fmtPoint(v){
+  const n = Number(v);
+  return (String(v).trim() !== '' && Number.isFinite(n)) ? n.toFixed(2) : String(v == null ? '' : v);
+}
+// 卡片详情用短数值：3 保留 3，2.5 保留 2.5，不补零
+function fmtNum(v){
+  const n = Number(v);
+  if(String(v).trim() === '' || !Number.isFinite(n)) return String(v == null ? '' : v);
+  return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+}
+function toneOf(b, value){
+  if(b.tones && b.tones[value]) return b.tones[value];
+  return value === b.options[b.options.length - 1] ? 'ok' : 'warn';
+}
+
+// 详情行：按 meta 配置的字段顺序拼「A · B · C」，空值跳过，数值不补零
+function metaText(d, it){
+  return (d.meta || []).map(f => {
+    const v = it[f];
+    if(v == null) return '';
+    return typeof v === 'number' ? fmtNum(v) : String(v).trim();
+  }).filter(Boolean).join(' · ');
+}
+
+function cardHtml(d, it, i){
+  const sel = state.cols[d.key].sel === it ? ' sel' : '';
+  const title = it[d.title] || '(未命名)';
+  const id = it[d.pk] || '';
+  const inherited = d.inherit.filter(rule => rule.display_only).map(rule =>
+    ancestorRecord(rule.ancestor, d.key, it)?.[rule.source]);
+  const meta = [...inherited, metaText(d, it)].filter(Boolean).join(' · ');
+  let tags = '';
+  (d.badges || []).forEach(b => {
+    const raw = it[b.field];
+    if(raw === '' || raw == null) return;
+    if(b.kind === 'toggle') tags += '<span class="tag ' + toneOf(b, raw) + '" data-toggle="' + d.key + ':' + i + '" title="点击切换">' + esc(raw) + '</span>';
+    else if(b.kind === 'point') tags += '<span class="tag pt">' + esc(b.label || '数值') + ' ' + esc(fmtPoint(raw)) + '</span>';
+    else tags += '<span class="tag role">' + esc(raw) + '</span>';
+  });
+  return '<div class="card' + sel + '" draggable="true" data-card="' + d.key + ':' + i + '">' +
+    '<div class="card-top"><span class="card-title">' + esc(title) + '</span>' +
+      '<button class="more" data-more="' + d.key + ':' + i + '" title="更多">···</button></div>' +
+    (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
+    '<div class="meta"><span class="id">' + esc(id) + '</span></div>' +
+    (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div>';
+}
+
+function renderCrumb(){
+  const parts = [];
+  const cp = state.curProject;
+  parts.push('<span class="cur">' + esc(cp ? cp.name : '未选项目') + '</span>');
+  DEFS.forEach((d, idx) => {
+    const c = state.cols[d.key];
+    if(c.sel){
+      parts.push('<i>›</i><span class="' + (idx === DEFS.length - 1 || !hasChildSel(idx) ? 'cur' : 'lnk') + '" data-crumb="' + idx + '">' + esc(c.sel[d.title]) + '</span>');
+    }
+  });
+  $('#crumb').innerHTML = parts.join('');
+}
+function hasChildSel(idx){ return DEFS.slice(idx + 1).some(d => state.cols[d.key].sel); }
+
+function clearFrom(idx){
+  for(let i = idx; i < DEFS.length; i++) state.cols[DEFS[i].key].sel = null;
+  render(idx);
+}
+
+function selectCard(card){
+  const [key, idx] = card.dataset.card.split(':');
+  const c = state.cols[key];
+  const row = c.items[idx];
+  if(!row) return;
+  c.sel = c.sel === row ? null : row;
+  card.parentElement.querySelector('.sel')?.classList.remove('sel');
+  card.classList.toggle('sel', !!c.sel);
+  clearFrom(COL_IDX[key] + 1);
+}
+
+// 从 startKey 列的选中记录出发，沿 fk 链上溯到 targetKey 列
+function ancestorRecord(targetKey, startKey, item = state.cols[startKey]?.sel){
+  const si = COL_IDX[startKey], ti = COL_IDX[targetKey];
+  if(si == null || ti == null || ti >= si) return null;
+  if(!item) return null;
+  for(let i = si; i > ti; i--){
+    const pid = item[DEFS[i].fk];
+    if(pid == null || pid === '') return null;
+    const parent = DEFS[i-1];
+    item = state.cols[parent.key].byId?.get(String(pid));
+    if(!item) return null;
+  }
+  return item;
+}
+
+function inheritValue(rule, parentKey){
+  const src = parentKey ? ancestorRecord(rule.ancestor, parentKey) : null;
+  const v = src ? src[rule.source] : '';
+  return v == null ? '' : String(v);
+}
+
+async function fillRefOptions(idx, f, selected){
+  const el = document.querySelector('[data-field="' + idx + '"]');
+  if(!el) return;
+  try{
+    const qf = [];
+    if(f.project_field && state.filterProject) qf.push({name:f.project_field, operator:'eq', value:state.filterProject});
+    const cached = f.table === REQ?.table && (REQ.app || APP) === APP &&
+      f.project_field === REQ.project_field && !state.reqLoading && !state.reqErr;
+    const rows = cached ? reqsInProject().map(r => r.record) : await fetchAll(f.table, qf, APP);
+    const opts = rows.map(r => ({v:String(r[f.value] || ''), t:r[f.title] || String(r[f.value] || '')})).filter(o => o.v);
+    el.innerHTML = '<option value="">' + (opts.length ? '请选择' : '暂无可选记录，请先创建') + '</option>' +
+      opts.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t + ' · ' + o.v) + '</option>').join('');
+    if(selected != null) el.value = selected;
+  }catch(e){
+    el.innerHTML = '<option value="">加载失败，请重新打开表单</option>';
+  }
+}
+
+function openForm(key, rec){
+  const d = DEF(key);
+  const isEdit = !!rec;
+  if(!rec && !state.filterProject) return toast('请先选择项目或创建首条需求', true);
+  if(!rec && d.parent && !state.cols[d.parent].sel) return toast('请先选择上级', true);
+  const val = n => rec && rec[n] != null ? rec[n] : '';
+  let parentInfo = '';
+  if(d.parent){
+    const p = rec ? ancestorRecord(d.parent, key, rec) : state.cols[d.parent].sel;
+    const pd = DEF(d.parent);
+    parentInfo = '<div class="fld"><label>所属' + esc(pd.label) + '</label><div class="ro">' +
+      (p ? esc(p[pd.title]) + ' · ' + esc(p[pd.pk]) : '（未选择，请先选择上级）') + '</div></div>';
+  }
+  let projInfo = '';
+  if(d.project_form && PROJ.id_field){
+    const cp = state.curProject || {};
+    projInfo = '<div class="fld"><label>所属项目</label><div class="ro">' +
+      (cp.id ? esc(cp.name) + ' · ' + esc(cp.id) : '（右上角未选项目，创建后需补填项目）') + '</div></div>';
+  }
+  const inheritInfo = (d.inherit || []).map(rule => {
+    const v = isEdit ? (rule.display_only ? ancestorRecord(rule.ancestor, key, rec)?.[rule.source] : val(rule.field)) : inheritValue(rule, d.parent);
+    return '<div class="fld"><label>' + esc(rule.label) + '</label><div class="ro">' +
+      esc(v || '（上级未填）') + '</div></div>';
+  }).join('');
+  const fields = d.fields.map((f, i) => {
+    const v = val(f.name);
+    let ctl;
+    if(f.type === 'textarea') ctl = '<textarea data-field="' + i + '">' + esc(v) + '</textarea>';
+    else if(f.type === 'select') ctl = '<select data-field="' + i + '"><option value="">请选择</option>' +
+      f.options.map(o => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    else if(f.type === 'ref') ctl = '<select data-field="' + i + '"><option value="">加载中…</option></select>';
+    else if(f.type === 'number') ctl = '<input type="number" step="0.01" data-field="' + i + '" value="' + esc(v) + '">';
+    else ctl = '<input data-field="' + i + '" value="' + esc(v) + '">';
+    return '<div class="fld"><label>' + esc(f.label) + (f.required ? '<span class="req">*</span>' : '') + '</label>' + ctl + '</div>';
+  }).join('');
+
+  $('#modal').innerHTML =
+    '<h3>' + (isEdit ? '编辑' : '新增') + esc(d.label) + '</h3>' +
+    '<p class="sub">' + (d.parent ? '上级自动继承，无需填写关联 ID' : '') + '</p>' +
+    parentInfo + projInfo + inheritInfo + fields +
+    '<div class="modal-foot"><button class="ghost" id="btnCancel">取消</button>' +
+    '<button class="primary" id="btnSave">' + (isEdit ? '保存' : '创建') + '</button></div>';
+  $('#mask').classList.add('on');
+  $('#btnCancel').onclick = closeModal;
+  $('#btnSave').onclick = () => submitForm(key, rec, d);
+  (d.fields || []).forEach((f, i) => {
+    if(f.type === 'ref') fillRefOptions(i, f, val(f.name));
+  });
+}
+
+function closeModal(){
+  $('#mask').classList.remove('on');
+  $('#modal').classList.remove('wide');
+  $('#modal').innerHTML = '';
+  if(confirmResolver){ const done = confirmResolver; confirmResolver = null; done(false); }
+}
+
+// 内置浏览器的原生 confirm() 可能被宿主改写成非阻塞并返回 false，删除必须用页内确认弹窗
+let confirmResolver = null;
+function askConfirm(title, message){
+  return new Promise(resolve => {
+    closeModal();
+    confirmResolver = resolve;
+    const done = ok => {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      closeModal();
+      if(fn) fn(ok);
+    };
+    $('#modal').innerHTML =
+      '<h3>' + esc(title) + '</h3>' +
+      '<p class="sub" style="white-space:pre-wrap;margin-bottom:0">' + esc(message) + '</p>' +
+      '<div class="modal-foot">' +
+        '<button type="button" class="ghost" data-cf="no">取消</button>' +
+        '<button type="button" class="danger" data-cf="yes">确认删除</button>' +
+      '</div>';
+    $('#modal').querySelector('[data-cf="no"]').onclick = () => done(false);
+    $('#modal').querySelector('[data-cf="yes"]').onclick = () => done(true);
+    $('#mask').classList.add('on');
+  });
+}
+
+async function submitForm(key, rec, d){
+  const payload = [];
+  if(!rec && d.parent){
+    const p = state.cols[d.parent].sel;
+    const pd = DEF(d.parent);
+    if(!p){ toast('请先选择上级', true); return; }
+    payload.push({name:d.fk, value:[{text:String(p[pd.pk] || ''), type:'text'}]});
+  }
+  if(!rec && d.project_form && PROJ.id_field){
+    const cp = state.curProject || {};
+    if(!cp.id) return toast("请先选择项目", true);
+    payload.push({name:PROJ.id_field, value:[{text:String(cp.id), type:'text'}]});
+    if(cp.name && PROJ.name_field) payload.push({name:PROJ.name_field, value:[{text:cp.name, type:'text'}]});
+  }
+  (d.inherit || []).forEach(rule => {
+    if(rec || rule.display_only) return;
+    const v = inheritValue(rule, d.parent);
+    if(v) payload.push({name:rule.field, value:[{text:v, type:'text'}]});
+  });
+  for(let i = 0; i < d.fields.length; i++){
+    const f = d.fields[i];
+    const el = document.querySelector('[data-field="' + i + '"]');
+    const raw = el ? el.value.trim() : '';
+    if(f.required && !raw){ toast('请填写' + f.label, true); if(el) el.focus(); return; }
+    if(f.type === 'number'){ if(raw !== '') payload.push({name:f.name, value:Number(raw)}); }
+    else if(f.type === 'select'){ if(raw) payload.push({name:f.name, value:raw}); }
+    else if(f.type === 'ref'){ if(raw) payload.push({name:f.name, value:[{text:raw, type:'text'}]}); }
+    else payload.push({name:f.name, value:[{text:raw, type:'text'}]});
+  }
+  const btn = $('#btnSave'); btn.disabled = true; btn.textContent = '保存中…';
+  try{
+    if(rec){
+      await api('edit', null, {appName:APP, tableName:d.table, record:{id:rec.__id, payloadFieldList:payload}});
+      toast('已保存');
+    } else {
+      await api('add', null, {appName:APP, tableName:d.table, record:{payloadFieldList:payload}});
+      toast('已创建');
+    }
+    closeModal();
+    await loadCol(key);
+  }catch(e){
+    toast('保存失败：' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = rec ? '保存' : '创建';
+  }
+}
+
+// 需求下拉选项：与单条表单 fillRefOptions 同源，按当前项目过滤
+async function refOptions(f){
+  const qf = [];
+  if(f.project_field && state.filterProject) qf.push({name:f.project_field, operator:'eq', value:state.filterProject});
+  const cached = REQ && f.table === REQ.table && (REQ.app || APP) === APP &&
+    f.project_field === REQ.project_field && !state.reqLoading && !state.reqErr;
+  const rows = cached ? reqsInProject().map(r => r.record) : await fetchAll(f.table, qf, APP);
+  return rows.map(r => ({v:String(r[f.value] || ''), t:r[f.title] || String(r[f.value] || '')})).filter(o => o.v);
+}
+
+// 批量新增（工序细项）：客户需求在顶部统一选择，表格只录入多行工序细项
+function batchControl(f, i){
+  if(f.type === 'textarea') return '<textarea data-bfield="' + i + '"></textarea>';
+  if(f.type === 'select') return '<select data-bfield="' + i + '"><option value="">请选择</option>' +
+    f.options.map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('') + '</select>';
+  if(f.type === 'number') return '<input type="number" step="0.01" data-bfield="' + i + '">';
+  return '<input data-bfield="' + i + '">';
+}
+function batchRowHtml(rowFields, cols){
+  const cells = rowFields.map(x => '<div>' + batchControl(x.f, x.i) + '</div>').join('');
+  return '<div class="brow" style="grid-template-columns:' + cols + '">' + cells +
+    '<button type="button" class="ghost bdel" title="移除该行">×</button>' +
+    '<div class="berr"></div></div>';
+}
+function updateBatchHint(){
+  const rows = document.querySelectorAll('#batchRows .brow');
+  const h = $('#batchHint');
+  if(h) h.textContent = '共 ' + rows.length + ' 行';
+}
+function openBatchForm(key){
+  const d = DEF(key);
+  if(!state.filterProject) return toast('请先选择项目或创建首条需求', true);
+  if(d.parent && !state.cols[d.parent].sel) return toast('请先选择上级', true);
+  const refFields = d.fields.map((f, i) => ({f, i})).filter(x => x.f.type === 'ref');
+  const rowFields = d.fields.map((f, i) => ({f, i})).filter(x => x.f.type !== 'ref');
+  const refHtml = refFields.map(x => {
+    const f = x.f;
+    return '<div class="fld"><label>' + esc(f.label) + (f.required ? '<span class="req">*</span>' : '') +
+      '</label><select data-bref="' + x.i + '"><option value="">加载中…</option></select></div>';
+  }).join('');
+  const cols = rowFields.map(x => x.f.type === 'number' ? '80px' : x.f.type === 'textarea' ? '1.2fr' : '1fr').join(' ') + ' 26px';
+  const head = '<div class="bhead" style="grid-template-columns:' + cols + '">' +
+    rowFields.map(x => '<div>' + esc(x.f.label) + (x.f.required ? '<span class="req">*</span>' : '') + '</div>').join('') +
+    '<div></div></div>';
+  const row = batchRowHtml(rowFields, cols);
+  $('#modal').classList.add('wide');
+  $('#modal').innerHTML =
+    '<h3>批量新增' + esc(d.label) + '</h3>' +
+    '<p class="sub">' + (d.parent ? '上级自动继承，无需填写关联 ID；' : '') + '可一次填写多行，空行自动忽略</p>' +
+    refHtml +
+    '<div class="bwrap">' + head + '<div id="batchRows">' + row + row + '</div></div>' +
+    '<div class="batch-actions"><button type="button" class="ghost" id="btnAddRow">+ 添加一行</button>' +
+    '<span class="sub" id="batchHint"></span></div>' +
+    '<div class="modal-foot"><button class="ghost" id="btnCancel">取消</button>' +
+    '<button class="primary" id="btnSave">批量创建</button></div>';
+  $('#mask').classList.add('on');
+  $('#btnCancel').onclick = closeModal;
+  $('#btnSave').onclick = () => submitBatchForm(key, d, refFields, rowFields);
+  $('#btnAddRow').onclick = () => {
+    $('#batchRows').insertAdjacentHTML('beforeend', batchRowHtml(rowFields, cols));
+    updateBatchHint();
+  };
+  $('#batchRows').addEventListener('click', e => {
+    const btn = e.target.closest('.bdel'); if(!btn) return;
+    const rows = $('#batchRows').querySelectorAll('.brow');
+    if(rows.length <= 1){
+      rows[0].querySelectorAll('input,textarea,select').forEach(el => {
+        if(el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = '';
+      });
+      const err = rows[0].querySelector('.berr'); if(err) err.textContent = '';
+      return;
+    }
+    btn.closest('.brow').remove();
+    updateBatchHint();
+  });
+  refFields.forEach(x => {
+    const el = $('#modal').querySelector('[data-bref="' + x.i + '"]');
+    if(!el) return;
+    refOptions(x.f).then(opts => {
+      const prev = el.value;
+      const def = state.pickReqs.size === 1 ? [...state.pickReqs][0] : '';
+      el.innerHTML = '<option value="">' + (opts.length ? '请选择' : '暂无可选记录，请先创建') + '</option>' +
+        opts.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t + ' · ' + o.v) + '</option>').join('');
+      if(prev && opts.some(o => o.v === prev)) el.value = prev;
+      else if(def && opts.some(o => o.v === def)) el.value = def;
+    }).catch(() => {
+      el.innerHTML = '<option value="">加载失败，请重新打开表单</option>';
+    });
+  });
+  updateBatchHint();
+}
+function collectBatchRow(row, d, rowFields, refVals){
+  const vals = rowFields.map(x => {
+    const el = row.querySelector('[data-bfield="' + x.i + '"]');
+    return el ? String(el.value || '').trim() : '';
+  });
+  if(vals.every(v => !v)) return {empty:true};
+  for(let j = 0; j < rowFields.length; j++){
+    const x = rowFields[j];
+    if(x.f.required && !vals[j]){
+      const el = row.querySelector('[data-bfield="' + x.i + '"]');
+      return {error:'请填写' + x.f.label, focus:el};
+    }
+  }
+  const payload = [];
+  if(d.parent){
+    const p = state.cols[d.parent].sel;
+    const pd = DEF(d.parent);
+    if(!p) return {error:'请先选择上级'};
+    payload.push({name:d.fk, value:[{text:String(p[pd.pk] || ''), type:'text'}]});
+  }
+  if(d.project_form && PROJ.id_field){
+    const cp = state.curProject || {};
+    if(!cp.id) return {error:'请先选择项目'};
+    payload.push({name:PROJ.id_field, value:[{text:String(cp.id), type:'text'}]});
+    if(cp.name && PROJ.name_field) payload.push({name:PROJ.name_field, value:[{text:cp.name, type:'text'}]});
+  }
+  (d.inherit || []).forEach(rule => {
+    if(rule.display_only) return;
+    const v = inheritValue(rule, d.parent);
+    if(v) payload.push({name:rule.field, value:[{text:v, type:'text'}]});
+  });
+  d.fields.forEach((f, i) => {
+    if(f.type === 'ref'){
+      const raw = refVals[i];
+      if(raw) payload.push({name:f.name, value:[{text:raw, type:'text'}]});
+      return;
+    }
+    const raw = vals[rowFields.findIndex(x => x.i === i)];
+    if(f.type === 'number'){ if(raw !== '') payload.push({name:f.name, value:Number(raw)}); }
+    else if(f.type === 'select'){ if(raw) payload.push({name:f.name, value:raw}); }
+    else if(raw !== '') payload.push({name:f.name, value:[{text:raw, type:'text'}]});
+  });
+  return {payload};
+}
+async function submitBatchForm(key, d, refFields, rowFields){
+  const refVals = {};
+  for(const x of refFields){
+    const el = $('#modal').querySelector('[data-bref="' + x.i + '"]');
+    const v = el ? String(el.value || '').trim() : '';
+    if(x.f.required && !v){
+      toast('请选择' + x.f.label, true);
+      if(el) el.focus();
+      return;
+    }
+    refVals[x.i] = v;
+  }
+  const rows = [...document.querySelectorAll('#batchRows .brow')];
+  const jobs = [];
+  for(const row of rows){
+    const r = collectBatchRow(row, d, rowFields, refVals);
+    if(r.empty) continue;
+    if(r.error){ toast(r.error, true); if(r.focus) r.focus.focus(); return; }
+    jobs.push({row, payload:r.payload});
+  }
+  if(!jobs.length){ toast('请至少填写一行', true); return; }
+  const btn = $('#btnSave');
+  btn.disabled = true;
+  let ok = 0;
+  const fails = [];
+  for(let i = 0; i < jobs.length; i++){
+    btn.textContent = '保存中 ' + (i + 1) + '/' + jobs.length + '…';
+    try{
+      await api('add', null, {appName:APP, tableName:d.table, record:{payloadFieldList:jobs[i].payload}});
+      ok++;
+      jobs[i].row.remove();
+    }catch(e){
+      const msg = e.message || String(e);
+      fails.push(msg);
+      const err = jobs[i].row.querySelector('.berr');
+      if(err) err.textContent = '失败：' + msg;
+      jobs[i].row.classList.add('bad');
+    }
+  }
+  btn.disabled = false;
+  btn.textContent = '批量创建';
+  if(fails.length){
+    toast('已创建 ' + ok + ' 条，' + fails.length + ' 条失败：' + fails[0], true);
+    updateBatchHint();
+    await loadCol(key);
+    return;
+  }
+  toast('已创建 ' + ok + ' 条');
+  closeModal();
+  await loadCol(key);
+}
+
+// 沿 fk 链收集某条记录的全部下级（不含自身），按层级由近到远
+function descendantsOf(key, rec){
+  const out = [];
+  const pk0 = rec ? String(rec[DEF(key).pk] || '') : '';
+  if(!pk0) return out;
+  let ids = new Set([pk0]);
+  for(let j = COL_IDX[key] + 1; j < DEFS.length; j++){
+    const d = DEFS[j];
+    if(!d.fk) break;
+    const hits = (state.cols[d.key].all || []).filter(it => {
+      const fk = it[d.fk];
+      return fk != null && fk !== '' && ids.has(String(fk));
+    });
+    if(!hits.length) break;
+    out.push({...d, recs:hits});
+    ids = new Set(hits.map(h => String(h[d.pk])));
+  }
+  return out;
+}
+
+// 删除一条记录时，其下所有子孙一并删除（深层优先）
+async function delRec(key, rec){
+  const d = DEF(key);
+  if(!rec) return;
+  const nm = rec[d.title] || rec[d.pk] || '这条记录';
+
+  // 子孙要基于全量算，任一列没加载成功就先重拉一遍，避免漏删留下孤儿数据
+  if(DEFS.some(x => state.cols[x.key].loading)) return toast('数据加载中，请稍后再试', true);
+  if(DEFS.some(x => !state.cols[x.key].loaded)){
+    await loadAll();
+    if(DEFS.some(x => !state.cols[x.key].loaded)){ toast('部分列数据未加载，无法确认下级，已取消删除', true); return; }
+  }
+
+  const plan = descendantsOf(key, rec);
+  const count = plan.reduce((n, job) => n + job.recs.length, 0);
+  const detail = plan.map(job => job.label + ' ' + job.recs.length).join('、');
+  const tip = count
+    ? '删除「' + nm + '」将同时删除其下 ' + count + ' 条下级记录（' + detail + '）。\n此操作不可撤销，确认删除？'
+    : '删除「' + nm + '」？此操作不可撤销。';
+  if(!await askConfirm('删除需求', tip)) return;
+
+  toast('正在删除 ' + (count + 1) + ' 条…');
+  const jobs = [{...d, recs:[rec]}, ...plan].reverse();
+  const {ok, fails} = await batchDelete(jobs);
+  if(fails.length) toast('删除未完成（已删 ' + ok + ' 条）：' + fails[0], true);
+  else toast(count ? '已删除「' + nm + '」及其 ' + count + ' 条下级' : '已删除');
+  await Promise.all(jobs.map(job => loadCol(job.key)));
+}
+
+async function toggleBadge(key, idx){
+  const d = DEF(key), rec = state.cols[key].items[idx];
+  const b = (d.badges || []).find(x => x.kind === 'toggle');
+  if(!rec || !b) return;
+  const cur = String(rec[b.field] || b.options[0]);
+  const next = b.options[(b.options.indexOf(cur) + 1) % b.options.length];
+  try{
+    await api('edit', null, {appName:APP, tableName:d.table, record:{id:rec.__id, payloadFieldList:[{name:b.field, value:next}]}});
+    rec[b.field] = next; renderCol(key); toast('已切换为' + next);
+  }catch(e){ toast('切换失败：' + (e.message || e), true); }
+}
+
+function openMenuAt(x, y, items){
+  const m = $('#menu');
+  m.innerHTML = items.map(i => '<button' + (i.danger ? ' class="danger"' : '') + ' data-act="' + i.act + '">' + esc(i.label) + '</button>').join('');
+  m.style.left = Math.min(x, window.innerWidth - 120) + 'px';
+  m.style.top = Math.min(y, window.innerHeight - 90) + 'px';
+  m.classList.add('on');
+  m.onclick = ev => {
+    const b = ev.target.closest('button'); if(!b) return;
+    m.classList.remove('on');
+    const it = items.find(i => i.act === b.dataset.act);
+    if(it && it.run) it.run();
+  };
+}
+
+function openMenu(key, idx, x, y){
+  const rec = state.cols[key].items[idx];
+  openMenuAt(x, y, [
+    {act:'edit', label:'编辑', run:() => openForm(key, rec)},
+    {act:'del', label:'删除', danger:true, run:() => delRec(key, rec)}
+  ]);
+}
+
+$('#board').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if(add){
+    const k = add.dataset.add;
+    if(k === 'process') openBatchForm(k); else openForm(k, null);
+    return;
+  }
+  const retry = e.target.closest('[data-retry]');
+  if(retry){ loadCol(retry.dataset.retry); return; }
+  const tog = e.target.closest('[data-toggle]');
+  if(tog){ const [k, i] = tog.dataset.toggle.split(':'); toggleBadge(k, +i); return; }
+  const more = e.target.closest('[data-more]');
+  if(more){ const [k, i] = more.dataset.more.split(':'); const r = more.getBoundingClientRect(); openMenu(k, +i, r.right, r.bottom); return; }
+  const card = e.target.closest('[data-card]');
+  if(card) selectCard(card);
+});
+$('#crumb').addEventListener('click', e => {
+  const s = e.target.closest('[data-crumb]'); if(!s) return;
+  const idx = +s.dataset.crumb;
+  if(idx < 0 || !DEFS[idx]) return;
+  clearFrom(idx);
+});
+// 合并筛选面板：项目单选 / 需求多选
+$('#btnFilt').onclick = e => { e.stopPropagation(); toggleFiltPanel(); };
+$('#fpProjList').addEventListener('change', e => {
+  const rd = e.target.closest('[data-pid]'); if(!rd) return;
+  const id = rd.dataset.pid;
+  if(id === state.filterProject) return;
+  closeReqCreate(); closeProjCreate();
+  state.filterProject = id;
+  saveFilterProj(id);
+  state.curProject = state.projects.find(p => p.id === id) || null;
+  // 需求跟着项目走：换项目后已选需求只保留这个项目下的
+  const scoped = new Set(reqsInProject().map(r => r.id));
+  state.pickReqs = new Set([...state.pickReqs].filter(x => scoped.has(x)));
+  DEFS.forEach(d => state.cols[d.key].sel = null);
+  renderFilt();
+  // 首列已是全量缓存，切项目纯本地重算，不发请求
+  render();
+});
+$('#fpReqList').addEventListener('change', e => {
+  const cb = e.target.closest('[data-rid]'); if(!cb) return;
+  const id = cb.dataset.rid;
+  if(cb.checked) state.pickReqs.add(id); else state.pickReqs.delete(id);
+  renderFilt(true); render(COL_IDX.process);
+});
+$('#fpAll').onclick = () => { state.pickReqs = new Set(reqsInProject().map(r => r.id)); renderFilt(true); render(COL_IDX.process); };
+$('#fpNone').onclick = () => { state.pickReqs = new Set(); renderFilt(true); render(COL_IDX.process); };
+$('#fpDone').onclick = () => toggleFiltPanel(false);
+$('#fpSearch').addEventListener('input', e => {
+  state.kw = e.target.value;
+  renderProjList(); renderFiltReqList();
+});
+$('#filtPanel').addEventListener('click', e => e.stopPropagation());
+// 面板内新增 / 编辑需求
+$('#fpProjAdd').onclick = e => { e.stopPropagation(); closeReqCreate(); openProjCreate(); };
+$('#fpReqAdd').onclick = e => { e.stopPropagation(); closeProjCreate(); openReqCreate(); };
+$('#fpProjList').addEventListener('click', e => {
+  const del = e.target.closest('[data-pdel]');
+  if(!del) return;
+  e.preventDefault(); e.stopPropagation();
+  removePickedProject(del.dataset.pdel);
+});
+$('#fpReqList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-redit],[data-rdel]');
+  if(!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = btn.dataset.redit ?? btn.dataset.rdel;
+  const rec = id && state.reqs.find(r => String(r.record.__id) === id)?.record;
+  if(!rec) return;
+  if(btn.dataset.redit != null){ closeProjCreate(); openReqEdit(rec); }
+  else delReq(rec);
+});
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if(confirmResolver){ closeModal(); return; }
+  const pf = $('#fpProjForm'), rf = $('#fpReqForm');
+  if(pf && !pf.hidden){ closeProjCreate(); return; }
+  if(rf && !rf.hidden){ closeReqCreate(); return; }
+  if(state.filtOpen) toggleFiltPanel(false);
+});
+$('#mask').addEventListener('click', e => { if(e.target.id === 'mask') closeModal(); });
+document.addEventListener('click', e => { if(!e.target.closest('#menu') && !e.target.closest('[data-more]') && !e.target.closest('[data-rdel]')) $('#menu').classList.remove('on'); });
+document.addEventListener('click', e => {
+  if(state.filtOpen && !e.target.closest('.filt')) toggleFiltPanel(false);
+});
+
+$('#board').addEventListener('dragstart', e => {
+  const card = e.target.closest('[data-card]'); if(!card) return;
+  const [k, i] = card.dataset.card.split(':');
+  state.drag = {key:k, idx:+i};
+  card.classList.add('drag');
+});
+$('#board').addEventListener('dragover', e => { if(state.drag){ e.preventDefault(); } });
+$('#board').addEventListener('drop', e => {
+  const target = e.target.closest('[data-card]'); if(!target || !state.drag) return;
+  const [tk, ti] = target.dataset.card.split(':');
+  if(tk !== state.drag.key){ state.drag = null; return; }
+  const arr = state.cols[tk].items;
+  const [moved] = arr.splice(state.drag.idx, 1);
+  arr.splice(+ti, 0, moved);
+  state.drag = null;
+  renderCol(tk);
+});
+$('#board').addEventListener('dragend', () => { document.querySelectorAll('.card.drag').forEach(el => el.classList.remove('drag')); state.drag = null; });
+
+let toastTimer;
+function toast(msg, isErr){
+  const t = $('#toast'); t.textContent = msg;
+  t.className = 'toast on' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast' + (isErr ? ' err' : ''); }, 2400);
+}
+
+boot();
+render();

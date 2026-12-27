@@ -1,0 +1,106 @@
+/* 组织管理与成员管理共用的主题样式（浅色默认，深色由 html[data-theme] 驱动） */
+:root{
+  color-scheme:light;
+  --bg:#f7f7f8;
+  --surface:#fff;
+  --surface-2:#eceef0;
+  --card:#fff;
+  --line:#e5e6e8;
+  --line-strong:#c9ccd0;
+  --text:#1c1d20;
+  --muted:#5f6368;
+  --hint:#8a8f96;
+  --accent:#171717;
+  --tint:#eef0f2;
+  --ink:var(--text);
+  --on-ink:var(--bg);
+  --ok:#12805c;
+  --warn:#976006;
+  --err:#b42318;
+  --r-card:12px;
+  --r-modal:14px;
+  --r-pill:999px;
+  --t:.16s ease;
+  --shadow:0 16px 42px rgba(0,0,0,.16);
+}
+:root[data-theme="dark"]{
+  --bg:#181818;
+  --surface:#252525;
+  --surface-2:#323232;
+  --card:#202020;
+  --line:#343434;
+  --line-strong:#484848;
+  --text:#ededed;
+  --muted:#b4b4b4;
+  --hint:#9d9d9d;
+  --accent:#f3f3f3;
+  --tint:#303030;
+  --ok:#65cba1;
+  --warn:#edb762;
+  --err:#ff8580;
+  --shadow:0 16px 42px rgba(0,0,0,.5);
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);min-height:100vh;
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0}
+a{color:inherit}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:0;background:none;padding:0;color:inherit;
+  transition:background var(--t),border-color var(--t),color var(--t),opacity var(--t)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+select,input{font-family:inherit}
+b,strong{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+main{max-width:1160px;margin:auto;padding:28px clamp(16px,4vw,42px) 64px}
+nav,header,.bar,.buttons,.person,.foot,.tags{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);gap:24px;margin-bottom:28px}
+nav a,nav span{padding:9px 1px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;font-weight:550}
+nav span{color:var(--accent);border-color:var(--accent)}
+nav small{margin-left:auto;color:var(--hint);letter-spacing:1px;font-weight:600}
+header,.foot{justify-content:space-between}
+.foot a{font-size:13px;color:var(--muted);font-weight:500;text-decoration:none}
+.foot a:hover,.foot a:focus-visible{color:var(--accent)}
+h1{font-size:21px;line-height:1.4;font-weight:600;letter-spacing:-.5px}
+h2{font-size:18px;font-weight:620}
+small,.sub,.tags{font-size:12.5px;color:var(--muted)}
+.tags{margin:3px 0 0;gap:16px}
+.tags b{color:var(--text);padding-left:5px}
+button,.btn,input,textarea,select{border:1px solid var(--line-strong);border-radius:8px;padding:8px 12px;line-height:1.45;color:var(--text);background:transparent;font:inherit;font-size:13px}
+button,.btn{font-weight:550;text-decoration:none;white-space:nowrap;padding:6px 13px}
+.buttons button{border-radius:var(--r-pill)}
+button:hover,.btn:hover{background:var(--surface-2)}
+.primary{background:var(--accent);color:var(--bg);border-color:transparent}
+.primary:hover{background:var(--accent);opacity:.85}
+.link{border:none;background:none;color:var(--accent);padding:5px 8px}
+.danger{color:var(--err)}
+.danger.primary{color:var(--bg);background:var(--err)}
+input,textarea,select{background:var(--surface);border-color:var(--line)}
+input::placeholder,textarea::placeholder{color:var(--hint);opacity:1}
+input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:1px solid var(--muted);outline-offset:1px}
+.bar{margin:18px 0 14px;gap:8px}
+.bar input{flex:1;min-width:170px}
+.bar select{max-width:220px}
+#message{color:var(--accent);margin-top:16px}
+#message:empty{display:none}
+#message.error,#error{color:var(--err)}
+#error{font-size:13px;white-space:pre-wrap}
+.empty{text-align:center;color:var(--muted);padding:54px 16px;border:1px dashed var(--line-strong);border-radius:12px;grid-column:1/-1}
+.avatar{height:36px;width:36px;flex:none;display:grid;place-items:center;background:var(--tint);border:1px solid var(--line);border-radius:10px;color:var(--text);font-weight:650}
+.person{flex-wrap:nowrap}
+.person>div{min-width:0;overflow-wrap:anywhere}
+.person small{display:block;font-variant-numeric:tabular-nums}
+dialog{width:min(440px,94vw);border:1px solid var(--line-strong);border-radius:15px;background:var(--card);color:inherit;padding:24px;box-shadow:var(--shadow);max-height:90vh}
+dialog::backdrop{background:rgb(0 0 0 / 55%)}
+dialog form,.fields{display:grid;gap:16px}
+.fields>label{display:grid;gap:6px;font-size:13px;font-weight:550}
+.fields input,.fields select,.fields textarea{width:100%;font-weight:400;min-width:0}
+.fields p{margin:0;overflow-wrap:anywhere}
+.fields textarea{resize:vertical}
+dialog .buttons{justify-content:flex-end}
+#error:empty{display:none}
+@media(max-width:560px){main{padding-top:20px}nav{margin-bottom:20px}header{gap:14px}.bar select{flex:1;min-width:95px}.bar input{flex-basis:100%}dialog{padding:18px}}

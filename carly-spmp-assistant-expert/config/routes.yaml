@@ -1,0 +1,20 @@
+{
+  "org": {"view":"organization","skill":"manage-organization","title":"组织管理","aliases":["master","主数据","主数据管理","组织单元","组织"]},
+  "member": {"view":"members","skill":"manage-organization-member","title":"成员管理","aliases":["成员","组织成员","组织成员管理","人员管理","成员列表"]},
+  "channel": {"view":"channel","skill":"manage-channel","title":"渠道管理","aliases":["渠道与客户","合作渠道","渠道卡片"]},
+  "project": {"view":"project","skill":"manage-project","title":"项目管理","aliases":["签约项目","签约项目管理","项目卡片","项目与定价"]},
+  "customer": {"view":"customer","skill":"manage-customer-project","title":"客户管理","aliases":["客户与项目","客户项目","客户与项目卡片","客户卡片","客户关系"]},
+  "todo": {"view":"board","skill":"manage-todo","title":"待办管理","aliases":["待办","看板","待办管理看板","待办看板","待办泳道看板"]},
+  "requirement": {"view":"cascade","skill":"decompose-requirement","title":"需求拆解","aliases":["功能拆解","研发结构","专业分包","工序细项","五列级联看板","需求拆解看板","需求拆解管理看板"]},
+  "plan": {"view":"plan","skill":"manage-project-plan","title":"项目计划","aliases":["项目计划管理","项目计划甘特图","创建项目计划","导入计划文件"]},
+  "task": {"view":"progress","skill":"manage-task-progress","title":"任务管理","aliases":["任务进度","任务进度管理","进度管理","进度甘特图","任务甘特图"]},
+  "defect": {"view":"defect","skill":"manage-defect","title":"缺陷管理","aliases":["缺陷","质量管理","缺陷看板","缺陷管理看板"]},
+  "pricing": {"view":"pricing","skill":"manage-project-pricing","title":"项目定价","aliases":["合约定价","定价标准","项目报价"]},
+  "ar": {"view":"receivable","skill":"manage-receivable-payable","title":"应收应付","aliases":["收付进度","到期日历","应收应付管理"]},
+  "cash": {"view":"payment","skill":"manage-cash-flow","title":"实收实付","aliases":["付款管理","实收实付管理","收付管理","对账"]},
+  "analysis": {"view":"analytics","skill":"analyze-business","title":"经营分析","aliases":["经营看板","经营总览","收付总览","财务分析"]},
+  "notify": {"skill":"send-chatbot-notification","title":"会话通知","aliases":["飞书消息","chatbot消息","通知"]},
+  "data": {"skill":"timus-app-data","title":"数据服务","aliases":["元数据"]},
+  "config": {"view":"config","skill":"timus-app-data","title":"全局配置","aliases":["配置","全局配置","系统配置","初始化配置","配置管理"]},
+  "overview": {"view":"overview","skill":"business-overview","title":"经营全景","aliases":["经营全景图","全景图","业务全景","业务框架","经营框架","全景"]}
+}

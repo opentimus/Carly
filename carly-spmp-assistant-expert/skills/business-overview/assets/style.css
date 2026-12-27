@@ -1,0 +1,37 @@
+:root{
+  --bg:#131313;--panel:#1b1b1b;--panel2:#212121;--line:#2d2d2d;--line2:#3a3a3a;
+  --fg:#f0f0f0;--fg2:#c8c8c8;--fg3:#929292;--fg4:#707070;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;padding:44px 40px 60px}
+html[data-theme] body[data-carly-nav]{padding-left:calc(var(--carly-nav-w,44px) + 36px)}
+.sheet{max-width:1180px;margin:0 auto}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:2px;color:var(--fg4);text-transform:uppercase}
+h1{margin:12px 0 6px;font-size:30px;font-weight:600;letter-spacing:.5px}
+.sub{color:var(--fg3);font-size:13.5px;margin:0 0 32px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) 30px minmax(0,1fr);align-items:center}
+.arrow{text-align:center;color:var(--fg4);font-size:18px;line-height:1;user-select:none}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px 18px;min-height:184px}
+.stage::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.stage-head{display:flex;align-items:baseline;gap:11px;margin-bottom:14px}
+.num{font:500 12px/1 var(--mono);color:var(--c);letter-spacing:.5px}
+.stage h2{margin:0;font-size:17px;font-weight:600;letter-spacing:.3px}
+.stage ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.stage li{font-size:12.5px;color:var(--fg2);display:flex;align-items:baseline;gap:8px}
+.stage li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--fg4);flex:none;transform:translateY(-2px)}
+.stage li b{color:var(--fg);font-weight:550;white-space:nowrap}
+.nowrap{white-space:nowrap}
+.turn{display:flex;align-items:center;gap:14px;color:var(--fg4);font-size:11.5px;letter-spacing:.6px;padding:18px 4px}
+.turn::before,.turn::after{content:"";height:1px;background:var(--line);flex:1}
+.turn span{color:var(--fg3)}
+.scene{margin-top:36px;padding-top:30px;border-top:1px solid var(--line);display:flex;justify-content:center}
+.scene svg{width:min(100%,780px);height:auto;display:block}
+@media(max-width:900px){
+  body{padding:28px 18px 40px}
+  .row{grid-template-columns:1fr;gap:14px}
+  .arrow{display:none}
+  .turn{padding:14px 0}
+}

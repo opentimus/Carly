@@ -1,0 +1,60 @@
+__DIRECTORY_CSS__
+#search{
+  padding-left:36px;border-radius:11px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239d9d9d' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:12px center;background-size:16px;
+}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(306px,100%),1fr));gap:12px}
+article{border:1px solid var(--line);border-radius:var(--r-card);padding:17px;background:var(--card);display:flex;flex-direction:column;gap:13px;min-width:0;transition:border-color var(--t)}
+article:hover{border-color:var(--line-strong)}
+article:target,.selected{outline:1px solid var(--muted)}
+article h2{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+article .person{flex:1;min-width:0}
+.head{display:flex;justify-content:space-between;gap:8px}
+dl{margin:0;display:grid;grid-template-columns:65px 1fr;gap:6px 8px;font-size:13px}
+dt{color:var(--hint)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.foot{border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+article[data-rid]{cursor:pointer}
+.foot .edit-org{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 8px;color:var(--muted);font-size:12px;line-height:1.4;font-weight:400;font-family:inherit;background:transparent;text-decoration:none;cursor:pointer;transition:background var(--t),border-color var(--t),color var(--t)}
+.foot .edit-org svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.foot .edit-org:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
+
+/* 新建组织：按钮文字不加粗，点击后在下方展开内联表单 */
+#add{font-weight:400}
+.inline-panel{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.inline-panel .inline-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.inline-panel .inline-head h2{font-size:15px;font-weight:600}
+.inline-panel .inline-head .sub{font-size:12.5px;color:var(--muted)}
+.inline-panel .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.inline-panel .fields>label:last-child{grid-column:1/-1}
+.inline-panel .fields textarea{min-height:64px}
+.inline-panel #createError{color:var(--err);font-size:13px;white-space:pre-wrap;margin-top:10px}
+.inline-panel #createError:empty{display:none}
+.inline-panel .buttons{justify-content:flex-end;margin-top:14px}
+@media(max-width:560px){.inline-panel .fields{grid-template-columns:1fr}}
+
+/* 新建组织内联表单：默认隐藏，点击按钮展开；单列紧凑卡片 */
+.inline-panel{max-width:440px;margin-top:14px;padding:16px 18px 14px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.inline-panel.hidden{display:none}
+.inline-panel .inline-head{flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}
+.inline-panel .inline-head h2{font-size:14px}
+.inline-panel .fields{display:grid;grid-template-columns:1fr;gap:12px}
+.inline-panel .fields>label:last-child{grid-column:auto}
+.inline-panel .fields>label{gap:5px;font-size:12px;font-weight:400;color:var(--muted)}
+.inline-panel .fields input,.inline-panel .fields select,.inline-panel .fields textarea{border-radius:9px;padding:8px 10px;font-size:13px;color:var(--text)}
+.inline-panel .fields textarea{min-height:62px;height:62px;resize:vertical}
+.inline-panel #createError{margin-top:8px;font-size:12px}
+.inline-panel .buttons{justify-content:flex-end;margin-top:12px;gap:8px}
+.inline-panel .buttons button{font-weight:400}
+#add,#createSubmit,#createCancel{font-weight:400}
+@media(max-width:560px){.inline-panel{max-width:none}}
+
+/* 新建组织：不占页面布局的悬浮卡片 */
+.inline-panel{position:fixed;z-index:70;max-width:none;margin:0;padding:16px 16px 14px;
+  border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:var(--shadow);
+  animation:createPop .16s ease-out}
+@keyframes createPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.inline-panel .fields{gap:11px}
+.inline-panel .inline-head{margin-bottom:11px}
+.inline-panel .buttons{margin-top:12px}
+@media(prefers-reduced-motion:reduce){.inline-panel{animation:none}}
