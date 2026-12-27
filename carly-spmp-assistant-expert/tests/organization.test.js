@@ -9,7 +9,7 @@ test('组织名称去重、卡片跳转和非空组织删除拦截',()=>{
   assert.match(node("cards").innerHTML,/&lt;研发&gt;/);
   assert.equal(run('duplicateName(" <研发> ")'),true);
   run('deleteUnit(units[0])');
-  assert.match(node("message").textContent,/仍有成员/);
+  assert.match(node("message").textContent,/still has members/);
   assert.equal(requests.length,0);
 });
 test('编辑组织只写改动的负责人及备注',async()=>{

@@ -132,12 +132,12 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data=b"", mime="application/json"):
         if not isinstance(data, bytes):
             data = json.dumps(data, ensure_ascii=False).encode()
-        if status >= 400:
-            # A rejected POST may still have unread bytes on the connection.
-            self.close_connection = True
+        # Always close local connections after a response: idle keep-alive sockets are
+        # discarded by the server timeout, and a browser reusing a half-closed socket
+        # after a long idle period would make buttons appear unresponsive.
+        self.close_connection = True
         self.send_response(status)
-        if self.close_connection:
-            self.send_header("Connection", "close")
+        self.send_header("Connection", "close")
         self.send_header("Content-Type", mime+"; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -190,7 +190,9 @@ class Handler(BaseHTTPRequestHandler):
             path, _ = self.server.pages.launch({"route": route})
         except ValueError as error:
             return self.reply(400, {"errorMessage": str(error)})
+        self.close_connection = True
         self.send_response(302)
+        self.send_header("Connection", "close")
         self.send_header("Location", "http://" + self.server.host + path)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")

@@ -19,7 +19,7 @@ module.exports=function directory(page){
       requests.push([url,JSON.parse(options.body)]);
       return {ok:true,json:async()=>({data:{}})};
     }});
-  const js=source.split('<script>')[1].split('</script>')[0];
+  const js=source.split('<script>').pop().split('</script>')[0];
   vm.runInContext(js.slice(0,js.lastIndexOf('init();')), context);
   return {run:code=>vm.runInContext(code,context),requests,node};
 };

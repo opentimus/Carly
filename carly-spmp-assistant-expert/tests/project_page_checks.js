@@ -159,8 +159,8 @@ if (CONF.taskTable) {
   assert.deepEqual(
     [{id:"TPJ-001"},{id:"TPJ-053"},{id:"TPJ-120"},{id:"TPJ-052"}].sort(compareProjectNoDesc).map(p => p.id),
     ["TPJ-120","TPJ-053","TPJ-052","TPJ-001"]);
-  assert.ok(cards.includes("暂无计划"));
-  assert.ok(cardHtml({id:"B", name:"项目B", unit:"U"}).includes("暂无计划"));
+  assert.ok(cards.includes("No plans"));
+  assert.ok(cardHtml({id:"B", name:"项目B", unit:"U"}).includes("No plans"));
   currentProject = "A";
   rows = PLANS.A;
   const calls = [];
@@ -192,8 +192,8 @@ if (CONF.taskTable) {
   assert.equal(composeTask({客户需求:"",专业分包:"",系统模块:"",模块结构:"",工序细项:"",描述:"",feaId:"FEA-1"}), "FEA-1");
   assert.deepEqual(
     taskView("论坛模块开发-APP端-论坛模块-我的-订单页-查看订单详情"),
-    {title:"APP端：订单页", tags:["论坛模块开发","论坛模块","我的"],
-     tree:[["客户需求","论坛模块开发"],["专业分包","APP端"],["系统模块","论坛模块"],["模块结构","我的"],["工序细项","订单页"],["描述","查看订单详情"]],
+    {title:"APP端: 订单页", tags:["论坛模块开发","论坛模块","我的"],
+     tree:[["Customer requirement","论坛模块开发"],["Subcontract","APP端"],["System module","论坛模块"],["Module structure","我的"],["Process detail","订单页"],["Description","查看订单详情"]],
      raw:"论坛模块开发-APP端-论坛模块-我的-订单页-查看订单详情"});
   assert.equal(taskView("功能范围确认").title, "功能范围确认");
   assert.deepEqual(taskView("功能范围确认").tags, []);

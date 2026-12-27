@@ -10,46 +10,46 @@ __STYLE_CSS__</style>
 <body>
 <div class="wrap">
   <div class="toolbar">
-    <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9v6m4-6v3m4-3v4"/></svg>待办看板<span id="total"></span></h1>
+    <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9v6m4-6v3m4-3v4"/></svg>Todo board<span id="total"></span></h1>
     <div class="tb-right">
-      <span class="conn" id="connBar">初始化…</span>
-      <select class="unit-select" id="unitFilter" aria-label="按组织单元筛选"></select>
+      <span class="conn" id="connBar">Initializing…</span>
+      <select class="unit-select" id="unitFilter" aria-label="Filter by organization unit"></select>
     </div>
   </div>
   <div id="toast" class="hidden"></div>
   <div class="board-scroll"><div class="board" id="board"></div></div>
   <section class="extra hidden" id="unknownBox">
     <div class="extra-head">
-      <span>未识别状态（<b id="unknownCount">0</b>）— 拖到状态列即可修正</span>
-      <button class="small ghost" id="btnToggleUnknown">收起</button>
+      <span>Unrecognized status (<b id="unknownCount">0</b>) — drag it into a status column to fix</span>
+      <button class="small ghost" id="btnToggleUnknown">Collapse</button>
     </div>
     <div class="grid-unknown" id="unknownCells"></div>
   </section>
 </div>
 <dialog id="creator" aria-labelledby="createTitle">
-  <header><h2 id="createTitle">创建待办</h2><button id="dismiss" aria-label="关闭">×</button></header>
+  <header><h2 id="createTitle">Create todo</h2><button id="dismiss" aria-label="Close">×</button></header>
   <section id="editor">
-    <label>组织单元<select id="draftUnit"></select></label>
+    <label>Organization unit<select id="draftUnit"></select></label>
     <div id="draftRows"></div>
-    <button id="appendDraft">＋ 添加待办</button>
+    <button id="appendDraft">＋ Add todo</button>
   </section>
   <footer><div role="status" id="feedback"></div>
-    <div class="spread"><span id="selectedCount"></span><button id="cancelCreate">取消</button>
-    <button id="submitDrafts" class="create-primary">确认创建</button></div>
+    <div class="spread"><span id="selectedCount"></span><button id="cancelCreate">Cancel</button>
+    <button id="submitDrafts" class="create-primary">Confirm create</button></div>
   </footer>
 </dialog>
-<div id="quickCreate" class="quick-create hidden" role="dialog" aria-label="新增待办">
+<div id="quickCreate" class="quick-create hidden" role="dialog" aria-label="New todo">
   <form id="quickForm">
-    <div class="qc-head"><b>新增待办</b><button type="button" id="qcClose" aria-label="关闭">×</button></div>
+    <div class="qc-head"><b>New todo</b><button type="button" id="qcClose" aria-label="Close">×</button></div>
     <div class="qc-who" id="qcWho"></div>
-    <input id="qcTask" type="text" placeholder="输入待办内容" autocomplete="off">
-    <div class="qc-prio" id="qcPrio" role="radiogroup" aria-label="优先级">
-      <label><input type="radio" name="qcPriority" value="低"><span>低</span></label>
-      <label><input type="radio" name="qcPriority" value="中" checked><span>中</span></label>
-      <label><input type="radio" name="qcPriority" value="高"><span>高</span></label>
+    <input id="qcTask" type="text" placeholder="Enter todo text" autocomplete="off">
+    <div class="qc-prio" id="qcPrio" role="radiogroup" aria-label="Priority">
+      <label><input type="radio" name="qcPriority" value="低"><span>Low</span></label>
+      <label><input type="radio" name="qcPriority" value="中" checked><span>Medium</span></label>
+      <label><input type="radio" name="qcPriority" value="高"><span>High</span></label>
     </div>
     <div id="qcError" role="alert"></div>
-    <div class="qc-actions"><button type="button" id="qcCancel">取消</button><button type="submit" id="qcSubmit" class="create-primary">创建</button></div>
+    <div class="qc-actions"><button type="button" id="qcCancel">Cancel</button><button type="submit" id="qcSubmit" class="create-primary">Create</button></div>
   </form>
 </div>
 <script src="timus-cred.js"></script>

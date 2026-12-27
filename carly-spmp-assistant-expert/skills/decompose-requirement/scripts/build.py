@@ -244,7 +244,7 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
     requirements = None
     if req.get("table"):
         requirements = {
-            "label": str(req.get("label") or "客户需求"),
+            "label": str(req.get("label") or "Customer requirement"),
             "app": str(req.get("app") or app),
             "table": str(req.get("table")),
             "pk": str(req.get("pk") or ""),
@@ -253,11 +253,11 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
             "project_field": str(req.get("project_field") or ""),
             "project_name_field": str(req.get("project_name_field") or ""),
             "editable_project": bool(req.get("editable_project")),
-            "fields": _fields(req.get("fields"), "客户需求"),
+            "fields": _fields(req.get("fields"), "Customer requirement"),
         }
     return {
         "app": app,
-        "title": str(cfg.get("title") or "研发结构级联看板"),
+        "title": str(cfg.get("title") or "Requirement breakdown board"),
         "subtitle": str(cfg.get("subtitle", app) or ""),
         "path_prefix": PATH_PREFIX,
         "project": {

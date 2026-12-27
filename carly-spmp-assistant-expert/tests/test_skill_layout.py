@@ -1,4 +1,4 @@
-"""检查技能注册、命名和业务页面资源。"""
+"""Check skill registration, naming and business page assets."""
 import json
 import re
 import unittest
@@ -35,4 +35,4 @@ class SkillLayoutTests(unittest.TestCase):
         docs = [ROOT / "AGENTS.md", ROOT / "README.md", *ROOT.glob("agents/*.md"), *SKILLS.glob("*/SKILL.md")]
         for doc in docs:
             for rel in re.findall(r"skills/[a-z-]+/(?:SKILL\.md|scripts/[\w-]+\.(?:py|js))", doc.read_text(encoding="utf-8")):
-                self.assertTrue((ROOT / rel).is_file(), f"{doc.name} 引用的 {rel} 不存在")
+                self.assertTrue((ROOT / rel).is_file(), f"{doc.name} references missing {rel}")

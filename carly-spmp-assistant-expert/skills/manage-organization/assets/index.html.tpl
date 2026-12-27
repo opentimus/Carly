@@ -7,26 +7,26 @@
 __STYLE_CSS__</style>
 </head>
 <body><main>
-<header><div><h1>组织管理</h1><div id="counts" class="tags"></div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ 新建组织</button></div></header>
-<section id="createPanel" class="inline-panel hidden" aria-label="新建组织">
+<header><div><h1>Organization management</h1><div id="counts" class="tags"></div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ New organization</button></div></header>
+<section id="createPanel" class="inline-panel hidden" aria-label="New organization">
 <form id="createForm" novalidate>
-<div class="inline-head"><h2 id="orgPanelTitle">新建组织</h2><span class="sub" id="orgPanelSub">填写以下信息，名称必填且唯一。</span></div>
+<div class="inline-head"><h2 id="orgPanelTitle">New organization</h2><span class="sub" id="orgPanelSub">Fill in the following; the name is required and unique.</span></div>
 <div class="fields" id="createFields">
-<label><span id="orgNameLabel">组织名称</span><input id="cName" required placeholder="填写组织名称" autocomplete="off"></label>
-<label>负责人<select id="cOwner"></select></label>
-<label>备注<textarea id="cNote" rows="2" placeholder="选填"></textarea></label>
+<label><span id="orgNameLabel">Organization name</span><input id="cName" required placeholder="Enter organization name" autocomplete="off"></label>
+<label>Owner<select id="cOwner"></select></label>
+<label>Note<textarea id="cNote" rows="2" placeholder="Optional"></textarea></label>
 </div>
 <div id="createError" role="alert"></div>
-<div class="buttons"><button id="createCancel" type="button">取消</button><button id="createSubmit" class="primary" type="submit">新建组织</button></div>
+<div class="buttons"><button id="createCancel" type="button">Cancel</button><button id="createSubmit" class="primary" type="submit">New organization</button></div>
 </form>
 </section>
 <div id="message" role="status"></div>
 <section id="workspace" inert>
-<div class="bar"><input id="search" type="search" placeholder="搜索组织名称、编号或负责人" aria-label="搜索组织"></div>
+<div class="bar"><input id="search" type="search" placeholder="Search organization name, ID or owner" aria-label="Search organizations"></div>
 <div id="cards"></div></section>
 <dialog id="dialog" aria-labelledby="dialogTitle"><form id="form">
 <h2 id="dialogTitle"></h2><div class="fields" id="fields"></div><div id="error" role="alert"></div>
-<div class="buttons"><button id="cancel" type="button">取消</button><button id="submit" class="primary">保存</button></div>
+<div class="buttons"><button id="cancel" type="button">Cancel</button><button id="submit" class="primary">Save</button></div>
 </form></dialog>
 </main>
 <!-- directory-local -->

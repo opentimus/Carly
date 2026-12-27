@@ -72,15 +72,15 @@
   </div>
 
   <div class="card hidden" id="exportCard">
-    <h2>导出</h2>
+    <h2>Export</h2>
     <pre id="exportPre"></pre>
   </div>
 </div>
 
 <div class="bar">
   <span class="summary" id="barSummary"></span>
-  <button class="primary" id="btnExport">导出待提交数据</button>
-  <button class="ghost" id="btnClose">关闭</button>
+  <button class="primary" id="btnExport">Export pending data</button>
+  <button class="ghost" id="btnClose">Close</button>
 </div>
 
 <script>
@@ -91,7 +91,7 @@ const COLS = Array.isArray(DATA.columns) ? DATA.columns : [];
 let rows = Array.isArray(DATA.rows) ? DATA.rows.map(r => ({...r})) : [];
 
 function render() {
-  $("pageTitle").textContent = DATA.title || "数据页面";
+  $("pageTitle").textContent = DATA.title || "Data page";
   $("pageSub").textContent = DATA.subtitle || "";
   $("badges").innerHTML = (DATA.badges || []).map(b => '<span class="badge' + (b.ok ? " ok" : "") + '">' + esc(b.label) + ' <b>' + esc(b.value) + '</b></span>').join("");
   $("tableTitle").textContent = DATA.tableTitle || "";
@@ -105,13 +105,13 @@ function render() {
         ? '<td><input type="text" data-i="' + i + '" data-k="' + esc(c.key) + '" value="' + esc(value) + '"></td>'
         : '<td class="' + esc(c.className || "") + '">' + esc(value || "—") + "</td>";
     }).join("") + "</tr>"
-  ).join("") : '<tr><td colspan="' + (COLS.length + 1) + '" style="text-align:center;color:var(--hint);padding:30px">暂无数据</td></tr>';
-  $("barSummary").innerHTML = "共 <b>" + rows.length + "</b> 条" + (DATA.editable ? " · 可直接编辑" : "");
+  ).join("") : '<tr><td colspan="' + (COLS.length + 1) + '" style="text-align:center;color:var(--hint);padding:30px">No data</td></tr>';
+  $("barSummary").textContent = rows.length + " items" + (DATA.editable ? " · editable inline" : "");
   $("btnExport").disabled = rows.length === 0;
 }
 
 function payload() {
-  return {title: DATA.title || "数据页面", columns: COLS.map(c => ({key: c.key, label: c.label || c.key})), rows};
+  return {title: DATA.title || "Data page", columns: COLS.map(c => ({key: c.key, label: c.label || c.key})), rows};
 }
 
 function exportJson() {
@@ -127,9 +127,9 @@ $("tbody").addEventListener("input", event => {
 });
 $("btnExport").onclick = () => {
   exportJson();
-  $("barSummary").textContent = "以下为待提交数据（未写入平台），写入须由助手调用连接器 MCP";
+  $("barSummary").textContent = "The following is pending data (not written to the platform); writing requires the assistant to call the connector MCP";
 };
-$("btnClose").onclick = () => { window.close(); $("barSummary").textContent = "请在宿主窗口中关闭本页"; };
+$("btnClose").onclick = () => { window.close(); $("barSummary").textContent = "Close this page in the host window"; };
 render();
 </script>
 </body>

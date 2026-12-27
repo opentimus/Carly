@@ -1,6 +1,6 @@
 ---
 name: manage-project-pricing
-description: Contract pricing, pricing standards, project quotes, and maintaining billing items and their sub-items.（ZH：合约定价、定价标准、项目报价、维护计费项及子项。）
+description: Contract pricing, pricing standards, project quotes, and maintaining billing items and their sub-items.
 
 ---
 

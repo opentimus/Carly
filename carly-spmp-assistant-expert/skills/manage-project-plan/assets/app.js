@@ -44,18 +44,18 @@ function taskView(value) {
   const parts = taskParts(raw);
   if (parts.length >= 5) {
     const tree = [
-      ["客户需求", parts[0]], ["专业分包", parts[1]], ["系统模块", parts[2]],
-      ["模块结构", parts[3]], ["工序细项", parts[4]]
+      ["Customer requirement", parts[0]], ["Subcontract", parts[1]], ["System module", parts[2]],
+      ["Module structure", parts[3]], ["Process detail", parts[4]]
     ];
-    if (parts.length > 5) tree.push(["描述", parts.slice(5).join("-")]);
+    if (parts.length > 5) tree.push(["Description", parts.slice(5).join("-")]);
     return {
-      title: parts[1] + "：" + parts[4],
+      title: parts[1] + ": " + parts[4],
       tags: [parts[0], parts[2], parts[3]].filter(Boolean),
       tree: tree,
       raw: raw
     };
   }
-  return {title: raw || "未命名任务", tags: [], tree: [["任务", raw || "未命名任务"]], raw: raw};
+  return {title: raw || "Untitled task", tags: [], tree: [["Task", raw || "Untitled task"]], raw: raw};
 }
 function paintTaskView(view, value) {
   const vm = taskView(value);
@@ -74,7 +74,7 @@ function paintTaskView(view, value) {
   });
   view.appendChild(tags);
   view.classList.toggle("has-tags", vm.tags.length > 0);
-  view.title = vm.raw || "点击查看任务分级";
+  view.title = vm.raw || "View task levels";
 }
 function closeTaskTree() {
   const box = document.getElementById("taskTree");
@@ -89,11 +89,11 @@ function openTaskTree(anchor, value) {
   const head = document.createElement("div");
   head.className = "tree-head";
   const heading = document.createElement("strong");
-  heading.textContent = "任务分级";
+  heading.textContent = "Task levels";
   const close = document.createElement("button");
   close.type = "button";
   close.className = "tree-close";
-  close.setAttribute("aria-label", "关闭分级");
+  close.setAttribute("aria-label", "Close levels");
   close.textContent = "✕";
   close.addEventListener("click", closeTaskTree);
   head.appendChild(heading);
@@ -115,7 +115,7 @@ function openTaskTree(anchor, value) {
   });
   const raw = document.createElement("div");
   raw.className = "tree-raw";
-  raw.textContent = "原文：" + (vm.raw || "—");
+  raw.textContent = "Source: " + (vm.raw || "—");
   box.textContent = "";
   box.appendChild(head);
   box.appendChild(list);
@@ -273,20 +273,20 @@ function findProject(id) {
 function cardHtml(project) {
   const stats = statsFor(project.id);
   const scope = stats.planCount
-    ? (stats.minDay != null ? "排期 第 " + stats.minDay + "–" + stats.maxDay + " 天" : "暂无排期")
-    : "暂无排期";
+    ? (stats.minDay != null ? "Planned days " + stats.minDay + "–" + stats.maxDay : "Schedule TBD")
+    : "Schedule TBD";
   const summary = stats.planCount
-    ? (stats.planCount + " 条计划 · " + stats.milestoneCount + " 个里程碑 · " + fmt(stats.totalPoints) + " 点")
-    : "暂无计划";
-  const status = project.status || "未设置";
+    ? (stats.planCount + " plans · " + stats.milestoneCount + " milestones · " + fmt(stats.totalPoints) + " pts")
+    : "No plans";
+  const status = project.status || "Not set";
   return '<article class="cust-card plan-card" tabindex="0" role="button" data-pid="' + escapeHtml(project.id) +
-    '" aria-label="查看「' + escapeHtml(project.name || project.id) + '」计划明细">' +
-    '<div class="cust-head"><h3>' + escapeHtml(project.name || "未命名项目") + '</h3>' +
+    '" aria-label="View plans of ' + escapeHtml(project.name || project.id) + '">' +
+    '<div class="cust-head"><h3>' + escapeHtml(project.name || "Untitled project") + '</h3>' +
     '<span class="chip" data-v="' + escapeHtml(project.status || "") + '">' + escapeHtml(status) + '</span></div>' +
-    '<p class="cust-meta">' + escapeHtml(project.id || "未编号") + ' · ' + escapeHtml(project.unit || "未分配交付单元") + '</p>' +
+    '<p class="cust-meta">' + escapeHtml(project.id || "No ID") + ' · ' + escapeHtml(project.unit || "No delivery unit assigned") + '</p>' +
     '<p class="cust-meta">' + escapeHtml(summary) + '</p>' +
     '<p class="cust-names">' + escapeHtml(scope) + '</p>' +
-    '<div class="cust-foot"><span class="cust-ops"><span class="icon-btn">查看明细' +
+    '<div class="cust-foot"><span class="cust-ops"><span class="icon-btn">View details' +
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></div>' +
     '</article>';
 }
@@ -333,7 +333,7 @@ function renderCards() {
     });
   }).sort(compareProjectNoDesc);
   if (!list.length) {
-    box.innerHTML = '<p class="empty-state">' + (projects.length ? "没有匹配的项目" : "还没有签约项目") + '</p>';
+    box.innerHTML = '<p class="empty-state">' + (projects.length ? "No matching projects" : "No signed projects yet") + '</p>';
     return;
   }
   box.innerHTML = list.map(cardHtml).join("");
@@ -350,7 +350,7 @@ function showHome() {
   document.getElementById("homeView").classList.remove("hidden");
   document.getElementById("detailView").classList.add("hidden");
   document.getElementById("mask").classList.add("hidden");
-  document.getElementById("pageTitle").textContent = "项目计划";
+  document.getElementById("pageTitle").textContent = "Project Plan";
   const sub = document.getElementById("pageSub");
   sub.textContent = "";
   sub.classList.add("hidden");
@@ -371,7 +371,7 @@ function showDetail(project) {
   selectedPlanKeys.clear(); planSelAnchor = ""; closePlanMenu();
   document.getElementById("homeView").classList.add("hidden");
   document.getElementById("detailView").classList.remove("hidden");
-  document.getElementById("pageTitle").textContent = project.name || "项目计划";
+  document.getElementById("pageTitle").textContent = project.name || "Project Plan";
   const sub = document.getElementById("pageSub");
   sub.textContent = [project.id, project.status, project.unit].filter(Boolean).join(" · ");
   sub.classList.remove("hidden");
@@ -546,6 +546,7 @@ function renderTimeline() {
     const cell = document.createElement("div");
     cell.className = "daycell";
     cell.textContent = day;
+    cell.setAttribute("translate", "no");
     box.appendChild(cell);
   }
 }
@@ -561,7 +562,7 @@ function updateBar(index) {
   const track = line.querySelector(".track");
   if (track) {
     track.classList.toggle("unscheduled", hidden);
-    if (hidden) track.title = "点击时间轴单元格设置开始/结束日期";
+    if (hidden) track.title = "Click a timeline cell to set start/end dates";
     else track.removeAttribute("title");
   }
   bar.style.left = ((start - 1) * dayWidth) + "px";
@@ -625,7 +626,7 @@ async function postNewRow(row) {
     record: {payloadFieldList: addPayload(row)}
   });
   const id = extractId(result);
-  if (!id) throw new Error("平台未返回记录ID");
+  if (!id) throw new Error("The platform did not return a record ID");
   row.id = id;
   row._draft = false;
   row._base = snapshot(row);
@@ -635,18 +636,18 @@ async function createRowRecord(row) {
   if (CRED_MISSING) {
     row.id = "local-" + Date.now();
     row._base = snapshot(row);
-    setStatus("未加载凭证，改动仅在本页生效", true);
+    setStatus("Credentials not loaded — changes stay on this page", true);
     return;
   }
-  setStatus("保存中…");
+  setStatus("Saving…");
   try {
     await postNewRow(row);
-    setStatus("已保存");
+    setStatus("Saved");
   } catch (err) {
     const base = row._base || snapshot(row);
     Object.keys(base).forEach(function (key) { row[key] = base[key]; });
     renderAll();
-    setStatus("新增失败：" + err.message, true);
+    setStatus("Add failed: " + err.message, true);
   }
 }
 function saveChangedFields(row, keys, force) {
@@ -661,7 +662,7 @@ function saveChangedFields(row, keys, force) {
   }
   if (CRED_MISSING) {
     changed.forEach(function (key) { row._base[key] = row[key]; });
-    setStatus("未加载凭证，改动仅在本页生效", true);
+    setStatus("Credentials not loaded — changes stay on this page", true);
     return Promise.resolve();
   }
   const payload = changed.map(function (key) {
@@ -671,7 +672,7 @@ function saveChangedFields(row, keys, force) {
   changed.forEach(function (key) { captured[key] = row[key]; });
   const previous = row._saving || Promise.resolve();
   row._saving = previous.then(async function () {
-    setStatus("保存中…");
+    setStatus("Saving…");
     try {
       await apiPost(CONF.editPath, {
         appName: CONF.app,
@@ -679,11 +680,11 @@ function saveChangedFields(row, keys, force) {
         record: {id: row.id, payloadFieldList: payload}
       });
       changed.forEach(function (key) { row._base[key] = captured[key]; });
-      setStatus("已保存");
+      setStatus("Saved");
     } catch (err) {
       changed.forEach(function (key) { row[key] = row._base[key]; });
       renderAll();
-      setStatus("保存失败：" + err.message, true);
+      setStatus("Save failed: " + err.message, true);
     }
   });
   return row._saving;
@@ -719,7 +720,7 @@ function onBlurCell(index, key, input) {
     if (!Number.isFinite(n) || n < 0) {
       input.value = fmt(row._base.估点);
       row.估点 = row._base.估点;
-      setStatus("估点必须是非负数字", true);
+      setStatus("Points must be a non-negative number", true);
       return;
     }
     row.估点 = Number(n.toFixed(2));
@@ -733,7 +734,7 @@ function onBlurCell(index, key, input) {
       if (!Number.isFinite(n) || n < 1 || Math.round(n) !== n) {
         input.value = row._base[key] == null ? "" : String(row._base[key]);
         row[key] = row._base[key];
-        setStatus("天数须为 ≥1 的整数，留空表示未排期", true);
+        setStatus("Integer ≥ 1, or blank for unscheduled", true);
         return;
       }
       value = n;
@@ -746,7 +747,7 @@ function onBlurCell(index, key, input) {
       syncDayInputs(index);
       updateBar(index);
       renderTimeline();
-      setStatus("第几天结束不能早于开始", true);
+      setStatus("End day cannot be earlier than start day", true);
       return;
     }
     if (key === "第几天开始" && row.第几天开始 != null && row.第几天结束 != null && row.第几天结束 < row.第几天开始) {
@@ -811,9 +812,9 @@ function makeGroupRow(name, items) {
   input.type = "text";
   input.className = "group-name";
   input.value = name;
-  input.placeholder = "未设置里程碑";
-  input.setAttribute("aria-label", "里程碑名称");
-  input.title = "修改里程碑名称";
+  input.placeholder = "No milestone set";
+  input.setAttribute("aria-label", "Milestone name");
+  input.title = "Change milestone name";
   const firstIndex = items[0].index;
   const fresh = items.find(function (item) { return item.row._new; }) || null;
   function editFreshTask() {
@@ -827,7 +828,7 @@ function makeGroupRow(name, items) {
     if (next === old) { input.value = old; return; }
     if (!next && old) {
       input.value = old;
-      setStatus("里程碑名称不能为空", true);
+      setStatus("Milestone name cannot be empty", true);
       return;
     }
     items.forEach(function (item) {
@@ -845,7 +846,7 @@ function makeGroupRow(name, items) {
   el.appendChild(input);
   const meta = document.createElement("span");
   meta.className = "group-meta";
-  meta.textContent = items.length + " 条";
+  meta.textContent = items.length + " items";
   el.appendChild(meta);
   el.addEventListener("dragover", function (event) {
     if (dragIndex === null) return;
@@ -879,11 +880,12 @@ function makeRow(row, index, displayIndex) {
   const idxNo = document.createElement("span");
   idxNo.className = "idx-no";
   idxNo.textContent = displayIndex == null ? index + 1 : displayIndex;
+  idxNo.setAttribute("translate", "no");
   const selBox = document.createElement("input");
   selBox.type = "checkbox";
   selBox.className = "sel-box";
-  selBox.setAttribute("aria-label", "选择计划：" + (row.任务 || "未命名任务"));
-  selBox.title = "选择（Shift 连选，右键可删除）";
+  selBox.setAttribute("aria-label", "Select plan: " + (row.任务 || "Untitled task"));
+  selBox.title = "Select (Shift for range; right-click to delete)";
   selBox.checked = selectedPlanKeys.has(planRowKey(row));
   idx.appendChild(idxNo); idx.appendChild(selBox);
   line.appendChild(idx);
@@ -892,7 +894,7 @@ function makeRow(row, index, displayIndex) {
   grab.className = "c grab";
   grab.textContent = "⠿";
   grab.draggable = true;
-  grab.title = "拖动调整顺序或移到其他里程碑";
+  grab.title = "Drag to reorder or move to another milestone";
   line.appendChild(grab);
 
   const del = document.createElement("div");
@@ -900,7 +902,7 @@ function makeRow(row, index, displayIndex) {
   const delBtn = document.createElement("button");
   delBtn.type = "button";
   delBtn.textContent = "✕";
-  delBtn.title = "删除此行";
+  delBtn.title = "Delete this row";
   delBtn.addEventListener("click", function () { deletePlanRows([planRowKey(row)]); });
   del.appendChild(delBtn);
   line.appendChild(del);
@@ -933,7 +935,7 @@ function makeRow(row, index, displayIndex) {
       const input = document.createElement("input");
       input.className = "task-input hidden";
       input.setAttribute("data-k", key);
-      input.placeholder = "任务名称";
+      input.placeholder = "Task name";
       input.value = row[key] == null ? "" : String(row[key]);
       const view = document.createElement("button");
       view.type = "button";
@@ -967,13 +969,13 @@ function makeRow(row, index, displayIndex) {
       if (key !== "估点") input.min = "1";
       if (key === "估点") input.value = fmt(row[key]);
       else {
-        input.placeholder = "未排期";
+        input.placeholder = "Unscheduled";
         input.value = row[key] == null ? "" : String(row[key]);
       }
     } else {
       input.value = row[key] == null ? "" : String(row[key]);
     }
-    input.title = "双击编辑" + (key === "第几天开始" || key === "第几天结束" ? "；留空表示未排期" : "");
+    input.title = "Double-click to edit" + (key === "第几天开始" || key === "第几天结束" ? "; leave blank for unscheduled" : "");
     input.addEventListener("dblclick", function (event) {
       event.stopPropagation();
       input.readOnly = false;
@@ -994,7 +996,7 @@ function makeRow(row, index, displayIndex) {
   const start = startDay(row), end = endDay(row);
   const hidden = isUnscheduled(row);
   track.className = "c track" + (hidden ? " unscheduled" : "");
-  if (hidden) track.title = "双击时间轴单元格设置开始/结束日期";
+  if (hidden) track.title = "Double-click a timeline cell to set start/end dates";
   const bar = document.createElement("div");
   bar.className = "bar";
   bar.style.display = hidden ? "none" : "";
@@ -1077,9 +1079,9 @@ function makeGroupAddRow(name) {
   el.type = "button";
   el.className = "addrow group-add";
   el.setAttribute("data-ms", name);
-  el.title = "在「" + (name || "未设置里程碑") + "」下添加任务";
-  el.setAttribute("aria-label", "在「" + (name || "未设置里程碑") + "」下添加任务");
-  el.innerHTML = '<span class="plus">+</span><span class="add-text">添加</span>';
+  el.title = 'Add a task under "' + (name || "No milestone set") + '"';
+  el.setAttribute("aria-label", 'Add a task under "' + (name || "No milestone set") + '"');
+  el.innerHTML = '<span class="plus">+</span><span class="add-text">Add</span>';
   el.disabled = adding;
   el.addEventListener("click", function () { insertRow(name); });
   el.addEventListener("dragover", function (event) {
@@ -1118,20 +1120,20 @@ async function insertRow(milestone, opts) {
     list.push(row);
     renderAll();
     focusNewRow(list.length - 1, focus);
-    setStatus("未加载凭证，新增仅在本页生效", true);
+    setStatus("Credentials not loaded — new rows stay on this page", true);
     return;
   }
   adding = true;
   syncControls();
-  setStatus("新增中…");
+  setStatus("Adding…");
   try {
     await postNewRow(row);
     list.push(row);
     renderAll();
     focusNewRow(list.length - 1, focus);
-    setStatus("已新增并保存");
+    setStatus("Added and saved");
   } catch (err) {
-    setStatus("新增失败：" + err.message, true);
+    setStatus("Add failed: " + err.message, true);
   } finally {
     adding = false;
     syncControls();
@@ -1254,13 +1256,13 @@ function openPlanMenu(x, y, key) {
   const head = document.getElementById("planMenuHead");
   if (head) {
     head.textContent = picked.length > 1
-      ? ("已选 " + picked.length + " 条")
-      : ((picked[0].里程碑 || "未分里程碑") + " / " + (picked[0].任务 || "未命名任务"));
+      ? (picked.length + " selected")
+      : ((picked[0].里程碑 || "No milestone") + " / " + (picked[0].任务 || "Untitled task"));
     head.title = head.textContent;
   }
   const delBtn = document.getElementById("planMenuDelete");
   if (delBtn) {
-    delBtn.textContent = picked.length > 1 ? ("删除 " + picked.length + " 条计划") : "删除这条计划";
+    delBtn.textContent = picked.length > 1 ? ("Delete " + picked.length + " plans") : "Delete this plan";
     delBtn.disabled = planDeleting;
   }
   const clearBtn = document.getElementById("planMenuClear");
@@ -1339,12 +1341,12 @@ async function deletePlanRows(keys) {
   if (failed.length) {
     const first = failed[0].err && failed[0].err.message ? failed[0].err.message : String(failed[0].err || "");
     const msg = deleted.length
-      ? ("已删除 " + deleted.length + " 条计划，删除失败 " + failed.length + " 条：" + first)
-      : ("删除失败 " + failed.length + " 条：" + first);
+      ? ("Deleted " + deleted.length + " plans, failed to delete " + failed.length + ": " + first)
+      : ("Failed to delete " + failed.length + ": " + first);
     showPlanToast(msg, true);
     setStatus(msg, true);
   } else {
-    const msg = "已删除 " + deleted.length + " 条计划" + (CRED_MISSING ? "（仅本页）" : "");
+    const msg = "Deleted " + deleted.length + " plans" + (CRED_MISSING ? " (this page only)" : "");
     showPlanToast(msg, false);
     setStatus(msg);
   }
@@ -1543,19 +1545,19 @@ function updateImportControls() {
   if (back) back.disabled = st.busy;
   if (next) {
     next.disabled = st.loading || !!st.error || !picks.length;
-    next.textContent = picks.length ? "下一步 · 已选 " + picks.length : "下一步";
+    next.textContent = picks.length ? ("Next · " + picks.length + " chosen") : "Next";
   }
   if (add) {
     add.disabled = st.busy || !picks.length || !String(st.milestone || "").trim();
-    add.textContent = st.busy ? "导入中…" : (picks.length ? "确认导入 " + picks.length + " 条" : "确认导入");
+    add.textContent = st.busy ? "Importing…" : (picks.length ? ("Confirm import " + picks.length + " rows") : "Confirm import");
   }
   const meta = document.getElementById("fea-meta");
   if (meta) {
     if (st.loading || st.error) meta.textContent = "";
     else if (step1) {
       const visibleCount = st.features.filter(function (f) { return f.reqId === st.reqId; }).length;
-      meta.textContent = "当前需求 " + visibleCount + " 条 · 已选 " + picks.length + " 条";
-    } else meta.textContent = "待导入 " + picks.length + " 条";
+      meta.textContent = visibleCount + " items in this requirement · " + picks.length + " chosen";
+    } else meta.textContent = picks.length + " to import";
   }
   const msg = document.getElementById("fea-msg");
   if (msg) {
@@ -1582,8 +1584,8 @@ function renderImportStep1(body) {
     const picked = pickedByReq[r.id] || 0;
     return '<button type="button" class="req-item' + (active ? " active" : "") + '" data-req="' + escapeHtml(r.id) + '" aria-pressed="' + (active ? "true" : "false") + '">'
       + '<span class="req-name">' + escapeHtml(r.name || r.id) + "</span>"
-      + '<span class="req-meta">' + (counts[r.id] || 0) + " 条"
-      + (picked ? '<em class="req-picked">已选 ' + picked + "</em>" : "") + "</span></button>";
+      + '<span class="req-meta">' + (counts[r.id] || 0) + " items"
+      + (picked ? '<em class="req-picked">' + picked + " selected</em>" : "") + "</span></button>";
   }).join("");
   const visible = sortImportFeatures(st.features.filter(function (f) { return f.reqId === st.reqId; }));
   const cards = visible.map(function (f) {
@@ -1601,14 +1603,14 @@ function renderImportStep1(body) {
       + '<span class="fea-point">' + fmt(f.估点) + "</span></div>";
   }).join("");
   body.innerHTML = '<div class="import-swimlane">'
-    + '<aside class="import-lane req-lane"><div class="lane-head"><span>客户需求</span><span class="lane-count">' + st.requirements.length + " 项</span></div>"
+    + '<aside class="import-lane req-lane"><div class="lane-head"><span>Customer requirement</span><span class="lane-count">' + st.requirements.length + " requirements</span></div>"
     + '<div class="lane-list" id="fea-reqs">' + reqItems + "</div></aside>"
-    + '<section class="import-lane fea-lane"><div class="lane-head fea-head"><span>工序细项</span>'
+    + '<section class="import-lane fea-lane"><div class="lane-head fea-head"><span>Process detail</span>'
     + '<div class="lane-actions">'
-    + '<button id="fea-all" class="ghost sm" type="button">全选本需求</button>'
-    + '<button id="fea-none" class="ghost sm" type="button">清空已选</button>'
+    + '<button id="fea-all" class="ghost sm" type="button">Select all in this requirement</button>'
+    + '<button id="fea-none" class="ghost sm" type="button">Clear selected</button>'
     + '</div><span id="fea-meta" class="import-meta"></span></div>'
-    + '<div class="lane-list" id="fea-list">' + (cards || '<div class="empty">该需求下暂无关联的工序细项。</div>') + "</div></section></div>";
+    + '<div class="lane-list" id="fea-list">' + (cards || '<div class="empty">No process details linked to this requirement.</div>') + "</div></section></div>";
   const allBtn = body.querySelector("#fea-all");
   if (allBtn) allBtn.addEventListener("click", selectCurrentRequirementFeatures);
   const noneBtn = body.querySelector("#fea-none");
@@ -1645,7 +1647,7 @@ function renderImportStep2(body) {
   const st = importState;
   body.innerHTML = '<div class="import-milestone-step">'
     + '<input id="fea-milestone" class="milestone-input" type="text" value="' + escapeHtml(st.milestone)
-    + '" placeholder="请输入里程碑名称" aria-label="里程碑" autocomplete="off"></div>';
+    + '" placeholder="Enter milestone name" aria-label="Milestone" autocomplete="off"></div>';
   const input = document.getElementById("fea-milestone");
   if (input) {
     input.addEventListener("input", function () {
@@ -1666,17 +1668,17 @@ function renderImport() {
   const body = document.getElementById("fea-body");
   if (!body) { updateImportControls(); return; }
   if (st.loading) {
-    body.innerHTML = '<div class="empty">正在读取需求与工序细项…</div>';
+    body.innerHTML = '<div class="empty">Loading requirements and process items…</div>';
     updateImportControls();
     return;
   }
   if (st.error) {
-    body.innerHTML = '<div class="empty">加载失败：' + escapeHtml(st.error) + "</div>";
+    body.innerHTML = '<div class="empty">Failed to load: ' + escapeHtml(st.error) + "</div>";
     updateImportControls();
     return;
   }
   if (!st.requirements.length) {
-    body.innerHTML = '<div class="empty">当前项目还没有客户需求，无法导入。</div>';
+    body.innerHTML = '<div class="empty">This project has no customer requirements — nothing to import.</div>';
     updateImportControls();
     return;
   }
@@ -1689,7 +1691,7 @@ function importNext() {
   const st = importState;
   if (st.step !== 1 || st.loading || st.error) return;
   if (!selectedImportFeatures(st).length) {
-    st.notice = "请先选择至少一条工序细项";
+    st.notice = "Select at least one process detail first";
     st.noticeError = true;
     updateImportControls();
     return;
@@ -1729,7 +1731,7 @@ function clearImportSelection() {
 async function openImport() {
   if (!currentProject) return;
   if (CRED_MISSING) {
-    setStatus("未加载凭证，无法查询工序细项", true);
+    setStatus("Credentials not loaded — cannot load process details", true);
     return;
   }
   const projectId = currentProject;
@@ -1768,14 +1770,14 @@ async function addSelected() {
   if (st.loading || st.error) return;
   const picks = selectedImportFeatures(st);
   if (!picks.length) {
-    st.notice = "未选择可添加的工序细项";
+    st.notice = "No process details selected to add";
     st.noticeError = true;
     updateImportControls();
     return;
   }
   const milestone = String(st.milestone || "").trim();
   if (!milestone) {
-    st.notice = "请输入里程碑名称";
+    st.notice = "Enter milestone name";
     st.noticeError = true;
     updateImportControls();
     const input = document.getElementById("fea-milestone");
@@ -1817,22 +1819,22 @@ async function addSelected() {
             record: {id: f.key, payloadFieldList: [{name: "sys.plan.status", value: "已下发"}]}
           });
         } catch (err) {
-          featureFailed.push((f.工序细项 || f.feaId || f.key) + "：" + err.message);
+          featureFailed.push((f.工序细项 || f.feaId || f.key) + ": " + err.message);
         }
       }
     } catch (err) {
-      failed.push((f.工序细项 || f.feaId || f.key) + "：" + err.message);
+      failed.push((f.工序细项 || f.feaId || f.key) + ": " + err.message);
     }
   }
   st.busy = false;
   renderAll();
   const parts = [];
-  if (added) parts.push("已添加 " + added + " 条");
-  if (failed.length) parts.push("添加失败 " + failed.length + " 条：" + failed.join("；"));
-  if (featureFailed.length) parts.push("工序细项状态更新失败：" + featureFailed.join("；"));
-  if (parts.length) setStatus(parts.join("｜"), failed.length > 0 || featureFailed.length > 0);
+  if (added) parts.push("Added " + added + " rows");
+  if (failed.length) parts.push("Add failed " + failed.length + " rows: " + failed.join("; "));
+  if (featureFailed.length) parts.push("Process detail status update failed: " + featureFailed.join("; "));
+  if (parts.length) setStatus(parts.join(" · "), failed.length > 0 || featureFailed.length > 0);
   if (failed.length) {
-    st.notice = parts.join("｜");
+    st.notice = parts.join(" · ");
     st.noticeError = true;
     renderImport();
   } else {
@@ -1990,7 +1992,7 @@ function init() {
   loadPlansFromData();
   if (CRED_MISSING) {
     const warn = document.getElementById("warn");
-    warn.textContent = "未加载同目录 timus-cred.js，当前为只读预览（可编辑、可拖动，改动不会写入平台）。";
+    warn.textContent = "timus-cred.js not found next to this file — read-only preview (editable and draggable; changes are not written to the platform).";
     warn.classList.remove("hidden");
   }
   route();

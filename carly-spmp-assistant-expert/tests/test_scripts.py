@@ -1,4 +1,4 @@
-"""回归测试：python3 -m unittest discover -s tests -v"""
+"""Regression tests: python3 -m unittest discover -s tests -v"""
 from __future__ import annotations
 
 import json
@@ -222,14 +222,14 @@ class PageTests(unittest.TestCase):
         self.assertEqual(data["defect"]["levels"], ["S", "A", "B+", "B", "C"])
         self.assertEqual(data["task"]["table_name"], "sys.task")
         self.assertEqual(data["task"]["fields"]["task"], "sys.task.task")
-        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+        script = page.split("<script>")[-1].split("</script>", 1)[0]
         checks = Path(__file__).with_name("defect_board_checks.js").read_text(encoding="utf-8")
         subprocess.run(["node", "-"], input=checks.replace("// BOARD_SCRIPT", script.rsplit("init();", 1)[0]),
                        text=True, check=True)
 
     def test_creator_render(self):
         _, page = self._page("board")
-        for token in ("＋ 添加待办", "粘贴多行可拆分", "function submitDrafts", "#creator", "quickCreate"):
+        for token in ("＋ Add todo", "paste multiple lines to split", "function submitDrafts", "#creator", "quickCreate"):
             self.assertIn(token, page)
         self.assertNotIn('id="openCreate"', page)
         self.assertNotIn("__CREATE_", page)

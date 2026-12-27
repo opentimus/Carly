@@ -27,24 +27,24 @@ function renderRows(){
   const list=matches(uid);
   const selected=unitFor(uid);
   $("unitLink").href="../organization/"+(selected?"?unit="+encodeURIComponent(uid):"");
-  badges([["成员",new Set(list.map(m=>m.person).filter(Boolean)).size],...M.types.map(t=>[t,list.filter(m=>m.type===t).length])]);
+  badges([["Member",new Set(list.map(m=>m.person).filter(Boolean)).size],...M.types.map(t=>[t,list.filter(m=>m.type===t).length])]);
   $("rows").innerHTML=list.map(m=>{
     const name=displayName(m.person),u=byUnit.get(m.unit);
-    const link=u?'<a href="../organization/?unit='+encodeURIComponent(u.id)+'">'+esc(u.name)+'</a>':esc(m.unit||"未关联组织");
+    const link=u?'<a href="../organization/?unit='+encodeURIComponent(u.id)+'">'+esc(u.name)+'</a>':esc(m.unit||"No organization");
     const editing=!!editState&&editState.rid===m.rid;
     const roleCell=editing
-      ?'<td><input class="inline-edit role-edit" data-edit-role value="'+esc(editState.role)+'" placeholder="角色"'+(editState.saving?" disabled":"")+'></td>'
+      ?'<td><input class="inline-edit role-edit" data-edit-role value="'+esc(editState.role)+'" placeholder="Role"'+(editState.saving?" disabled":"")+'></td>'
       :'<td>'+esc(m.role||"—")+'</td>';
     const typeCell=editing
-      ?'<td><select class="inline-edit type-edit" data-edit-type'+(editState.saving?" disabled":"")+'>'+option("","未设置",editState.type||"")+typeOptions(editState.type||"")+'</select></td>'
-      :'<td><span class="chip '+(m.type==="正式"?"formal":"")+'">'+esc(m.type||"未设置")+'</span></td>';
+      ?'<td><select class="inline-edit type-edit" data-edit-type'+(editState.saving?" disabled":"")+'>'+option("","Not set",editState.type||"")+typeOptions(editState.type||"")+'</select></td>'
+      :'<td><span class="chip '+(m.type==="正式"?"formal":"")+'">'+esc(m.type||"Not set")+'</span></td>';
     const actions=editing
-      ?'<td><button class="link" data-action="save-edit"'+(editState.saving?" disabled":"")+'>'+(editState.saving?"保存中…":"保存")+'</button><button class="link" data-action="cancel-edit"'+(editState.saving?" disabled":"")+'>取消</button></td>'
-      :'<td><button class="link" data-action="edit">编辑</button><button class="link danger" data-action="remove">移除</button></td>';
+      ?'<td><button class="link" data-action="save-edit"'+(editState.saving?" disabled":"")+'>'+(editState.saving?"Saving…":"Save")+'</button><button class="link" data-action="cancel-edit"'+(editState.saving?" disabled":"")+'>Cancel</button></td>'
+      :'<td><button class="link" data-action="edit">Edit</button><button class="link danger" data-action="remove">Remove</button></td>';
     return '<tr data-rid="'+esc(m.rid)+'"><td><div class="person"><span class="avatar">'+esc(Array.from(name)[0])+'</span>'+
       '<div><b>'+esc(name)+'</b><small>'+esc(m.id)+'</small></div></div></td><td>'+link+'</td>'+roleCell+typeCell+actions+'</tr>';
   }).join("")||'<tr><td colspan="5" style="text-align:center;padding:44px;color:var(--muted)">'+
-    (!units.length?"请先在组织管理中新建组织":members.length?(uid?"该组织暂无成员":"未找到成员"):"暂未添加成员")+'</td></tr>';
+    (!units.length?"Create an organization in organization management first":members.length?(uid?"This organization has no members yet":"No members found"):"No members added yet")+'</td></tr>';
 }
 function setFilter(uid){
   activeUnit=unitFor(uid)?uid:"";
@@ -65,7 +65,7 @@ function roster(uid){
   $("roster").innerHTML=[...people].map(([id,name])=>{
     const exists=joined.has(id);
     return '<label><input type="checkbox" name="person" value="'+esc(id)+'"'+(exists?" disabled":"")+'>'+esc(name)+
-      (exists?"<small>已加入</small>":"")+'</label>';
+      (exists?"<small>Joined</small>":"")+'</label>';
   }).join("");
 }
 function memberFields(uid,person,role,type,current){
@@ -77,42 +77,42 @@ function memberFields(uid,person,role,type,current){
   return fields;
 }
 async function addPeople(uid,ids,role,type){
-  if(!ids.length)throw Error("请选择成员");
-  if(new Set(ids).size!==ids.length||ids.some(id=>duplicate(uid,id)))throw Error("同一组织不能重复添加成员");
+  if(!ids.length)throw Error("Select a member");
+  if(new Set(ids).size!==ids.length||ids.some(id=>duplicate(uid,id)))throw Error("A member cannot be added to the same organization twice");
   const done=[];
   for(const id of ids){
     try{
       await write(MB,"add",null,memberFields(uid,id,role,type));
       done.push(id);
     }catch(error){
-      if(!done.length&&!error.message.includes("结果未知"))throw error;
-      return {message:"已添加 "+done.length+" 人，在「"+displayName(id)+"」处停止。"+error.message+"。其余未提交，请核对后再操作。",bad:true};
+      if(!done.length&&!error.message.includes("result unknown"))throw error;
+      return {message:"Added "+done.length+" members, stopped at "+displayName(id)+". "+error.message+" The rest was not submitted — review and try again.",bad:true};
     }
   }
-  return {message:"已添加 "+done.length+" 名成员",check:()=>done.every(id=>duplicate(uid,id))};
+  return {message:done.length+" members added",check:()=>done.every(id=>duplicate(uid,id))};
 }
 function editMember(m,batch=false){
   const chosen=activeUnit;
   const fixedUnit=unitFor(chosen)?chosen:(units.length===1?units[0].id:"");
   /* When organization is fixed (entered from organization page), assign to current organization directly and hide organization selector */
-  const orgField=(m||fixedUnit)?"":'<label>所属组织<select id="org" required><option value="">请选择组织</option>'+unitOptions("")+'</select></label>';
-  const who=m?'<p>成员　<b>'+esc(displayName(m.person))+'</b> · '+esc(m.id)+'</p>':
-    batch?'<div><p>选择成员</p><div id="roster"></div><small>所选成员共用下方角色和类型。</small></div>':
-    '<label>成员<select id="person" required><option value="">请选择成员</option>'+personOptions()+'</select></label>';
-  dialog(m?"编辑成员":batch?"批量新增成员":"新增成员",
+  const orgField=(m||fixedUnit)?"":'<label>Organization<select id="org" required><option value="">Select an organization</option>'+unitOptions("")+'</select></label>';
+  const who=m?'<p>Member　<b>'+esc(displayName(m.person))+'</b> · '+esc(m.id)+'</p>':
+    batch?'<div><p>Select members</p><div id="roster"></div><small>Selected members share the role and type below.</small></div>':
+    '<label>Member<select id="person" required><option value="">Select a member</option>'+personOptions()+'</select></label>';
+  dialog(m?"Edit member":batch?"Add members in bulk":"New member",
     orgField+who+
-    '<label>角色<input id="role" value="'+esc(m?.role)+'" placeholder="选填"></label>',
-    m?"保存修改":batch?"确认批量添加":"确认添加",async()=>{
+    '<label>Role<input id="role" value="'+esc(m?.role)+'" placeholder="Optional"></label>',
+    m?"Save changes":batch?"Confirm bulk add":"Confirm add",async()=>{
       const orgEl=$("org");
       const dest=m?m.unit:(fixedUnit||(orgEl?orgEl.value:""));
       const role=$("role").value.trim(),type=m?(m.type||""):"";
-      if(!unitFor(dest))throw Error(m?"原组织不存在，请先核对成员归属":"请选择有效的组织");
+      if(!unitFor(dest))throw Error(m?"Original organization no longer exists — check the member's organization first":"Select a valid organization");
       let result;
       if(m){
         const fields=memberFields(dest,m.person,role,type,m);
         if(!fields.length)return;
         await write(MB,"edit",m.rid,fields);
-        result={message:"已更新成员",check:()=>members.some(x=>x.rid===m.rid&&x.unit===dest&&x.role===role&&x.type===type)};
+        result={message:"Member updated",check:()=>members.some(x=>x.rid===m.rid&&x.unit===dest&&x.role===role&&x.type===type)};
       }else{
         const ids=batch?[...$("roster").querySelectorAll("input:checked")].map(el=>el.value):[$("person").value].filter(Boolean);
         result=await addPeople(dest,ids,role,type);
@@ -154,9 +154,9 @@ async function saveRowEdit(m){
   try{
     await write(MB,"edit",m.rid,fields);
     editState=null;
-    await refresh("已更新成员",()=>members.some(x=>x.rid===m.rid&&x.role===role&&x.type===type));
+    await refresh("Member updated",()=>members.some(x=>x.rid===m.rid&&x.role===role&&x.type===type));
   }catch(error){
-    if(error.message.includes("结果未知")){
+    if(error.message.includes("result unknown")){
       editState=null;
       editSaving=false;
       await refresh(error.message,null,true);
@@ -164,18 +164,18 @@ async function saveRowEdit(m){
     }
     if(editState)editState.saving=false;
     renderRows();
-    notify("更新失败："+error.message,true);
+    notify("Update failed: "+error.message,true);
     editSaving=false;
     return;
   }
   editSaving=false;
 }
 function removeMember(m){
-  if(isOwner(m))return notify("该成员是组织负责人，请先在组织管理更换或清空负责人。",true);
-  dialog("移除成员",'<p>确认将「'+esc(displayName(m.person))+'」移出「'+esc(unitFor(m.unit)?.name||m.unit)+'」？仅移除本条成员关系，账号与历史业务记录保留。</p>',
-    "确认移除",async()=>{
+  if(isOwner(m))return notify("This member owns the organization — change or clear the owner first.",true);
+  dialog("Remove member",'<p>Remove "'+esc(displayName(m.person))+'" from "'+esc(unitFor(m.unit)?.name||m.unit)+'"? Only the membership is removed; the account and history are kept.</p>',
+    "Confirm removal",async()=>{
       await write(MB,"delete",m.rid);
-      return {message:"已移除成员",check:()=>!members.some(x=>x.rid===m.rid)};
+      return {message:"Member removed",check:()=>!members.some(x=>x.rid===m.rid)};
     },true);
 }
 let addMemberUnit="";
@@ -203,15 +203,15 @@ function openAddMemberPanel(){
   const orgField=$("amOrgField"),target=$("amTarget");
   if(fixedUnit){
     if(orgField)orgField.classList.add("hidden");
-    if(target){target.classList.remove("hidden");target.textContent="将加入："+(unitFor(fixedUnit)?.name||fixedUnit)+" · "+fixedUnit;}
+    if(target){target.classList.remove("hidden");target.textContent="Will join: "+(unitFor(fixedUnit)?.name||fixedUnit)+" · "+fixedUnit;}
   }else{
     if(orgField)orgField.classList.remove("hidden");
     if(target){target.classList.add("hidden");target.textContent="";}
     const orgEl=$("amOrg");
-    if(orgEl)orgEl.innerHTML=option("","请选择组织","")+unitOptions("");
+    if(orgEl)orgEl.innerHTML=option("","Select an organization","")+unitOptions("");
   }
   const personEl=$("amPerson");
-  if(personEl)personEl.innerHTML=option("","请选择成员","")+personOptions();
+  if(personEl)personEl.innerHTML=option("","Select a member","")+personOptions();
   $("amRole").value="";
   $("addMemberError").textContent="";
   panel.classList.remove("hidden");
@@ -234,21 +234,21 @@ async function submitAddMember(e){
   const person=$("amPerson")?$("amPerson").value:"";
   const role=($("amRole")?$("amRole").value:"").trim();
   errEl.textContent="";
-  if(!unitFor(dest)){errEl.textContent="请选择有效的组织";return;}
-  if(!person){errEl.textContent="请选择成员";return;}
+  if(!unitFor(dest)){errEl.textContent="Select a valid organization";return;}
+  if(!person){errEl.textContent="Select a member";return;}
   saving=true;
   $("addMemberForm").inert=true;
   $("amCancel").disabled=$("amSubmit").disabled=true;
-  $("amSubmit").textContent="添加中…";
+  $("amSubmit").textContent="Adding…";
   try{
     const result=await addPeople(dest,[person],role,"");
     if(result&&result.bad){errEl.textContent=result.message;return;}
     closeAddMemberPanel();
     setFilter(dest);
-    await refresh(result?result.message:"已添加 1 名成员",result?result.check:null,result&&result.bad);
+    await refresh(result?result.message:"1 member added",result?result.check:null,result&&result.bad);
   }catch(error){
-    errEl.textContent="添加失败："+error.message;
-    if(error.message.includes("结果未知")){
+    errEl.textContent="Add failed: "+error.message;
+    if(error.message.includes("result unknown")){
       closeAddMemberPanel();
       await refresh(error.message,null,true);
     }
@@ -256,7 +256,7 @@ async function submitAddMember(e){
     saving=false;
     $("addMemberForm").inert=false;
     $("amCancel").disabled=$("amSubmit").disabled=false;
-    $("amSubmit").textContent="确认添加";
+    $("amSubmit").textContent="Confirm add";
   }
 }
 if(typeof window!=="undefined"&&window.addEventListener){

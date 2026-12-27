@@ -10,70 +10,70 @@ __STYLE_CSS__</style>
 <body>
 <div class="sheet">
   <div class="eyebrow">SPMP · Business Framework</div>
-  <h1>项目交付经营全景</h1>
-  <p class="sub">从渠道获客到财务经营的高层业务闭环 · 粗颗粒视图</p>
+  <h1>Project delivery business overview</h1>
+  <p class="sub">High-level loop from channel acquisition to finance · coarse-grained view</p>
 
   <div class="row">
     <section class="stage" style="--c:#8fb3e8">
-      <div class="stage-head"><span class="num">01</span><h2>渠道与客户</h2></div>
+      <div class="stage-head"><span class="num">01</span><h2>Channels &amp; Customers</h2></div>
       <ul>
-        <li><b>合作渠道</b>：获客来源与伙伴关系</li>
-        <li><b>客户关系</b>：客户建档、归属与状态</li>
-        <li>输出：可签约的客户</li>
+        <li><b>Partner channels: </b>acquisition sources and partner relationships</li>
+        <li><b>Customer relations: </b>profiles, ownership and status</li>
+        <li>Output: signable customers</li>
       </ul>
     </section>
     <span class="arrow">→</span>
     <section class="stage" style="--c:#82c4b8">
-      <div class="stage-head"><span class="num">02</span><h2>签约与定价</h2></div>
+      <div class="stage-head"><span class="num">02</span><h2>Signing &amp; Pricing</h2></div>
       <ul>
-        <li><b>签约项目</b>：客户、交付单元、商务与状态</li>
-        <li><b>定价标准</b>：计费项 / 计费子项与单价</li>
-        <li>输出：项目基线报价</li>
+        <li><b>Signed project: </b>customer, delivery unit, commercials and status</li>
+        <li><b>Pricing standard: </b>billing items / sub-items and unit prices</li>
+        <li>Output: project baseline quote</li>
       </ul>
     </section>
     <span class="arrow">→</span>
     <section class="stage" style="--c:#c9a9e8">
-      <div class="stage-head"><span class="num">03</span><h2>需求拆解</h2></div>
+      <div class="stage-head"><span class="num">03</span><h2>Requirement Breakdown</h2></div>
       <ul>
-        <li><b>客户需求</b>：按项目归集</li>
-        <li><b>逐级拆解</b>：业务领域 → 专业分包 → 系统模块 → 模块结构 → 工序细项</li>
-        <li>输出：可估点的工作包</li>
+        <li><b>Customer requirement: </b>grouped by project</li>
+        <li><b>Step-by-step breakdown: </b>business domain → subcontract → system module → module structure → process detail</li>
+        <li>Output: estimable work packages</li>
       </ul>
     </section>
   </div>
 
-  <div class="turn"><span>需求落定 · 进入计划与执行</span></div>
+  <div class="turn"><span>Requirements settled · moving into planning and execution</span></div>
 
   <div class="row">
     <section class="stage" style="--c:#d6b171">
-      <div class="stage-head"><span class="num">04</span><h2>计划排期</h2></div>
+      <div class="stage-head"><span class="num">04</span><h2>Planning &amp; Scheduling</h2></div>
       <ul>
-        <li><b>里程碑</b>：交付阶段划分</li>
-        <li><b>项目计划</b>：任务、角色、估点与起止天</li>
-        <li>工序细项转入计划后下发执行</li>
+        <li><b>Milestone: </b>delivery stage breakdown</li>
+        <li><b>Project plan: </b>tasks, roles, points and start/end days</li>
+        <li>Step items move into plans and are assigned for execution</li>
       </ul>
     </section>
     <span class="arrow">→</span>
     <section class="stage" style="--c:#8fc98a">
-      <div class="stage-head"><span class="num">05</span><h2>交付执行与质量</h2></div>
+      <div class="stage-head"><span class="num">05</span><h2>Delivery &amp; Quality</h2></div>
       <ul>
-        <li><b>任务进度</b>：<span class="nowrap">产品 → 设计 → 开发 → 测试 → 上线</span></li>
-        <li><b>缺陷管理</b>：关联任务、级别与状态</li>
-        <li><b>待办协同</b>：组织内派活与跟进</li>
+        <li><b>Task progress: </b><span class="nowrap">产品 → 设计 → 开发 → 测试 → 上线</span></li>
+        <li><b>Defect management: </b>linked task, severity and status</li>
+        <li><b>Todo collaboration: </b>dispatch and follow-up inside the organization</li>
       </ul>
     </section>
     <span class="arrow">→</span>
     <section class="stage" style="--c:#e39b8f">
-      <div class="stage-head"><span class="num">06</span><h2>财务与经营</h2></div>
+      <div class="stage-head"><span class="num">06</span><h2>Finance &amp; Operations</h2></div>
       <ul>
-        <li><b>应收应付</b>：按定价与截止日形成账单</li>
-        <li><b>实收实付</b>：登记、对账与冲正</li>
-        <li><b>经营分析</b>：回款率、账龄、逾期与收支预测</li>
+        <li><b>Receivable / Payable: </b>bills from pricing and due dates</li>
+        <li><b>Cash In / Out: </b>registration, reconciliation and reversal</li>
+        <li><b>Business analysis: </b>collection rate, aging, overdue and cash forecast</li>
       </ul>
     </section>
   </div>
 
-  <div class="scene" aria-label="A 角色与机器人、B 角色与机器人相互协作的示意图">
+  <div class="scene" aria-label="Diagram: Role A and Bot A collaborating with Role B and Bot B">
     <svg viewBox="0 0 860 372" role="img" aria-hidden="true">
       <defs>
         <radialGradient id="ov-g-robot" cx="50%" cy="30%" r="75%">
@@ -111,7 +111,7 @@ __STYLE_CSS__</style>
         <path d="M515.4 137.5L519.7 127.9L509.2 128.5"/>
       </g>
       <rect x="360" y="168" width="140" height="44" rx="20" fill="url(#ov-g-box)" stroke="#3d3a33" stroke-width="1.4"/>
-      <text x="430" y="195" text-anchor="middle" fill="#e2e2e2" font-size="13" letter-spacing="2">业务数据</text>
+      <text x="430" y="195" text-anchor="middle" fill="#e2e2e2" font-size="13" letter-spacing="2">Business data</text>
 
       <circle cx="300" cy="100" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="300" cy="100" r="46" fill="url(#ov-g-person)"/>
@@ -119,7 +119,7 @@ __STYLE_CSS__</style>
         <circle cx="12" cy="8" r="5"/>
         <path d="M20 21a8 8 0 0 0-16 0"/>
       </g>
-      <text x="244" y="104" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">A 角色</text>
+      <text x="244" y="104" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">Role A</text>
 
       <circle cx="300" cy="280" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="300" cy="280" r="46" fill="url(#ov-g-robot)"/>
@@ -131,7 +131,7 @@ __STYLE_CSS__</style>
         <path d="M15 13v2"/>
         <path d="M9 13v2"/>
       </g>
-      <text x="244" y="284" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">A 机器人</text>
+      <text x="244" y="284" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">Bot A</text>
 
       <circle cx="560" cy="100" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="560" cy="100" r="46" fill="url(#ov-g-person)"/>
@@ -139,7 +139,7 @@ __STYLE_CSS__</style>
         <circle cx="12" cy="8" r="5"/>
         <path d="M20 21a8 8 0 0 0-16 0"/>
       </g>
-      <text x="616" y="104" text-anchor="start" fill="#8c8c8c" font-size="12" letter-spacing="1">B 角色</text>
+      <text x="616" y="104" text-anchor="start" fill="#8c8c8c" font-size="12" letter-spacing="1">Role B</text>
 
       <circle cx="560" cy="280" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="560" cy="280" r="46" fill="url(#ov-g-robot)"/>
@@ -151,7 +151,7 @@ __STYLE_CSS__</style>
         <path d="M15 13v2"/>
         <path d="M9 13v2"/>
       </g>
-      <text x="616" y="284" text-anchor="start" fill="#8c8c8c" font-size="12" letter-spacing="1">B 机器人</text>
+      <text x="616" y="284" text-anchor="start" fill="#8c8c8c" font-size="12" letter-spacing="1">Bot B</text>
     </svg>
   </div>
 </div>

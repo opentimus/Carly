@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const html = require('./render_page.cjs')('manage-receivable-payable');
-const source = html.split('<script>')[1].split('</script>')[0];
+const source = html.split('<script>').pop().split('</script>')[0];
 const sandbox = {window:{addEventListener(){}}};
 vm.runInNewContext(source.slice(0, source.indexOf('$("search").oninput=')), sandbox);
 function row(bid,price,value){

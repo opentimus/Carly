@@ -192,7 +192,7 @@ def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
     if kind == "progress" and table == "sys.member":
         return operation == "page"   # Plan import picks owners by delivery unit and role; read-only
     if kind == "progress" and table == "sys.defect":
-        # Defect drawer: read defects; only status edits are allowed, cycling 待启动/处理中/已完成
+        # Defect drawer: read defects; only status edits are allowed, cycling through the open defect statuses
         if operation == "page":
             return True
         fields = record.get("payloadFieldList")

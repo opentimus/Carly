@@ -64,7 +64,7 @@ test("归属、未归属和单表刷新", async () => {
 test("断线仅查询切换线路", async () => {
   const calls = [];
   const app = page(async url => { calls.push(url); throw Error("offline"); });
-  await assert.rejects(app.apiPost(app.ADD_PATH, {}), /结果未知/);
+  await assert.rejects(app.apiPost(app.ADD_PATH, {}), /result unknown/);
   assert.equal(calls.length, 1);
   await assert.rejects(app.apiPost(app.PAGE_PATH + "?pageNum=1", {}));
   assert.equal(calls.length, 3);

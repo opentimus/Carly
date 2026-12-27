@@ -28,7 +28,7 @@ function checkBoard(){
                row("3","乙","处理中"), row("4","甲","其他")]);
   currentProject = "甲";
   render();
-  assert.match(board.innerHTML, /3 个缺陷/);
+  assert.match(board.innerHTML, /3 defects/);
   assert.match(board.innerHTML, /#1.*#2/);
   assert.match(board.innerHTML, /&lt;标题&gt;/);
   assert.doesNotMatch(board.innerHTML, /#3/);
@@ -71,7 +71,7 @@ function checkBoard(){
   pickCreateTask("T01");
   assert.equal(createRows.length, 1);
   assert.equal(createRows[0].task, "T01");
-  assert.equal($("createSummary").textContent, "已选 1 个任务 · 待创建 1 条");
+  assert.equal($("createSummary").textContent, "1 tasks selected · 1 to create");
   createRows[0].level = "B+";
   createRows[0].bug = "按钮不可用";
   createRows[0].desc = "复现步骤";
@@ -93,8 +93,8 @@ function checkBoard(){
   pickCreateTask("T02");
   assert.equal(createRows.length, 2);
   assert.deepEqual(createRows.map(r => r.task), ["T01", "T02"]);
-  assert.equal($("createSummary").textContent, "已选 2 个任务 · 待创建 2 条");
-  assert.equal($("btnSubmitCreate").textContent, "创建 2 条");
+  assert.equal($("createSummary").textContent, "2 tasks selected · 2 to create");
+  assert.equal($("btnSubmitCreate").textContent, "Create 2 items");
   pickCreateTask("T01");
   assert.equal(createRows.length, 1);
   assert.equal(createRows[0].task, "T02");
@@ -143,7 +143,7 @@ function checkBoard(){
   assert.equal(currentProject, "甲");
   location.hash = "";
   route();
-  assert.equal($("pageTitle").textContent, "质量管理");
+  assert.equal($("pageTitle").textContent, "Quality management");
   assert.equal($("projectCards").children.length, 2);
 
   /* Task name parsing on the create page: join the last two segments as "step item: version"; pad on the left when segments are missing */
@@ -169,12 +169,12 @@ function checkBoard(){
   assert.match(tree, /需求B/);
   assert.match(tree, /task-title">细项A</);
   assert.match(tree, /class="task-item"[^>]*data-tid="T01"/);
-  assert.equal($("createTaskCount").textContent, "3 个任务 · 已选 0");
+  assert.equal($("createTaskCount").textContent, "3 tasks · selected 0");
   pickCreateTask("T01");
   assert.equal(createRows.length, 1);
   assert.match($("createTaskList").innerHTML, /class="task-item selected"[^>]*data-tid="T01"/);
-  assert.equal($("createSummary").textContent, "已选 1 个任务 · 待创建 1 条");
-  assert.equal($("btnSubmitCreate").textContent, "创建");
+  assert.equal($("createSummary").textContent, "1 tasks selected · 1 to create");
+  assert.equal($("btnSubmitCreate").textContent, "Create");
   pickCreateTask("T01");
   assert.equal(createRows.length, 0);
   createQuery = "模块B 结构B";
@@ -183,5 +183,5 @@ function checkBoard(){
   assert.doesNotMatch($("createTaskList").innerHTML, /T01|T03/);
   createQuery = "";
   renderCreateTasks();
-  assert.equal($("createTaskCount").textContent, "3 个任务 · 已选 0");
+  assert.equal($("createTaskCount").textContent, "3 tasks · selected 0");
 })().catch(err => {console.error(err); process.exitCode = 1;});

@@ -1,6 +1,6 @@
 ---
 name: manage-receivable-payable
-description: Receivables/payables, receipt and payment progress, due calendar, and batch creation of receivables/payables from project pricing.（ZH：应收应付、收付进度、到期日历、按项目定价批量创建应收应付。）
+description: Receivables/payables, receipt and payment progress, due calendar, and batch creation of receivables/payables from project pricing.
 
 ---
 

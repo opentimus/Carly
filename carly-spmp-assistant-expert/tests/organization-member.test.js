@@ -22,7 +22,7 @@ test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
     dialog=(title,html,label,submit)=>{globalThis.fieldsHtml=html;globalThis.save=submit};
     editMember(members[0]);
   `);
-  assert.doesNotMatch(run('fieldsHtml'),/所属组织|id="org"/);
+  assert.doesNotMatch(run('fieldsHtml'),/Organization|id="org"/);
   node('role').value='后端研发';
   node('type').value='正式';
   const result=await run('save()');
@@ -34,13 +34,13 @@ test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
   run('members[0].role="后端研发"');
   assert.equal(result.check(),true);
   run('editMember(null)');
-  assert.match(run('fieldsHtml'),/所属组织<select id="org"/);
+  assert.match(run('fieldsHtml'),/Organization<select id="org"/);
 });
 test('批量逐人提交，遇到失败停止，不重复写入',async()=>{
   const {run,requests}=directory("members");
-  run('const original=write;write=(...args)=>args[3][0].value[0].id==="p2"?Promise.reject(Error("写入结果未知")):original(...args)');
+  run('const original=write;write=(...args)=>args[3][0].value[0].id==="p2"?Promise.reject(Error("write result unknown")):original(...args)');
   const result=await run('addPeople("A",["p1","p2","p3"],"测试","正式")');
-  assert.match(result.message,/已添加 1 人/);
+  assert.match(result.message,/Added 1 members/);
   assert.equal(requests.length,1);
   assert.equal(requests[0][1].tableName,"sys.member");
   assert.equal(requests[0][1].record.payloadFieldList[0].value[0].id,"p1");

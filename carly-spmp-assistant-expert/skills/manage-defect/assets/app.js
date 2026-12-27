@@ -73,7 +73,7 @@ function parseDefect(row){
   const projLink = linkOf(map[F.project]);
   return {
     id: String(row.id),
-    title: textOf(map[F.bug]) || "（无标题）",
+    title: textOf(map[F.bug]) || "(no title)",
     code: textOf(map[F.bug_id]),
     taskId: textOf(map[F.task_id]),
     level: textOf(map[F.level]),
@@ -169,7 +169,7 @@ function cardHtml(r){
 }
 
 function legendHtml(){
-  return '<span>级别</span>' +
+  return '<span>Severity</span>' +
     LEVELS.map(l => '<span class="lg"><i class="dia" style="background:' + (LEVEL_COLOR[l] || "#8b8b95") + '"></i>' + esc(l) + '</span>').join("");
 }
 
@@ -181,10 +181,10 @@ function render(){
     if(!people.has(value)) people.set(value, {value, label, unassigned: !value, count: 0, cells: new Map()});
     return people.get(value);
   }
-  person("", "未分配");
+  person("", "Unassigned");
   for(const r of records.values()){
     if(currentProject && r.project !== currentProject) continue;
-    const p = person(r.assignee || "", r.assigneeName || "未分配");
+    const p = person(r.assignee || "", r.assigneeName || "Unassigned");
     p.count++;
     if(!totals.has(r.status)){
       unknown.push(r);
@@ -194,7 +194,7 @@ function render(){
     if(!p.cells.has(r.status)) p.cells.set(r.status, []);
     p.cells.get(r.status).push(r);
   }
-  const parts = ['<div class="hcell corner">负责人</div>'];
+  const parts = ['<div class="hcell corner">Owner</div>'];
   STATUSES.forEach((status, i) => {
     const total = totals.get(status);
     parts.push('<div class="hcell st" data-i="' + i + '"><span class="nm">' + esc(status) +
@@ -204,7 +204,7 @@ function render(){
   sorted.forEach(p => {
     parts.push('<div class="rowhead' + (p.unassigned ? " unassigned" : "") + '">' +
       avatarHtml(p.label, p.unassigned) +
-      '<span class="rh-txt"><b title="' + esc(p.label) + '">' + esc(p.label) + '</b><span>' + p.count + ' 个缺陷</span></span>' +
+      '<span class="rh-txt"><b title="' + esc(p.label) + '">' + esc(p.label) + '</b><span>' + p.count + ' defects</span></span>' +
       '</div>');
     STATUSES.forEach(status => {
       const cards = (p.cells.get(status) || []).sort((a,b) => a.code.localeCompare(b.code, "zh")).map(cardHtml).join("");
@@ -220,7 +220,7 @@ function renderUnknown(unknown){
   $("unknownCount").textContent = String(unknown.length);
   $("unknownCells").innerHTML = unknown.map(r =>
     '<div class="cell" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
-    '<div class="u-status">' + esc(r.status || "空状态") + '</div>' + cardHtml(r) + '</div>'
+    '<div class="u-status">' + esc(r.status || "Empty status") + '</div>' + cardHtml(r) + '</div>'
   ).join("");
 }
 
@@ -272,13 +272,13 @@ function showDefects(rows){
 
 async function loadDefects(){
   board.inert = true;
-  conn("加载中…", "");
+  conn("Loading…", "");
   try{
     showDefects(await fetchAll(D, [F.bug, F.bug_id, F.task_id, F.level, F.status, F.description, F.project, F.assignee]));
-    conn("已连接 · 缺陷 " + records.size + " 条", "ok");
+    conn("Connected · " + records.size + " defects", "ok");
   }catch(err){
-    conn("加载失败：" + err.message, "err");
-    toast("加载失败：" + err.message);
+    conn("Failed to load: " + err.message, "err");
+    toast("Failed to load: " + err.message);
   }finally{
     board.inert = false;
   }
@@ -339,21 +339,21 @@ async function flushStatus(rec, status){
   const prev = rec.status;
   rec.status = status;
   try{
-    tx.set(rec.id, {cls: "saving", text: "保存中…"});
+    tx.set(rec.id, {cls: "saving", text: "Saving…"});
     render();
     await apiPost(EDIT_PATH, {
       appName: D.app_name,
       tableName: D.table_name,
       record: {id: rec.id, payloadFieldList: [{name: F.status, value: rec.status}]}
     });
-    tx.set(rec.id, {cls: "ok", text: "已保存"});
+    tx.set(rec.id, {cls: "ok", text: "Saved"});
     paintState(rec.id);
     scheduleClear(rec.id);
   }catch(err){
     rec.status = prev;
-    tx.set(rec.id, {cls: "err", text: "失败：已回滚"});
+    tx.set(rec.id, {cls: "err", text: "Failed: reverted"});
     render();
-    toast("保存失败（" + rec.title + "）：" + err.message);
+    toast("Save failed (" + rec.title + "): " + err.message);
   }finally{
     busy.delete(rec.id);
   }
@@ -393,11 +393,11 @@ function onUp(event){
     return;
   }
   if(STATUSES.indexOf(target.status) < 0){
-    toast("只能拖到状态列：" + STATUSES.join(" / "));
+    toast("Can only drop into a status column: " + STATUSES.join(" / "));
     return;
   }
   if((target.assignee || "") !== (rec.assignee || "")){
-    toast("负责人由系统自动关联，不支持手动修改");
+    toast("The owner is linked automatically and cannot be changed manually");
   }
   if(target.status !== rec.status && !busy.has(rec.id)) flushStatus(rec, target.status);
 }
@@ -406,7 +406,7 @@ function toggleUnknown(){
   const grid = $("unknownCells");
   const hide = !grid.classList.contains("hidden");
   grid.classList.toggle("hidden", hide);
-  $("btnToggleUnknown").textContent = hide ? "展开" : "收起";
+  $("btnToggleUnknown").textContent = hide ? "Expand" : "Collapse";
 }
 
 /* ---------- Create defect: task lanes on the left; click to append a defect, one round can span multiple tasks ---------- */
@@ -427,10 +427,10 @@ function setCreateHint(text){
 /* Task name is split by - as "customer requirement-specialty subcontract-system module-module structure-process detail-version".
    When segments are insufficient, pad from right to left; title is "process detail: version"; four-level structure collapses into groups, checking a task adds one defect. */
 const TASK_LEVELS = [
-  {key: "need", label: "客户需求"},
-  {key: "sub", label: "专业分包"},
-  {key: "module", label: "系统模块"},
-  {key: "struct", label: "模块结构"}
+  {key: "need", label: "Customer requirement"},
+  {key: "sub", label: "Subcontract"},
+  {key: "module", label: "System module"},
+  {key: "struct", label: "Module structure"}
 ];
 let createQuery = "";
 const collapsedGroups = new Set();
@@ -446,7 +446,7 @@ function parseTaskName(name){
   };
 }
 function taskTitle(vm){
-  return vm.item || vm.raw || "未命名任务";
+  return vm.item || vm.raw || "Untitled task";
 }
 function resetCreateFilters(){
   createQuery = "";
@@ -492,7 +492,7 @@ function taskRowHtml(item){
     '<i class="tick" aria-hidden="true">' + (queued ? "✓" : "") + '</i>' +
     '<b>' + esc(item.task.id) + '</b>' +
     '<span class="task-title">' + esc(taskTitle(item.vm)) + '</span>' +
-    (queued ? '<em title="已添加 ' + queued + ' 条">' + queued + '</em>' : "") +
+    (queued ? '<em title="Added ' + queued + ' items">' + queued + '</em>' : "") +
     '</button>';
 }
 function groupsHtml(node, out){
@@ -513,10 +513,10 @@ function renderCreateTasks(){
   const items = createItems();
   const total = createCandidates().length;
   const selected = new Set(createRows.map(r => r.task)).size;
-  $("createTaskCount").textContent = (items.length === total ? total + " 个任务" : items.length + "/" + total + " 个任务") +
-    " · 已选 " + selected;
+  $("createTaskCount").textContent = (items.length === total ? total : items.length + "/" + total) +
+    " tasks · selected " + selected;
   const html = groupsHtml(taskGroups(items), []);
-  $("createTaskList").innerHTML = html.length ? html.join("") : '<div class="task-empty">没有匹配的任务</div>';
+  $("createTaskList").innerHTML = html.length ? html.join("") : '<div class="task-empty">No matching tasks</div>';
   renderCreateRows();
 }
 function renderCreateRows(){
@@ -525,7 +525,7 @@ function renderCreateRows(){
   if(!createRows.length){
     const empty = document.createElement("div");
     empty.className = "rows-empty";
-    empty.textContent = "勾选下方任务即可添加缺陷，可对多个任务连续勾选";
+    empty.textContent = "Check tasks below to add defects; you can check several tasks in a row";
     box.appendChild(empty);
   }
   createRows.forEach((row, i) => {
@@ -535,24 +535,24 @@ function renderCreateRows(){
     tid.className = "tid"; tid.textContent = row.task; tid.title = row.task;
     const lv = document.createElement("select");
     lv.className = "lv";
-    lv.setAttribute("aria-label", "问题级别");
+    lv.setAttribute("aria-label", "Issue severity");
     lv.innerHTML = LEVELS.map(l => '<option value="' + esc(l) + '"' + (l === row.level ? " selected" : "") + '>' + esc(l) + '</option>').join("");
     lv.onchange = () => { row.level = lv.value; };
     const bug = document.createElement("input");
-    bug.className = "bug"; bug.placeholder = "一句话描述缺陷"; bug.value = row.bug;
-    bug.setAttribute("aria-label", "缺陷");
+    bug.className = "bug"; bug.placeholder = "One-line defect summary"; bug.value = row.bug;
+    bug.setAttribute("aria-label", "Defect");
     bug.oninput = () => { row.bug = bug.value; setCreateHint(""); };
     const del = document.createElement("button");
-    del.type = "button"; del.className = "del"; del.textContent = "×"; del.title = "删除这条缺陷";
-    del.setAttribute("aria-label", "删除这条缺陷");
+    del.type = "button"; del.className = "del"; del.textContent = "×"; del.title = "Delete this defect";
+    del.setAttribute("aria-label", "Delete this defect");
     del.onclick = () => removeCreateRow(i);
     line.appendChild(tid); line.appendChild(lv); line.appendChild(bug); line.appendChild(del);
     box.appendChild(line);
   });
   const selected = new Set(createRows.map(r => r.task)).size;
-  $("createSummary").textContent = "已选 " + selected + " 个任务 · 待创建 " + createRows.length + " 条";
+  $("createSummary").textContent = selected + " tasks selected · " + createRows.length + " to create";
   $("btnSubmitCreate").disabled = !createRows.length;
-  $("btnSubmitCreate").textContent = createRows.length > 1 ? "创建 " + createRows.length + " 条" : "创建";
+  $("btnSubmitCreate").textContent = createRows.length > 1 ? "Create " + createRows.length + " items" : "Create";
 }
 function focusLastBug(){
   const bugs = $("defectRows").querySelectorAll ? $("defectRows").querySelectorAll(".bug") : [];
@@ -594,14 +594,14 @@ function setCreateMode(on){
 
 function openCreate(){
   if(!READY){
-    toast("只读模式，无法创建缺陷");
+    toast("Read-only mode — cannot create defects");
     return;
   }
   createTask = "";
   createRows = [];
   resetCreateFilters();
   renderCreateTasks();
-  setCreateHint(tasks.length ? "" : "未加载到任务进度，请刷新后重试");
+  setCreateHint(tasks.length ? "" : "Task progress did not load — refresh and try again");
   $("homeView").classList.add("hidden");
   $("detailView").classList.add("hidden");
   $("createView").classList.remove("hidden");
@@ -621,16 +621,16 @@ function closeCreate(){
 
 async function createDefects(){
   if(creating) return;
-  if(busy.size) return toast("请等待状态保存完成");
-  if(!createRows.length) return setCreateHint("请先从左侧选择任务");
+  if(busy.size) return toast("Wait for the pending status save to finish");
+  if(!createRows.length) return setCreateHint("Select a task on the left first");
   const rows = createRows.map(r => ({
     task: r.task || "",
     level: r.level || LEVELS[0] || "",
     bug: String(r.bug || "").trim(),
     desc: String(r.desc || "").trim()
   }));
-  if(rows.some(r => !r.task)) return setCreateHint("请先从左侧选择任务");
-  if(rows.some(r => !r.bug)) return setCreateHint("缺陷不能为空");
+  if(rows.some(r => !r.task)) return setCreateHint("Select a task on the left first");
+  if(rows.some(r => !r.bug)) return setCreateHint("Defect cannot be empty");
   const btn = $("btnSubmitCreate");
   creating = true;
   btn.disabled = true;
@@ -639,7 +639,7 @@ async function createDefects(){
   const failed = [], done = new Set();
   for(let i = 0; i < rows.length; i++){
     const row = rows[i];
-    $("createHint").textContent = "创建中 " + (i + 1) + "/" + rows.length + "…";
+    $("createHint").textContent = "Creating " + (i + 1) + "/" + rows.length + "…";
     const list = [
       {name: F.task_id, value: [{text: row.task, type: "text"}]},
       {name: F.level, value: row.level},
@@ -660,10 +660,10 @@ async function createDefects(){
     /* Failed rows stay in the dialog for retry; successful ones are removed from the list */
     createRows = createRows.filter((_, i) => !done.has(i));
     renderCreateTasks();
-    $("createHint").textContent = "已创建 " + ok + " 条；失败 " + failed.join("；");
+    $("createHint").textContent = "Created " + ok + " items; failed: " + failed.join("; ");
   }else{
     closeCreate();
-    toast("已创建 " + ok + " 条缺陷，正在刷新…", "ok");
+    toast("Created " + ok + " defects, refreshing…", "ok");
   }
   if(ok) await loadDefects();
 }
@@ -687,7 +687,7 @@ async function fetchMembers(){
       const key = person.id || person.name;
       if(!key || seen.has(key)) return;
       seen.add(key);
-      out.push({id: person.id, name: person.name || "未命名", unit: textOf(map[MF.unit]), role: textOf(map[MF.role])});
+      out.push({id: person.id, name: person.name || "Untitled", unit: textOf(map[MF.unit]), role: textOf(map[MF.role])});
     });
     out.sort((a, b) => String(a.name).localeCompare(String(b.name), "zh"));
     memberCache = out;
@@ -708,20 +708,20 @@ function selectHtml(field, options, value){
 
 async function openDetail(rec){
   detailRec = rec;
-  $("detailTitle").textContent = rec.title || "缺陷详情";
-  $("detailSub").textContent = rec.code ? ("缺陷ID " + rec.code) : "";
-  $("detailBody").innerHTML = '<div class="df-loading">加载…</div>';
+  $("detailTitle").textContent = rec.title || "Defect details";
+  $("detailSub").textContent = rec.code ? ("Defect ID " + rec.code) : "";
+  $("detailBody").innerHTML = '<div class="df-loading">Loading…</div>';
   $("detailMask").classList.remove("hidden");
 
   const members = await fetchMembers();
   if(detailRec !== rec) return;
 
-  const taskOpts = [{value: "", label: "（未关联）"}];
+  const taskOpts = [{value: "", label: "(Not linked)"}];
   const taskSeen = new Set([""]);
   tasks.forEach(t => { if(t.id && !taskSeen.has(t.id)){ taskSeen.add(t.id); taskOpts.push({value: t.id, label: t.id + (t.name ? " · " + t.name : "")}); } });
   if(rec.taskId && !taskSeen.has(rec.taskId)) taskOpts.push({value: rec.taskId, label: rec.taskId});
 
-  const projOpts = [{value: "", label: "（无）"}];
+  const projOpts = [{value: "", label: "(None)"}];
   const projSeen = new Set([""]);
   contractProjects.forEach(p => {
     const v = p.recordId || p.id;
@@ -735,19 +735,19 @@ async function openDetail(rec){
   if(projValue && !projSeen.has(projValue)) projOpts.push({value: projValue, label: rec.project || projValue});
   detailProjectBase = projValue;
 
-  const memOpts = [{value: "", label: "未分配"}];
+  const memOpts = [{value: "", label: "Unassigned"}];
   const memSeen = new Set([""]);
   members.forEach(m => { if(m.id && !memSeen.has(m.id)){ memSeen.add(m.id); memOpts.push({value: m.id, label: m.name + (m.role ? " · " + m.role : "")}); } });
   if(rec.assignee && !memSeen.has(rec.assignee)) memOpts.push({value: rec.assignee, label: rec.assigneeName || rec.assignee});
 
   $("detailBody").innerHTML =
-    detailRow("缺陷", '<input class="df-input" data-field="title" value="' + esc(rec.title || "") + '">') +
-    detailRow("任务", selectHtml("taskId", taskOpts, rec.taskId || "")) +
-    detailRow("项目", selectHtml("project", projOpts, projValue)) +
-    detailRow("级别", selectHtml("level", LEVELS.map(l => ({value: l, label: l})), rec.level || "")) +
-    detailRow("状态", selectHtml("status", STATUSES.map(s => ({value: s, label: s})), rec.status || "")) +
-    detailRow("负责人", selectHtml("assignee", memOpts, rec.assignee || "")) +
-    detailRow("描述", '<textarea class="df-input df-area" data-field="desc" rows="3">' + esc(rec.desc || "") + '</textarea>');
+    detailRow("Defect", '<input class="df-input" data-field="title" value="' + esc(rec.title || "") + '">') +
+    detailRow("Task", selectHtml("taskId", taskOpts, rec.taskId || "")) +
+    detailRow("Project", selectHtml("project", projOpts, projValue)) +
+    detailRow("Severity", selectHtml("level", LEVELS.map(l => ({value: l, label: l})), rec.level || "")) +
+    detailRow("Status", selectHtml("status", STATUSES.map(s => ({value: s, label: s})), rec.status || "")) +
+    detailRow("Owner", selectHtml("assignee", memOpts, rec.assignee || "")) +
+    detailRow("Description", '<textarea class="df-input df-area" data-field="desc" rows="3">' + esc(rec.desc || "") + '</textarea>');
 }
 
 function closeDetail(){
@@ -756,7 +756,7 @@ function closeDetail(){
 }
 
 async function saveDetail(){
-  if(!READY) return toast("只读模式，无法保存");
+  if(!READY) return toast("Read-only mode — cannot save");
   const rec = detailRec;
   if(!rec || busy.size) return;
   const get = field => {
@@ -764,7 +764,7 @@ async function saveDetail(){
     return el ? String(el.value || "").trim() : "";
   };
   const title = get("title");
-  if(!title) return toast("缺陷不能为空");
+  if(!title) return toast("Defect cannot be empty");
   const list = [];
   if(title !== (rec.title || "")) list.push({name: F.bug, value: [{text: title, type: "text"}]});
   const taskId = get("taskId");
@@ -780,21 +780,21 @@ async function saveDetail(){
   const desc = get("desc");
   if(desc !== (rec.desc || "")) list.push({name: F.description, value: [{text: desc, type: "text"}]});
 
-  if(!list.length){ closeDetail(); toast("没有改动", "ok"); return; }
+  if(!list.length){ closeDetail(); toast("No changes", "ok"); return; }
 
   const btn = $("btnSaveDetail");
   btn.disabled = true;
-  btn.textContent = "保存中…";
+  btn.textContent = "Saving…";
   try{
     await apiPost(EDIT_PATH, {appName: D.app_name, tableName: D.table_name, record: {id: rec.id, payloadFieldList: list}});
-    toast("已保存", "ok");
+    toast("Saved", "ok");
     closeDetail();
     await loadDefects();
   }catch(err){
-    toast("保存失败：" + err.message);
+    toast("Save failed: " + err.message);
   }finally{
     btn.disabled = false;
-    btn.textContent = "保存";
+    btn.textContent = "Save";
   }
 }
 
@@ -865,7 +865,7 @@ function renderCards(){
   if(!list.length){
     const p = document.createElement("p");
     p.className = "empty-state";
-    p.textContent = cardProjects().length ? "没有匹配的项目" : "没有进行中的签约项目";
+    p.textContent = cardProjects().length ? "No matching projects" : "No active signed projects";
     box.appendChild(p);
     return;
   }
@@ -876,42 +876,42 @@ function renderCards(){
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.dataset.pid = projectKey(project);
-    card.setAttribute("aria-label", "查看「" + (project.name || project.id || "未命名项目") + "」缺陷");
+    card.setAttribute("aria-label", "View defects of \"" + (project.name || project.id || "Untitled project") + "\"");
 
     const head = document.createElement("div");
     head.className = "project-head";
     const h = document.createElement("h3");
-    h.textContent = project.name || "未命名项目";
+    h.textContent = project.name || "Untitled project";
     head.appendChild(h);
     const chip = document.createElement("span");
     chip.className = "project-chip";
     chip.dataset.v = project.status || "";
-    chip.textContent = project.status || "未设置";
+    chip.textContent = project.status || "Not set";
     head.appendChild(chip);
     card.appendChild(head);
 
     const meta = document.createElement("p");
     meta.className = "project-meta";
-    meta.textContent = (project.id || "未编号") + " · " + (project.unit || "未分配交付单元");
+    meta.textContent = (project.id || "No ID") + " · " + (project.unit || "No delivery unit assigned");
     card.appendChild(meta);
 
     const summary = document.createElement("p");
     summary.className = "project-summary";
-    summary.textContent = s.count > 0 ? (s.count + " 个缺陷 · " + s.open + " 未关闭") : "暂无缺陷";
+    summary.textContent = s.count > 0 ? (s.count + " defects · " + s.open + " open") : "No defects";
     card.appendChild(summary);
 
     const sched = document.createElement("p");
     sched.className = "project-sched";
     sched.textContent = s.count > 0
-      ? (s.severe > 0 ? LEVELS[0] + " 级缺陷 " + s.severe + " 个" : "无 " + LEVELS[0] + " 级缺陷")
-      : "创建缺陷后在这里跟踪";
+      ? (s.severe > 0 ? "Level " + LEVELS[0] + " defects: " + s.severe : "None at level " + LEVELS[0])
+      : "Create defects to track them here";
     card.appendChild(sched);
 
     const foot = document.createElement("div");
     foot.className = "project-foot";
     const enter = document.createElement("span");
     enter.className = "project-enter";
-    enter.textContent = "查看缺陷 →";
+    enter.textContent = "View defects →";
     foot.appendChild(enter);
     card.appendChild(foot);
     box.appendChild(card);
@@ -925,7 +925,7 @@ function showHome(){
   $("createView").classList.add("hidden");
   $("backBtn").classList.add("hidden");
   $("titleDivider").classList.add("hidden");
-  $("pageTitle").textContent = "质量管理";
+  $("pageTitle").textContent = "Quality management";
   $("pageSub").classList.add("hidden");
   renderCards();
 }
@@ -937,7 +937,7 @@ function showDetail(project){
   $("createView").classList.add("hidden");
   $("backBtn").classList.remove("hidden");
   $("titleDivider").classList.remove("hidden");
-  $("pageTitle").textContent = project.name || "质量管理";
+  $("pageTitle").textContent = project.name || "Quality management";
   const sub = $("pageSub");
   sub.textContent = [project.id, project.unit].filter(Boolean).join(" · ");
   sub.classList.remove("hidden");
@@ -1036,7 +1036,7 @@ function init(){
   $("btnCreateDefect").disabled = true;
   if(DATA.seed?.length || !READY) showDefects(DATA.seed || []);
   if(!READY){
-    conn("只读 · 未连接平台", "warn");
+    conn("Read-only · not connected to platform", "warn");
     route();
     return;
   }

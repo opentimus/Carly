@@ -33,8 +33,9 @@ OUTPUT = {"organization": str(TMP / "organization.html"), "members": str(TMP / "
           "customer": str(TMP / "customer-project.html"),
           "defect": str(TMP / "defect-board.html"),
           "master": str(TMP / "master.html")}
-TITLES = {"board": "待办泳道看板", "master": "组织管理", "organization": "组织管理", "members": "成员管理", "defect": "缺陷管理看板",
-          "channel": "渠道管理", "customer": "客户管理", "project": "项目管理", "overview": "经营全景"}
+TITLES = {"board": "Todo board", "master": "Organization management", "organization": "Organization management",
+          "members": "Members", "defect": "Defect board", "channel": "Channel management",
+          "customer": "Customer management", "project": "Project management", "overview": "Business Overview"}
 
 APP = "03.SPMP.TIMUS"
 TODO, MEMBER, UNIT = "sys.todo", "sys.member", "sys.org"
@@ -71,7 +72,7 @@ def _board(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
         raise BuildError("semantic pack has no status options for {}".format(TODO))
     return {
         "title": args.title, "subtitle": "",
-        "columns": [{"key": "task", "label": "待办"}], "rows": [],
+        "columns": [{"key": "task", "label": "Todo"}], "rows": [],
         "board": {
             "app_name": team, "table_name": TODO, "fields": fields, "statuses": statuses,
             "members": [],

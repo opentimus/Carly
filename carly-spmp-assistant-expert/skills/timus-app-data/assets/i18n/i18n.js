@@ -1,12 +1,13 @@
-/* UI multi-language: translate rendered DOM text using window.__I18N__ dictionary (en only). */
+/* UI multi-language: translate rendered DOM text with the injected window.__I18N__ dictionary.
+   English is the source copy; zh pages inject en-zh, en pages inject zh-en (for Chinese data labels). */
 (function () {
   var root = document.documentElement;
   var lang = window.__LANG__ || "zh";
-  if (lang !== "en") {
+  var DICT = window.__I18N__;
+  if (!DICT) {
     if (root) root.removeAttribute("data-i18n-pending");
     return;
   }
-  var DICT = window.__I18N__ || {};
   var TEXT = DICT.text || {};
   var PATTERNS = [];
   (DICT.patterns || []).forEach(function (pair) {
@@ -32,6 +33,15 @@
     return false;
   }
 
+  function escaped(key) { return key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function replaceShort(out, key) {
+    var target = TEXT[key];
+    if (/^[A-Za-z0-9 _.,:'’()\/-]+$/.test(key)) {
+      var re = new RegExp("(^|[^A-Za-z0-9_])" + escaped(key) + "(?![A-Za-z0-9_])", "g");
+      return out.replace(re, function (all, lead) { return lead + target; });
+    }
+    return out.split(key).join(target);
+  }
   function deep(text) {
     if (memo[text] !== undefined) return memo[text];
     var out = text;
@@ -41,7 +51,7 @@
         if (PATTERNS[j][0].test(out)) out = out.replace(PATTERNS[j][0], PATTERNS[j][1]);
       }
       for (var i = 0; i < SHORT.length; i++) {
-        if (out.indexOf(SHORT[i]) >= 0) out = out.split(SHORT[i]).join(TEXT[SHORT[i]]);
+        if (out.indexOf(SHORT[i]) >= 0) out = replaceShort(out, SHORT[i]);
       }
     }
     memo[text] = out;
@@ -59,7 +69,7 @@
       }
     }
     if (!matched) return value;
-    if (/[\u4e00-\u9fff]/.test(hit)) hit = deep(hit);
+    if (lang === "en" && /[\u4e00-\u9fff]/.test(hit)) hit = deep(hit);
     if (hit === key) return value;
     var at = value.indexOf(key);
     return at < 0 ? value : value.slice(0, at) + hit + value.slice(at + key.length);
@@ -98,7 +108,7 @@
       var next = tr(value);
       if (next !== value) { node.nodeValue = next; return; }
       var text = String(value || "").trim();
-      if (DEBUG && misses && text && /[\u4e00-\u9fff]/.test(text)) misses.add(text);
+      if (DEBUG && misses && text && /[A-Za-z]/.test(text) && tr(text) === value) misses.add(text);
       return;
     }
     if (node.nodeType !== 1) return;

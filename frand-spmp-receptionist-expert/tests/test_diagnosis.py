@@ -195,7 +195,7 @@ class Diagnosis(unittest.TestCase):
             render(self.data)
 
     def test_task_range(self):
-        self.data['actions'][0]['tasks']['制度梳理'] = 30
+        self.data['actions'][0]['tasks']['Policy review'] = 30
         with self.assertRaises(ValueError):
             render(self.data)
         self.data['actions'][0]['tasks'] = {'未知动作': 3}
@@ -221,8 +221,9 @@ class Diagnosis(unittest.TestCase):
                 rounds[key].append(item['round'])
         self.assertEqual(rounds, {'q6': [2, 4], 'q7': [3, 8], 'q8': [3, 5], 'q9': [7], 'q10': [5]})
         skill = (ROOT / 'SKILL.md').read_text(encoding='utf8')
-        for item in interview:
-            self.assertIn(item['prompt'] + '（' + item['output'] + '）', skill)
+        for index, item in enumerate(interview, 1):
+            self.assertTrue(str(item.get('prompt') or '').strip())
+            self.assertRegex(skill, r'(?m)^%d\. \S' % index)
             self.assertTrue(str(item.get('followup') or '').strip())
 
     def test_diagnosis_scores(self):

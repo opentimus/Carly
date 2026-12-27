@@ -154,7 +154,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .status-pill.clickable{cursor:pointer;transition:transform .1s,filter .1s,box-shadow .1s}
 .status-pill.clickable:hover{filter:brightness(1.06);box-shadow:0 1px 4px #0002}
 .status-pill.clickable:active{transform:scale(.96)}
-.status-pill.clickable[title="正在更新…"]{cursor:progress}
+.status-pill.clickable[title="Updating…"]{cursor:progress}
 .who{left:var(--x-who);flex:0 0 var(--w-who);width:var(--w-who);gap:5px;padding:0 8px}
 .who-avatar{flex:0 0 16px;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--line2);color:var(--txt2);font-size:9px;font-weight:600;line-height:1}
 .who-name{min-width:0;overflow:hidden;text-overflow:ellipsis}

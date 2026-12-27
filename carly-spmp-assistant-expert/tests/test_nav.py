@@ -1,4 +1,4 @@
-"""左侧页面导航：序号、链接、当前页标记与注入。"""
+"""Left page navigation: numbering, links, current-page marker and injection."""
 from __future__ import annotations
 
 import sys

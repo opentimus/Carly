@@ -1,6 +1,6 @@
 ---
 name: manage-cash-flow
-description: Payment management, actual cash in/out, receipt registration, batch receipts/payments, reconciliation, reversal and claim.（ZH：付款管理、实收实付、收款登记、批量收付、对账、冲正和认领。）
+description: Payment management, actual cash in/out, receipt registration, batch receipts/payments, reconciliation, reversal and claim.
 
 ---
 

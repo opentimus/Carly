@@ -1,4 +1,4 @@
-"""界面主题：配置项、注入与样式约束。"""
+"""UI theme: config value, injection and style constraints."""
 from __future__ import annotations
 
 import sys

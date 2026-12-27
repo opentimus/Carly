@@ -14,7 +14,7 @@ function textOf(v){
   return String(v??"").trim();
 }
 function unitFor(id){return units.find(u=>u.id===id)}
-function displayName(id){return people.get(id)||id||"未设置"}
+function displayName(id){return people.get(id)||id||"Not set"}
 function option(value,label,selected){
   return '<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(label)+'</option>';
 }
@@ -57,9 +57,9 @@ async function refresh(success="",predicate=null,bad=false){
   busy=true;
   $("workspace").inert=true;
   $("add").disabled=true;
-  notify(success?"正在核对保存结果…":"正在加载…");
+  notify(success?"Verifying the save result…":"Loading…");
   try{
-    if(!LOCAL_PAGE) throw Error("请从 Carly 的本机管理入口打开此页面");
+    if(!LOCAL_PAGE) throw Error("Open this page from Carly's local management entry");
     for(let i=0;i<4;i++){
       await readDirectory();
       if(!predicate||predicate()) break;
@@ -67,10 +67,10 @@ async function refresh(success="",predicate=null,bad=false){
     }
     render();
     const pending=predicate&&!predicate();
-    notify(pending?"平台已接收，列表尚未更新。请刷新核对，勿重复提交。":success,pending||bad);
+    notify(pending?"The platform accepted it, but the list is not updated yet. Refresh to verify and do not resubmit.":success,pending||bad);
     $("workspace").inert=false;
   }catch(error){
-    notify((success?"已提交，刷新失败。请核对后再操作。":"加载失败。")+error.message,true);
+    notify((success?"Submitted, but reload failed. Check and try again.":"Load failed.")+error.message,true);
   }finally{
     busy=false;
   }
@@ -95,7 +95,7 @@ function dialog(title,html,label,action,danger=false){
       if(result)await refresh(result.message,result.check,result.bad);
     }catch(error){
       $("error").textContent=error.message;
-      if(error.message.includes("结果未知")){
+      if(error.message.includes("result unknown")){
         box.close();
         await refresh(error.message,null,true);
       }

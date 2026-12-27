@@ -38,9 +38,9 @@ function cred(){ return window.__TIMUS_CRED__; }
 
 async function requestOnce(mode, op, query, body){
   const c = cred();
-  if(!c && !window.__TIMUS_LOCAL__) throw new Error('缺少本机凭证 timus-cred.js');
+  if(!c && !window.__TIMUS_LOCAL__) throw new Error('Missing local credentials timus-cred.js');
   const base = window.__TIMUS_LOCAL__ ? './api' : mode === 'relay' ? c.relay : c.apiBase;
-  if(!base) throw new Error('凭证中缺少 ' + (mode === 'relay' ? 'relay' : 'apiBase'));
+  if(!base) throw new Error('Credentials missing ' + (mode === 'relay' ? 'relay' : 'apiBase'));
   let url = base.replace(/\/$/, '') + BOARD.path_prefix + op;
   if(query) url += '?' + new URLSearchParams(query).toString();
   let res;
@@ -49,12 +49,12 @@ async function requestOnce(mode, op, query, body){
     if(!window.__TIMUS_LOCAL__) headers.Authorization = 'Bearer ' + c.token;
     res = await fetch(url, {method:'POST', headers, body: JSON.stringify(body)});
   }catch(err){
-    const e = new Error(err && err.message ? err.message : '网络不可达');
+    const e = new Error(err && err.message ? err.message : 'Network unreachable');
     e.network = true;
     throw e;
   }
-  if(op !== 'page' && res.status === 502) throw new Error('写入结果未知，请刷新核对');
-  let j; try{ j = await res.json(); }catch(_){ throw new Error('响应不是 JSON（HTTP ' + res.status + '）'); }
+  if(op !== 'page' && res.status === 502) throw new Error('Write result unknown — refresh to verify');
+  let j; try{ j = await res.json(); }catch(_){ throw new Error('Response is not JSON (HTTP ' + res.status + ')'); }
   const bad = !res.ok || j.errorCode || j.success === false ||
     (j.code && !['0','200','ok','success'].includes(String(j.code).toLowerCase()));
   if(bad) throw new Error(j.errorMessage || j.message || ('HTTP ' + res.status));
@@ -63,11 +63,11 @@ async function requestOnce(mode, op, query, body){
 
 let PATH_MODE = null;
 async function api(op, query, body){
-  if(body.appName !== APP) throw new Error('仅允许访问 SPMP');
+  if(body.appName !== APP) throw new Error('Only SPMP is allowed');
   if(window.__TIMUS_LOCAL__){
     try{ return await requestOnce(null, op, query, body); }
     catch(err){
-      if(op !== 'page' && err.network) throw new Error('写入结果未知，请刷新核对');
+      if(op !== 'page' && err.network) throw new Error('Write result unknown — refresh to verify');
       throw err;
     }
   }
@@ -82,11 +82,11 @@ async function api(op, query, body){
       return out;
     }catch(err){
       if(!err.network) throw err;
-      if(op !== 'page') throw new Error('网络中断，写入结果未知，请刷新核对');
+      if(op !== 'page') throw new Error('Network interrupted — write result unknown, refresh to verify');
       lastNet = err;
     }
   }
-  throw new Error('请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行' + (lastNet ? '（' + lastNet.message + '）' : ''));
+  throw new Error('Request not delivered: make sure csp_relay.py is running at 127.0.0.1:47831' + (lastNet ? ' (' + lastNet.message + ')' : ''));
 }
 
 function valueText(v){
@@ -124,10 +124,10 @@ async function fetchAll(table, qf, appName){
     if(total && out.length >= total) break;
     cursor = data.pageToken || '';
     if(!rows.length || (!total && !cursor)) break;
-    if(cursor && cursors.has(cursor)) throw new Error(table + ' 分页游标重复');
+    if(cursor && cursors.has(cursor)) throw new Error(table + ' duplicate pagination cursor');
     if(cursor) cursors.add(cursor);
   }
-  if(out.length < total) throw new Error(table + ' 数据未加载完整，请刷新');
+  if(out.length < total) throw new Error(table + ' data did not load fully — refresh');
   return out;
 }
 
@@ -225,7 +225,7 @@ async function loadProjects(rowsP){
     saveFilterProj(state.filterProject);
   }catch(e){
     state.projErr = e.message || String(e);
-    toast('项目列表加载失败：' + (e.message || e), true);
+    toast('Failed to load project list: ' + (e.message || e), true);
   }
   renderFilt();
   schedulePaint();
@@ -268,14 +268,14 @@ function reqPickText(){
   if(!n) return '';
   if(n === 1){
     const hit = state.reqs.find(r => r.id === [...state.pickReqs][0]);
-    return hit ? hit.name : '1 项需求';
+    return hit ? hit.name : '1 requirement';
   }
-  return n + ' 项需求';
+  return n + ' requirements';
 }
 
 // Top button label: project name + requirement scope (hidden when no requirement selected, to reduce noise)
 function filtText(){
-  const p = state.curProject ? state.curProject.name : '未选项目';
+  const p = state.curProject ? state.curProject.name : 'No project selected';
   const r = reqPickText();
   return r ? p + ' · ' + r : p;
 }
@@ -286,7 +286,7 @@ function renderFilt(reqOnly = false){
   if(btn){
     btn.classList.toggle('on', state.filtOpen || state.pickReqs.size > 0);
     const tx = $('#filtTx');
-    if(tx){ tx.textContent = filtText(); tx.title = (state.curProject ? state.curProject.name + ' ' + state.curProject.id : '') + (state.pickReqs.size ? ' · 已选 ' + state.pickReqs.size + ' 项需求' : ''); }
+    if(tx){ tx.textContent = filtText(); tx.title = (state.curProject ? state.curProject.name + ' ' + state.curProject.id : '') + (state.pickReqs.size ? ' · Selected requirements: ' + state.pickReqs.size : ''); }
     const dot = $('#filtDot');
     if(dot) dot.hidden = state.pickReqs.size === 0;
   }
@@ -302,15 +302,15 @@ function renderProjList(){
   const kw = (state.kw || '').trim().toLowerCase();
   const list = state.projects.filter(p => !kw || (p.name + ' ' + p.id).toLowerCase().includes(kw));
   const cnt = $('#fpProjCnt');
-  if(cnt) cnt.textContent = state.projects.length + ' 个';
-  if(state.projErr){ box.innerHTML = '<div class="fp-empty">加载失败：' + esc(state.projErr) + '</div>'; return; }
-  if(!state.projects.length){ box.innerHTML = '<div class="fp-empty">点击右上角 + 引入签约项目</div>'; return; }
-  if(!list.length){ box.innerHTML = '<div class="fp-empty">没有匹配的项目</div>'; return; }
+  if(cnt) cnt.textContent = state.projects.length + ' projects';
+  if(state.projErr){ box.innerHTML = '<div class="fp-empty">Failed to load: ' + esc(state.projErr) + '</div>'; return; }
+  if(!state.projects.length){ box.innerHTML = '<div class="fp-empty">Click + at top right to add a signed project</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="fp-empty">No matching projects</div>'; return; }
   box.innerHTML = list.map(p =>
     '<div class="fp-row' + (p.id === state.filterProject ? ' cur' : '') + '">' +
       '<input type="radio" name="fpProj" data-pid="' + esc(p.id) + '"' + (p.id === state.filterProject ? ' checked' : '') + '>' +
       '<span class="nm">' + esc(p.name) + '</span><span class="cd">' + esc(p.id) + '</span>' +
-      '<button class="fp-ico del" data-pdel="' + esc(p.id) + '" title="从列表移除（仅前端不展示，不删除平台数据）">' + ICON_TRASH + '</button></div>'
+      '<button class="fp-ico del" data-pdel="' + esc(p.id) + '" title="Remove from the list (front-end only; platform data is kept)">' + ICON_TRASH + '</button></div>'
   ).join('');
 }
 
@@ -321,17 +321,17 @@ function renderFiltReqList(){
   const cnt = $('#fpReqCnt');
   const picked = r => state.pickReqs.has(r.id);
   const pickedHere = all.filter(picked).length;
-  if(cnt) cnt.textContent = state.reqLoading ? '加载中…' : (pickedHere ? '已选 ' + pickedHere + ' / ' + all.length : all.length + ' 条');
+  if(cnt) cnt.textContent = state.reqLoading ? 'Loading…' : (pickedHere ? 'Selected ' + pickedHere + ' / ' + all.length : all.length + ' items');
   if(state.reqLoading){ box.innerHTML = '<div class="skel"></div><div class="skel"></div>'; return; }
-  if(state.reqErr){ box.innerHTML = '<div class="fp-empty">加载失败：' + esc(state.reqErr) + '</div>'; return; }
-  if(!state.filterProject){ box.innerHTML = '<div class="fp-empty">请先在上方选择项目</div>'; return; }
-  if(!all.length){ box.innerHTML = '<div class="fp-empty">该项目下暂无客户需求</div>'; return; }
+  if(state.reqErr){ box.innerHTML = '<div class="fp-empty">Failed to load: ' + esc(state.reqErr) + '</div>'; return; }
+  if(!state.filterProject){ box.innerHTML = '<div class="fp-empty">Select a project above first</div>'; return; }
+  if(!all.length){ box.innerHTML = '<div class="fp-empty">This project has no customer requirements yet</div>'; return; }
   const kw = (state.kw || '').trim().toLowerCase();
   const shown = !kw ? all : all.filter(r => (r.name + ' ' + r.id).toLowerCase().includes(kw));
   const hiddenPicked = kw ? pickedHere - shown.filter(picked).length : 0;
   if(!shown.length){
-    box.innerHTML = '<div class="fp-empty">没有匹配的需求</div>' +
-      (hiddenPicked ? '<div class="fp-grp"><span>另有 ' + hiddenPicked + ' 条已选被搜索隐藏</span><span class="ln"></span></div>' : '');
+    box.innerHTML = '<div class="fp-empty">No matching requirements</div>' +
+      (hiddenPicked ? '<div class="fp-grp"><span>' + hiddenPicked + ' more selected items hidden by search</span><span class="ln"></span></div>' : '');
     return;
   }
   let html = shown.map(r =>
@@ -339,10 +339,10 @@ function renderFiltReqList(){
       (state.pickReqs.has(r.id) ? ' checked' : '') + '>' +
       '<span class="nm" title="' + esc(r.desc || r.name) + '">' + esc(r.name) + '</span>' +
       '<span class="cd">' + esc(r.id) + '</span>' +
-      '<button class="fp-ico" data-redit="' + esc(r.record.__id ?? '') + '" title="编辑需求">' + ICON_EDIT + '</button>' +
-      '<button class="fp-ico del" data-rdel="' + esc(r.record.__id ?? '') + '" title="删除需求及其关联工序细项">' + ICON_TRASH + '</button></div>'
+      '<button class="fp-ico" data-redit="' + esc(r.record.__id ?? '') + '" title="Edit requirement">' + ICON_EDIT + '</button>' +
+      '<button class="fp-ico del" data-rdel="' + esc(r.record.__id ?? '') + '" title="Delete the requirement and its linked process details">' + ICON_TRASH + '</button></div>'
   ).join('');
-  if(hiddenPicked) html += '<div class="fp-grp"><span>另有 ' + hiddenPicked + ' 条已选被搜索隐藏</span><span class="ln"></span></div>';
+  if(hiddenPicked) html += '<div class="fp-grp"><span>' + hiddenPicked + ' more selected items hidden by search</span><span class="ln"></span></div>';
   box.innerHTML = html;
 }
 
@@ -380,7 +380,7 @@ const ICON_EDIT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 function reqFieldCtl(f, i, v, tag){
   const id = 'data-' + tag + '="' + i + '"';
   if(f.type === 'textarea') return '<textarea rows="2" ' + id + '>' + esc(v) + '</textarea>';
-  if(f.type === 'select') return '<select ' + id + '><option value="">请选择</option>' +
+  if(f.type === 'select') return '<select ' + id + '><option value="">Please select</option>' +
     f.options.map(o => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   if(f.type === 'number') return '<input type="number" step="0.01" ' + id + ' value="' + esc(v) + '">';
   return '<input ' + id + ' value="' + esc(v) + '" autocomplete="off">';
@@ -400,9 +400,9 @@ async function openProjCreate(){
   if(!box.hidden){ closeProjCreate(); return; }
   $('#fpProjAdd').classList.add('on');
   box.hidden = false;
-  box.innerHTML = '<div class="fld"><label>签约项目<span class="req">*</span></label>' +
-    '<select data-newproj="id"><option value="">正在加载…</option></select></div>' +
-    '<div class="row"><button class="ghost" id="fpProjCancel">取消</button><button class="primary" id="fpProjSave" disabled>引入项目</button></div>';
+  box.innerHTML = '<div class="fld"><label>Signed project<span class="req">*</span></label>' +
+    '<select data-newproj="id"><option value="">Loading…</option></select></div>' +
+    '<div class="row"><button class="ghost" id="fpProjCancel">Cancel</button><button class="primary" id="fpProjSave" disabled>Import project</button></div>';
   $('#fpProjCancel').onclick = closeProjCreate;
   const button = $('#fpProjSave'), select = box.querySelector('[data-newproj="id"]');
   button.onclick = submitProjCreate;
@@ -416,14 +416,14 @@ async function openProjCreate(){
       seen.add(id);
       return true;
     });
-    select.innerHTML = '<option value="">' + (options.length ? '请选择签约项目' : '没有可引入的签约项目') + '</option>' +
+    select.innerHTML = '<option value="">' + (options.length ? 'Select a signed project' : 'No contract projects available to import') + '</option>' +
       options.map(r => {
         const id = String(r[PROJ.id_field] || '').trim();
-        return '<option value="' + esc(id) + '">' + esc(r[PROJ.name_field] || '') + '（' + esc(id) + '）</option>';
+        return '<option value="' + esc(id) + '">' + esc(r[PROJ.name_field] || '') + ' (' + esc(id) + ')</option>';
       }).join('');
     button.disabled = !options.length;
   }catch(err){
-    select.innerHTML = '<option value="">签约项目加载失败</option>';
+    select.innerHTML = '<option value="">Failed to load signed projects</option>';
     toast(err.message, true);
   }
 }
@@ -439,7 +439,7 @@ function reqPayload(tag, pid){
   const text = value => [{text:String(value ?? ''), type:'text'}];
   const payload = [];
   if(tag !== 'editreq'){
-    if(!pid) return toast('请先选择项目', true);
+    if(!pid) return toast('Select a project first', true);
     payload.push({name:REQ.project_field, value:text(pid)});
   }
   for(const [i, f] of (REQ.fields || []).entries()){
@@ -447,7 +447,7 @@ function reqPayload(tag, pid){
     const raw = el?.value.trim();
     if(!raw){
       if(!f.required) continue;
-      toast('请填写' + f.label, true);
+      toast('Fill in ' + f.label, true);
       el?.focus();
       return;
     }
@@ -460,13 +460,13 @@ function reqPayload(tag, pid){
 async function submitProjCreate(){
   const select = document.querySelector('[data-newproj="id"]');
   const pid = select.value;
-  if(!pid){ toast('请选择签约项目', true); select.focus(); return; }
+  if(!pid){ toast('Select a signed project', true); select.focus(); return; }
   if(!state.picked.includes(pid)){
     state.picked.push(pid);
     savePicked(state.picked);
   }
   const btn = $('#fpProjSave');
-  btn.disabled = true; btn.textContent = '引入中…';
+  btn.disabled = true; btn.textContent = 'Adding project…';
   try{
     closeProjCreate();
     // After introducing, switch to that project automatically so structure breakdown can continue
@@ -475,17 +475,17 @@ async function submitProjCreate(){
     state.pickReqs = new Set();
     DEFS.forEach(d => state.cols[d.key].sel = null);
     await loadProjects();
-    toast('已引入项目 ' + pid);
+    toast('Project introduced: ' + pid);
   }catch(e){
-    toast('引入失败：' + (e.message || e), true);
-    btn.disabled = false; btn.textContent = '引入项目';
+    toast('Import failed: ' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = 'Import project';
   }
 }
 
 // Requirement group "+": add a requirement under the current project
 function openReqCreate(){
   if(!REQ || !REQ.table) return;
-  if(!state.filterProject){ toast('请先选择项目', true); return; }
+  if(!state.filterProject){ toast('Select a project first', true); return; }
   const box = $('#fpReqForm');
   if(!box){ return; }
   if(!box.hidden){ closeReqCreate(); return; }
@@ -494,7 +494,7 @@ function openReqCreate(){
   box.hidden = false;
   box.innerHTML =
     reqFieldsHtml('newreq', null) +
-    '<div class="row"><button class="ghost" id="fpReqCancel">取消</button><button class="primary" id="fpReqSave">创建</button></div>';
+    '<div class="row"><button class="ghost" id="fpReqCancel">Cancel</button><button class="primary" id="fpReqSave">Create</button></div>';
   $('#fpReqCancel').onclick = closeReqCreate;
   $('#fpReqSave').onclick = () => submitReqForm('newreq', null);
   const el = box.querySelector('[data-newreq="0"]');
@@ -507,7 +507,7 @@ function openReqEdit(rec){
   $('#fpReqForm').hidden = false;
   $('#fpReqForm').innerHTML =
     reqFieldsHtml('editreq', rec) +
-    '<div class="row"><button class="ghost" id="fpReqCancel">取消</button><button class="primary" id="fpReqSave">保存</button></div>';
+    '<div class="row"><button class="ghost" id="fpReqCancel">Cancel</button><button class="primary" id="fpReqSave">Save</button></div>';
   $('#fpReqCancel').onclick = closeReqCreate;
   $('#fpReqSave').onclick = () => submitReqForm('editreq', rec);
   const el = $('#fpReqForm').querySelector('input,textarea,select');
@@ -527,20 +527,20 @@ async function submitReqForm(tag, rec){
   const payload = reqPayload(tag, state.filterProject);
   if(!payload) return;
   const btn = $('#fpReqSave');
-  btn.disabled = true; btn.textContent = '保存中…';
+  btn.disabled = true; btn.textContent = 'Saving…';
   try{
     if(rec){
       await api('edit', null, {appName: REQ.app || APP, tableName: REQ.table, record:{id:rec.__id, payloadFieldList: payload}});
-      toast('需求已保存');
+      toast('Requirement saved');
     } else {
       await api('add', null, {appName: REQ.app || APP, tableName: REQ.table, record:{payloadFieldList: payload}});
-      toast('需求已创建');
+      toast('Requirement created');
     }
     closeReqCreate();
     await loadFilters();
   }catch(e){
-    toast('保存失败：' + (e.message || e), true);
-    btn.disabled = false; btn.textContent = rec ? '保存' : '创建';
+    toast('Save failed: ' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = rec ? 'Save' : 'Create';
   }
 }
 
@@ -554,7 +554,7 @@ async function batchDelete(jobs){
       try{
         await api('delete', null, {appName:app || APP, tableName:table, record:{id:r.__id}});
         ok++;
-      }catch(e){ fails.push((r[title] || r[pk] || '记录') + '：' + e.message); }
+      }catch(e){ fails.push((r[title] || r[pk] || 'record') + ': ' + e.message); }
     }));
     if(fails.length) break;
   }
@@ -570,16 +570,16 @@ async function featsOfReq(reqId){
 
 async function delReq(rec){
   if(!REQ || !REQ.table || !rec) return;
-  const nm = rec[REQ.title] || rec[REQ.pk] || '该需求';
+  const nm = rec[REQ.title] || rec[REQ.pk] || 'this requirement';
   const reqId = String(rec[REQ.pk] || '');
   let feats = [];
-  try{ feats = await featsOfReq(reqId); }catch(e){ toast('关联工序细项查询失败：' + (e.message || e), true); return; }
+  try{ feats = await featsOfReq(reqId); }catch(e){ toast('Failed to query linked process details: ' + (e.message || e), true); return; }
   const tip = feats.length
-    ? '删除需求「' + nm + '」将同时删除关联的 ' + feats.length + ' 条工序细项。\n此操作不可撤销，确认删除？'
-    : '删除需求「' + nm + '」？此操作不可撤销。';
-  if(!await askConfirm('删除需求', tip)) return;
+    ? 'Deleting requirement "' + nm + '" also deletes its ' + feats.length + ' linked process details.\nThis cannot be undone. Delete anyway?'
+    : 'Delete requirement "' + nm + '"? This cannot be undone.';
+  if(!await askConfirm('Delete requirement', tip)) return;
 
-  toast(feats.length ? '正在删除 ' + (feats.length + 1) + ' 条…' : '正在删除…');
+  toast(feats.length ? 'Deleting ' + (feats.length + 1) + ' records…' : 'Deleting records…');
   const d = DEF('process');
   const jobs = [];
   if(feats.length) jobs.push({...d, recs: feats});
@@ -587,9 +587,9 @@ async function delReq(rec){
 
   const {fails} = await batchDelete(jobs);
   if(fails.length){
-    toast('需求删除未全部成功：' + fails[0] + (fails.length > 1 ? ' 等 ' + fails.length + ' 条失败' : ''), true);
+    toast('Requirement deletion incomplete: ' + fails[0] + (fails.length > 1 ? ' (' + fails.length + ' failed)' : ''), true);
   } else {
-    toast(feats.length ? '已删除需求「' + nm + '」及其 ' + feats.length + ' 条工序细项' : '需求已删除');
+    toast(feats.length ? 'Deleted requirement "' + nm + '" and its ' + feats.length + ' process items' : 'Requirement deleted');
   }
   if(editingReq && String(editingReq.__id) === String(rec.__id)) closeReqCreate();
   await Promise.all([loadFilters(), loadCol('process')]);
@@ -628,7 +628,7 @@ function render(start = 0){
       '<section class="col" data-col="' + d.key + '">' +
         '<div class="col-head"><div class="col-name">' + (columnIcons[i] || '') + '<b>' + esc(d.label) + '</b>' +
           '<span class="cnt">0</span></div>' +
-          '<button class="add" data-add="' + d.key + '" title="新增">+</button></div>' +
+          '<button class="add" data-add="' + d.key + '" title="Add">+</button></div>' +
         '<div class="col-body"></div></section>'
     ).join('');
   }
@@ -640,7 +640,7 @@ function render(start = 0){
   if(start) return;
   const noCred = !window.__TIMUS_LOCAL__ && !(cred() && cred().apiBase && cred().token);
   $('#roBanner').classList.toggle('on', noCred);
-  $('#roBanner').textContent = noCred ? '未检测到本机凭证 timus-cred.js，页面为只读；请与 timus-cred.js 放在同一目录后刷新。' : '';
+  $('#roBanner').textContent = noCred ? 'timus-cred.js not found next to this file — read-only preview. Ask the assistant to regenerate the page when writing is needed.' : '';
 }
 
 function renderCol(key){
@@ -655,11 +655,11 @@ function renderCol(key){
 
 function renderBody(d, c){
   if(c.loading) return '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  if(c.error) return '<div class="err">加载失败：' + esc(c.error) + '<br><button data-retry="' + d.key + '">重试</button></div>';
+  if(c.error) return '<div class="err">Failed to load: ' + esc(c.error) + '<br><button data-retry="' + d.key + '">Retry</button></div>';
   if(!c.items.length){
     const di = COL_IDX[d.key] || 0;
     const anyAnc = di > 0 && DEFS.slice(0, di).some(x => state.cols[x.key].sel);
-    const tip = di === 0 ? '暂无数据' : (anyAnc ? '该上级下暂无数据' : '该项目下暂无数据');
+    const tip = di === 0 ? 'No data' : (anyAnc ? 'No data under the parent' : 'No data for this project');
     return '<div class="empty">' + esc(tip) + '</div>';
   }
   return c.items.map((it, i) => cardHtml(d, it, i)).join('');
@@ -691,7 +691,7 @@ function metaText(d, it){
 
 function cardHtml(d, it, i){
   const sel = state.cols[d.key].sel === it ? ' sel' : '';
-  const title = it[d.title] || '(未命名)';
+  const title = it[d.title] || '(Untitled)';
   const id = it[d.pk] || '';
   const inherited = d.inherit.filter(rule => rule.display_only).map(rule =>
     ancestorRecord(rule.ancestor, d.key, it)?.[rule.source]);
@@ -700,13 +700,13 @@ function cardHtml(d, it, i){
   (d.badges || []).forEach(b => {
     const raw = it[b.field];
     if(raw === '' || raw == null) return;
-    if(b.kind === 'toggle') tags += '<span class="tag ' + toneOf(b, raw) + '" data-toggle="' + d.key + ':' + i + '" title="点击切换">' + esc(raw) + '</span>';
-    else if(b.kind === 'point') tags += '<span class="tag pt">' + esc(b.label || '数值') + ' ' + esc(fmtPoint(raw)) + '</span>';
+    if(b.kind === 'toggle') tags += '<span class="tag ' + toneOf(b, raw) + '" data-toggle="' + d.key + ':' + i + '" title="Click to toggle">' + esc(raw) + '</span>';
+    else if(b.kind === 'point') tags += '<span class="tag pt">' + esc(b.label || 'Value') + ' ' + esc(fmtPoint(raw)) + '</span>';
     else tags += '<span class="tag role">' + esc(raw) + '</span>';
   });
   return '<div class="card' + sel + '" draggable="true" data-card="' + d.key + ':' + i + '">' +
     '<div class="card-top"><span class="card-title">' + esc(title) + '</span>' +
-      '<button class="more" data-more="' + d.key + ':' + i + '" title="更多">···</button></div>' +
+      '<button class="more" data-more="' + d.key + ':' + i + '" title="More">···</button></div>' +
     (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
     '<div class="meta"><span class="id">' + esc(id) + '</span></div>' +
     (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div>';
@@ -715,7 +715,7 @@ function cardHtml(d, it, i){
 function renderCrumb(){
   const parts = [];
   const cp = state.curProject;
-  parts.push('<span class="cur">' + esc(cp ? cp.name : '未选项目') + '</span>');
+  parts.push('<span class="cur">' + esc(cp ? cp.name : 'No project selected') + '</span>');
   DEFS.forEach((d, idx) => {
     const c = state.cols[d.key];
     if(c.sel){
@@ -773,56 +773,56 @@ async function fillRefOptions(idx, f, selected){
       f.project_field === REQ.project_field && !state.reqLoading && !state.reqErr;
     const rows = cached ? reqsInProject().map(r => r.record) : await fetchAll(f.table, qf, APP);
     const opts = rows.map(r => ({v:String(r[f.value] || ''), t:r[f.title] || String(r[f.value] || '')})).filter(o => o.v);
-    el.innerHTML = '<option value="">' + (opts.length ? '请选择' : '暂无可选记录，请先创建') + '</option>' +
+    el.innerHTML = '<option value="">' + (opts.length ? 'Please select' : 'No records yet — create one first') + '</option>' +
       opts.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t + ' · ' + o.v) + '</option>').join('');
     if(selected != null) el.value = selected;
   }catch(e){
-    el.innerHTML = '<option value="">加载失败，请重新打开表单</option>';
+    el.innerHTML = '<option value="">Failed to load — reopen the form</option>';
   }
 }
 
 function openForm(key, rec){
   const d = DEF(key);
   const isEdit = !!rec;
-  if(!rec && !state.filterProject) return toast('请先选择项目或创建首条需求', true);
-  if(!rec && d.parent && !state.cols[d.parent].sel) return toast('请先选择上级', true);
+  if(!rec && !state.filterProject) return toast('Select a project or create the first requirement first', true);
+  if(!rec && d.parent && !state.cols[d.parent].sel) return toast('Select the parent first', true);
   const val = n => rec && rec[n] != null ? rec[n] : '';
   let parentInfo = '';
   if(d.parent){
     const p = rec ? ancestorRecord(d.parent, key, rec) : state.cols[d.parent].sel;
     const pd = DEF(d.parent);
-    parentInfo = '<div class="fld"><label>所属' + esc(pd.label) + '</label><div class="ro">' +
-      (p ? esc(p[pd.title]) + ' · ' + esc(p[pd.pk]) : '（未选择，请先选择上级）') + '</div></div>';
+    parentInfo = '<div class="fld"><label>Belongs to ' + esc(pd.label) + '</label><div class="ro">' +
+      (p ? esc(p[pd.title]) + ' · ' + esc(p[pd.pk]) : '(Not selected — select the parent first)') + '</div></div>';
   }
   let projInfo = '';
   if(d.project_form && PROJ.form_id_field){
     const cp = state.curProject || {};
-    projInfo = '<div class="fld"><label>所属项目</label><div class="ro">' +
-      (cp.id ? esc(cp.name) + ' · ' + esc(cp.id) : '（右上角未选项目，创建后需补填项目）') + '</div></div>';
+    projInfo = '<div class="fld"><label>Owning project</label><div class="ro">' +
+      (cp.id ? esc(cp.name) + ' · ' + esc(cp.id) : '(No project selected at top right; fill in the project after creating)') + '</div></div>';
   }
   const inheritInfo = (d.inherit || []).map(rule => {
     const v = isEdit ? (rule.display_only ? ancestorRecord(rule.ancestor, key, rec)?.[rule.source] : val(rule.field)) : inheritValue(rule, d.parent);
     return '<div class="fld"><label>' + esc(rule.label) + '</label><div class="ro">' +
-      esc(v || '（上级未填）') + '</div></div>';
+      esc(v || '(no parent yet)') + '</div></div>';
   }).join('');
   const fields = d.fields.map((f, i) => {
     const v = val(f.name);
     let ctl;
     if(f.type === 'textarea') ctl = '<textarea data-field="' + i + '">' + esc(v) + '</textarea>';
-    else if(f.type === 'select') ctl = '<select data-field="' + i + '"><option value="">请选择</option>' +
+    else if(f.type === 'select') ctl = '<select data-field="' + i + '"><option value="">Please select</option>' +
       f.options.map(o => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
-    else if(f.type === 'ref') ctl = '<select data-field="' + i + '"><option value="">加载中…</option></select>';
+    else if(f.type === 'ref') ctl = '<select data-field="' + i + '"><option value="">Loading…</option></select>';
     else if(f.type === 'number') ctl = '<input type="number" step="0.01" data-field="' + i + '" value="' + esc(v) + '">';
     else ctl = '<input data-field="' + i + '" value="' + esc(v) + '">';
     return '<div class="fld"><label>' + esc(f.label) + (f.required ? '<span class="req">*</span>' : '') + '</label>' + ctl + '</div>';
   }).join('');
 
   $('#modal').innerHTML =
-    '<h3>' + (isEdit ? '编辑' : '新增') + esc(d.label) + '</h3>' +
-    '<p class="sub">' + (d.parent ? '上级自动继承，无需填写关联 ID' : '') + '</p>' +
+    '<h3>' + (isEdit ? 'Edit ' : 'New ') + esc(d.label) + '</h3>' +
+    '<p class="sub">' + (d.parent ? 'Inherited from the parent — no relation ID needed' : '') + '</p>' +
     parentInfo + projInfo + inheritInfo + fields +
-    '<div class="modal-foot"><button class="ghost" id="btnCancel">取消</button>' +
-    '<button class="primary" id="btnSave">' + (isEdit ? '保存' : '创建') + '</button></div>';
+    '<div class="modal-foot"><button class="ghost" id="btnCancel">Cancel</button>' +
+    '<button class="primary" id="btnSave">' + (isEdit ? 'Save' : 'Create') + '</button></div>';
   $('#mask').classList.add('on');
   $('#btnCancel').onclick = closeModal;
   $('#btnSave').onclick = () => submitForm(key, rec, d);
@@ -854,8 +854,8 @@ function askConfirm(title, message){
       '<h3>' + esc(title) + '</h3>' +
       '<p class="sub" style="white-space:pre-wrap;margin-bottom:0">' + esc(message) + '</p>' +
       '<div class="modal-foot">' +
-        '<button type="button" class="ghost" data-cf="no">取消</button>' +
-        '<button type="button" class="danger" data-cf="yes">确认删除</button>' +
+        '<button type="button" class="ghost" data-cf="no">Cancel</button>' +
+        '<button type="button" class="danger" data-cf="yes">Confirm delete</button>' +
       '</div>';
     $('#modal').querySelector('[data-cf="no"]').onclick = () => done(false);
     $('#modal').querySelector('[data-cf="yes"]').onclick = () => done(true);
@@ -868,12 +868,12 @@ async function submitForm(key, rec, d){
   if(!rec && d.parent){
     const p = state.cols[d.parent].sel;
     const pd = DEF(d.parent);
-    if(!p){ toast('请先选择上级', true); return; }
+    if(!p){ toast('Select the parent first', true); return; }
     payload.push({name:d.fk, value:[{text:String(p[pd.pk] || ''), type:'text'}]});
   }
   if(!rec && d.project_form && PROJ.form_id_field){
     const cp = state.curProject || {};
-    if(!cp.id) return toast("请先选择项目", true);
+    if(!cp.id) return toast("Select a project first", true);
     payload.push({name:PROJ.form_id_field, value:[{text:String(cp.id), type:'text'}]});
     if(cp.name && PROJ.form_name_field) payload.push({name:PROJ.form_name_field, value:[{text:cp.name, type:'text'}]});
   }
@@ -886,26 +886,26 @@ async function submitForm(key, rec, d){
     const f = d.fields[i];
     const el = document.querySelector('[data-field="' + i + '"]');
     const raw = el ? el.value.trim() : '';
-    if(f.required && !raw){ toast('请填写' + f.label, true); if(el) el.focus(); return; }
+    if(f.required && !raw){ toast('Fill in ' + f.label, true); if(el) el.focus(); return; }
     if(f.type === 'number'){ if(raw !== '') payload.push({name:f.name, value:Number(raw)}); }
     else if(f.type === 'select'){ if(raw) payload.push({name:f.name, value:raw}); }
     else if(f.type === 'ref'){ if(raw) payload.push({name:f.name, value:[{text:raw, type:'text'}]}); }
     else payload.push({name:f.name, value:[{text:raw, type:'text'}]});
   }
-  const btn = $('#btnSave'); btn.disabled = true; btn.textContent = '保存中…';
+  const btn = $('#btnSave'); btn.disabled = true; btn.textContent = 'Saving…';
   try{
     if(rec){
       await api('edit', null, {appName:APP, tableName:d.table, record:{id:rec.__id, payloadFieldList:payload}});
-      toast('已保存');
+      toast('Saved');
     } else {
       await api('add', null, {appName:APP, tableName:d.table, record:{payloadFieldList:payload}});
-      toast('已创建');
+      toast('Created');
     }
     closeModal();
     await loadCol(key);
   }catch(e){
-    toast('保存失败：' + (e.message || e), true);
-    btn.disabled = false; btn.textContent = rec ? '保存' : '创建';
+    toast('Save failed: ' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = rec ? 'Save' : 'Create';
   }
 }
 
@@ -922,7 +922,7 @@ async function refOptions(f){
 // Batch create (process details): customer requirement is chosen once at the top; the table only accepts multiple process detail rows
 function batchControl(f, i){
   if(f.type === 'textarea') return '<textarea data-bfield="' + i + '"></textarea>';
-  if(f.type === 'select') return '<select data-bfield="' + i + '"><option value="">请选择</option>' +
+  if(f.type === 'select') return '<select data-bfield="' + i + '"><option value="">Please select</option>' +
     f.options.map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('') + '</select>';
   if(f.type === 'number') return '<input type="number" step="0.01" data-bfield="' + i + '">';
   return '<input data-bfield="' + i + '">';
@@ -930,24 +930,24 @@ function batchControl(f, i){
 function batchRowHtml(rowFields, cols){
   const cells = rowFields.map(x => '<div>' + batchControl(x.f, x.i) + '</div>').join('');
   return '<div class="brow" style="grid-template-columns:' + cols + '">' + cells +
-    '<button type="button" class="ghost bdel" title="移除该行">×</button>' +
+    '<button type="button" class="ghost bdel" title="Remove this row">×</button>' +
     '<div class="berr"></div></div>';
 }
 function updateBatchHint(){
   const rows = document.querySelectorAll('#batchRows .brow');
   const h = $('#batchHint');
-  if(h) h.textContent = '共 ' + rows.length + ' 行';
+  if(h) h.textContent = rows.length + ' rows';
 }
 function openBatchForm(key){
   const d = DEF(key);
-  if(!state.filterProject) return toast('请先选择项目或创建首条需求', true);
-  if(d.parent && !state.cols[d.parent].sel) return toast('请先选择上级', true);
+  if(!state.filterProject) return toast('Select a project or create the first requirement first', true);
+  if(d.parent && !state.cols[d.parent].sel) return toast('Select the parent first', true);
   const refFields = d.fields.map((f, i) => ({f, i})).filter(x => x.f.type === 'ref');
   const rowFields = d.fields.map((f, i) => ({f, i})).filter(x => x.f.type !== 'ref');
   const refHtml = refFields.map(x => {
     const f = x.f;
     return '<div class="fld"><label>' + esc(f.label) + (f.required ? '<span class="req">*</span>' : '') +
-      '</label><select data-bref="' + x.i + '"><option value="">加载中…</option></select></div>';
+      '</label><select data-bref="' + x.i + '"><option value="">Loading…</option></select></div>';
   }).join('');
   const cols = rowFields.map(x => x.f.type === 'number' ? '80px' : x.f.type === 'textarea' ? '1.2fr' : '1fr').join(' ') + ' 26px';
   const head = '<div class="bhead" style="grid-template-columns:' + cols + '">' +
@@ -956,14 +956,14 @@ function openBatchForm(key){
   const row = batchRowHtml(rowFields, cols);
   $('#modal').classList.add('wide');
   $('#modal').innerHTML =
-    '<h3>批量新增' + esc(d.label) + '</h3>' +
-    '<p class="sub">' + (d.parent ? '上级自动继承，无需填写关联 ID；' : '') + '可一次填写多行，空行自动忽略</p>' +
+    '<h3>Bulk add ' + esc(d.label) + '</h3>' +
+    '<p class="sub">' + (d.parent ? 'Inherited from the parent — no relation ID needed; ' : '') + 'Fill in multiple rows at once; blank rows are ignored</p>' +
     refHtml +
     '<div class="bwrap">' + head + '<div id="batchRows">' + row + row + '</div></div>' +
-    '<div class="batch-actions"><button type="button" class="ghost" id="btnAddRow">+ 添加一行</button>' +
+    '<div class="batch-actions"><button type="button" class="ghost" id="btnAddRow">+ Add row</button>' +
     '<span class="sub" id="batchHint"></span></div>' +
-    '<div class="modal-foot"><button class="ghost" id="btnCancel">取消</button>' +
-    '<button class="primary" id="btnSave">批量创建</button></div>';
+    '<div class="modal-foot"><button class="ghost" id="btnCancel">Cancel</button>' +
+    '<button class="primary" id="btnSave">Batch create</button></div>';
   $('#mask').classList.add('on');
   $('#btnCancel').onclick = closeModal;
   $('#btnSave').onclick = () => submitBatchForm(key, d, refFields, rowFields);
@@ -990,12 +990,12 @@ function openBatchForm(key){
     refOptions(x.f).then(opts => {
       const prev = el.value;
       const def = state.pickReqs.size === 1 ? [...state.pickReqs][0] : '';
-      el.innerHTML = '<option value="">' + (opts.length ? '请选择' : '暂无可选记录，请先创建') + '</option>' +
+      el.innerHTML = '<option value="">' + (opts.length ? 'Please select' : 'No records yet — create one first') + '</option>' +
         opts.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t + ' · ' + o.v) + '</option>').join('');
       if(prev && opts.some(o => o.v === prev)) el.value = prev;
       else if(def && opts.some(o => o.v === def)) el.value = def;
     }).catch(() => {
-      el.innerHTML = '<option value="">加载失败，请重新打开表单</option>';
+      el.innerHTML = '<option value="">Failed to load — reopen the form</option>';
     });
   });
   updateBatchHint();
@@ -1010,19 +1010,19 @@ function collectBatchRow(row, d, rowFields, refVals){
     const x = rowFields[j];
     if(x.f.required && !vals[j]){
       const el = row.querySelector('[data-bfield="' + x.i + '"]');
-      return {error:'请填写' + x.f.label, focus:el};
+      return {error:'Fill in ' + x.f.label, focus:el};
     }
   }
   const payload = [];
   if(d.parent){
     const p = state.cols[d.parent].sel;
     const pd = DEF(d.parent);
-    if(!p) return {error:'请先选择上级'};
+    if(!p) return {error:'Select the parent first'};
     payload.push({name:d.fk, value:[{text:String(p[pd.pk] || ''), type:'text'}]});
   }
   if(d.project_form && PROJ.id_field){
     const cp = state.curProject || {};
-    if(!cp.id) return {error:'请先选择项目'};
+    if(!cp.id) return {error:'Select a project first'};
     payload.push({name:PROJ.id_field, value:[{text:String(cp.id), type:'text'}]});
     if(cp.name && PROJ.name_field) payload.push({name:PROJ.name_field, value:[{text:cp.name, type:'text'}]});
   }
@@ -1050,7 +1050,7 @@ async function submitBatchForm(key, d, refFields, rowFields){
     const el = $('#modal').querySelector('[data-bref="' + x.i + '"]');
     const v = el ? String(el.value || '').trim() : '';
     if(x.f.required && !v){
-      toast('请选择' + x.f.label, true);
+      toast('Select ' + x.f.label, true);
       if(el) el.focus();
       return;
     }
@@ -1064,13 +1064,13 @@ async function submitBatchForm(key, d, refFields, rowFields){
     if(r.error){ toast(r.error, true); if(r.focus) r.focus.focus(); return; }
     jobs.push({row, payload:r.payload});
   }
-  if(!jobs.length){ toast('请至少填写一行', true); return; }
+  if(!jobs.length){ toast('Fill in at least one row', true); return; }
   const btn = $('#btnSave');
   btn.disabled = true;
   let ok = 0;
   const fails = [];
   for(let i = 0; i < jobs.length; i++){
-    btn.textContent = '保存中 ' + (i + 1) + '/' + jobs.length + '…';
+    btn.textContent = 'Saving ' + (i + 1) + '/' + jobs.length + '…';
     try{
       await api('add', null, {appName:APP, tableName:d.table, record:{payloadFieldList:jobs[i].payload}});
       ok++;
@@ -1079,19 +1079,19 @@ async function submitBatchForm(key, d, refFields, rowFields){
       const msg = e.message || String(e);
       fails.push(msg);
       const err = jobs[i].row.querySelector('.berr');
-      if(err) err.textContent = '失败：' + msg;
+      if(err) err.textContent = 'Failed: ' + msg;
       jobs[i].row.classList.add('bad');
     }
   }
   btn.disabled = false;
-  btn.textContent = '批量创建';
+  btn.textContent = 'Batch create';
   if(fails.length){
-    toast('已创建 ' + ok + ' 条，' + fails.length + ' 条失败：' + fails[0], true);
+    toast('Created ' + ok + ', ' + fails.length + ' failed: ' + fails[0], true);
     updateBatchHint();
     await loadCol(key);
     return;
   }
-  toast('已创建 ' + ok + ' 条');
+  toast('Created ' + ok + ' items');
   closeModal();
   await loadCol(key);
 }
@@ -1120,28 +1120,28 @@ function descendantsOf(key, rec){
 async function delRec(key, rec){
   const d = DEF(key);
   if(!rec) return;
-  const nm = rec[d.title] || rec[d.pk] || '这条记录';
+  const nm = rec[d.title] || rec[d.pk] || 'this record';
 
   // Descendants must be computed from full data; if any column failed to load, re-fetch first to avoid missing deletes and orphan data
-  if(DEFS.some(x => state.cols[x.key].loading)) return toast('数据加载中，请稍后再试', true);
+  if(DEFS.some(x => state.cols[x.key].loading)) return toast('Data is loading, try again later', true);
   if(DEFS.some(x => !state.cols[x.key].loaded)){
     await loadAll();
-    if(DEFS.some(x => !state.cols[x.key].loaded)){ toast('部分列数据未加载，无法确认下级，已取消删除', true); return; }
+    if(DEFS.some(x => !state.cols[x.key].loaded)){ toast('Some columns did not load; cannot confirm descendants — deletion cancelled', true); return; }
   }
 
   const plan = descendantsOf(key, rec);
   const count = plan.reduce((n, job) => n + job.recs.length, 0);
-  const detail = plan.map(job => job.label + ' ' + job.recs.length).join('、');
+  const detail = plan.map(job => job.label + ' ' + job.recs.length).join(', ');
   const tip = count
-    ? '删除「' + nm + '」将同时删除其下 ' + count + ' 条下级记录（' + detail + '）。\n此操作不可撤销，确认删除？'
-    : '删除「' + nm + '」？此操作不可撤销。';
-  if(!await askConfirm('删除需求', tip)) return;
+    ? 'Deleting "' + nm + '" also deletes its ' + count + ' descendant records (' + detail + ').\nThis cannot be undone. Delete anyway?'
+    : 'Delete "' + nm + '"? This action cannot be undone.';
+  if(!await askConfirm('Delete requirement', tip)) return;
 
-  toast('正在删除 ' + (count + 1) + ' 条…');
+  toast('Deleting ' + (count + 1) + ' records…');
   const jobs = [{...d, recs:[rec]}, ...plan].reverse();
   const {ok, fails} = await batchDelete(jobs);
-  if(fails.length) toast('删除未完成（已删 ' + ok + ' 条）：' + fails[0], true);
-  else toast(count ? '已删除「' + nm + '」及其 ' + count + ' 条下级' : '已删除');
+  if(fails.length) toast('Deletion incomplete (' + ok + ' deleted): ' + fails[0], true);
+  else toast(count ? 'Deleted "' + nm + '" and its ' + count + ' descendants' : 'Deleted');
   await Promise.all(jobs.map(job => loadCol(job.key)));
 }
 
@@ -1153,8 +1153,8 @@ async function toggleBadge(key, idx){
   const next = b.options[(b.options.indexOf(cur) + 1) % b.options.length];
   try{
     await api('edit', null, {appName:APP, tableName:d.table, record:{id:rec.__id, payloadFieldList:[{name:b.field, value:next}]}});
-    rec[b.field] = next; renderCol(key); toast('已切换为' + next);
-  }catch(e){ toast('切换失败：' + (e.message || e), true); }
+    rec[b.field] = next; renderCol(key); toast('Switched to ' + next);
+  }catch(e){ toast('Toggle failed: ' + (e.message || e), true); }
 }
 
 function openMenuAt(x, y, items){
@@ -1174,8 +1174,8 @@ function openMenuAt(x, y, items){
 function openMenu(key, idx, x, y){
   const rec = state.cols[key].items[idx];
   openMenuAt(x, y, [
-    {act:'edit', label:'编辑', run:() => openForm(key, rec)},
-    {act:'del', label:'删除', danger:true, run:() => delRec(key, rec)}
+    {act:'edit', label:'Edit', run:() => openForm(key, rec)},
+    {act:'del', label:'Delete', danger:true, run:() => delRec(key, rec)}
   ]);
 }
 

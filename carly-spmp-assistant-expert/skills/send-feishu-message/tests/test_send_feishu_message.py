@@ -1,4 +1,4 @@
-"""离线测试：不访问网络、不调用 lark-cli 二进制。"""
+"""Offline tests: no network access and no lark-cli binary calls."""
 import importlib.util
 import io
 import json

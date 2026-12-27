@@ -11,7 +11,7 @@ for (const [skill, port, count] of [
 ]) {
   test(skill+' 同源首屏及分页', async () => {
     const html = render(skill);
-    const js = html.split('<script>')[1].split('</script>')[0];
+    const js = html.split('<script>').pop().split('</script>')[0];
     const requests = [], elements = new Map();
     const noop = () => {};
     function element(id) {
@@ -84,12 +84,12 @@ for (const [skill, port, count] of [
       await vm.runInContext('fillRec={no:"A",amount:1200,paid:0,kind:"应收"};submitFill()',context);
       assert.equal(requests.filter(url=>url.endsWith('/record/add')).length,1);
       assert.equal(requests.length,7);
-      assert.doesNotMatch(element('fHint').textContent,/失败/);
+      assert.doesNotMatch(element('fHint').textContent,/failed/i);
     }
     let i=0;
     context.api=async()=>({rows:[{id:++i}],pageToken:i===1?'next':''});
     assert.equal((await vm.runInContext('readRows(D.prices)',context)).length,2);
     context.api=async()=>({rows:[{id:1}],pageToken:'loop'});
-    await assert.rejects(vm.runInContext('readRows(D.prices)',context),/分页未完成/);
+    await assert.rejects(vm.runInContext('readRows(D.prices)',context),/pagination is incomplete/);
   });
 }

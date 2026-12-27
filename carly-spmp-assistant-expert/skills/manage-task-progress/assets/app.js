@@ -52,10 +52,10 @@ function rememberProject(id){try{if(id)localStorage.setItem(LS_PROJECT,id)}catch
 function pad(n){return String(n).padStart(2,"0")}
 function parseDay(s){const m=String(s||"").match(/(\d{4})-(\d{2})-(\d{2})/);return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null}
 function fmtDay(ms){const d=new Date(ms);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+" 00:00:00"}
-function fmtShort(ms){return ms==null?"未排期":fmtDay(ms).slice(0,10)}
+function fmtShort(ms){return ms==null?"Unscheduled":fmtDay(ms).slice(0,10)}
 const STATUS_CLASS={"产品":"st-prod","设计":"st-design","开发":"st-dev","测试":"st-test","上线":"st-done","未启动":"st-prod","进行中":"st-dev","已完成":"st-done"};
 const DONE_STATUS=STATUSES[STATUSES.length-1]||"上线";
-function statusClass(s){return s==="更新中"?"st-updating":(STATUS_CLASS[s]||"st-todo")}
+function statusClass(s){return (s==="更新中"||s==="Updating")?"st-updating":(STATUS_CLASS[s]||"st-todo")}
 function renderStatusLegend(){
   const box=document.getElementById("legendStatus");
   if(!box||typeof box.appendChild!=="function"||typeof document.createElement!=="function")return;
@@ -103,7 +103,7 @@ function riskKey(row,name){
   if(/中/.test(s))return "mid";
   return "normal";
 }
-function riskLabel(row){return row.风险==="high"?"高风险":row.风险==="mid"?"中风险":"正常"}
+function riskLabel(row){return row.风险==="high"?"High risk":row.风险==="mid"?"Medium risk":"Normal"}
 function fmtPoint(v){const n=Number(v);return isFinite(n)?String(Number(n.toFixed(2))):"0"}
 function avatarInitial(name){
   const s=String(name||"").trim();
@@ -113,7 +113,7 @@ function makeAvatar(name,className){
   const el=document.createElement("span");
   el.className=className;
   el.textContent=avatarInitial(name);
-  el.title=name||"未指派";
+  el.title=name||"Unassigned";
   return el;
 }
 function taskParts(value){
@@ -125,19 +125,19 @@ function taskShortTitle(value){
   const parts=taskParts(value);
   if(parts.length>=5){
     const proc=parts[4],desc=parts.slice(5).join("-");
-    return desc?(proc+"："+desc):proc;
+    return desc?(proc+": "+desc):proc;
   }
-  return String(value==null?"":value).trim()||"任务详情";
+  return String(value==null?"":value).trim()||"Task details";
 }
 function taskView(value){
   const raw=String(value==null?"":value).trim();
   const parts=taskParts(raw);
   if(parts.length>=5){
-    const tree=[["客户需求",parts[0]],["专业分包",parts[1]],["系统模块",parts[2]],["模块结构",parts[3]],["工序细项",parts[4]]];
-    if(parts.length>5)tree.push(["描述",parts.slice(5).join("-")]);
-    return {title:parts[1]+"："+parts[4],tags:[parts[0],parts[2],parts[3]].filter(Boolean),tree:tree,raw:raw};
+    const tree=[["Customer requirement",parts[0]],["Subcontract",parts[1]],["System module",parts[2]],["Module structure",parts[3]],["Process detail",parts[4]]];
+    if(parts.length>5)tree.push(["Description",parts.slice(5).join("-")]);
+    return {title:parts[1]+": "+parts[4],tags:[parts[0],parts[2],parts[3]].filter(Boolean),tree:tree,raw:raw};
   }
-  return {title:raw||"未命名任务",tags:[],tree:[["任务",raw||"未命名任务"]],raw:raw};
+  return {title:raw||"Untitled task",tags:[],tree:[["Task",raw||"Untitled task"]],raw:raw};
 }
 function paintTaskView(view,value){
   const vm=taskView(value);
@@ -147,7 +147,7 @@ function paintTaskView(view,value){
   vm.tags.forEach(tag=>{
     const chip=document.createElement("span");chip.className="task-chip";chip.textContent=tag;view.appendChild(chip);
   });
-  view.title=vm.raw||"点击查看任务分级";
+  view.title=vm.raw||"View task levels";
 }
 /* Task fields in drawer: customer requirement/specialty subcontract/system module/module structure, one plain-text line each (process detail and description in title) */
 function renderTaskFields(el,value){
@@ -171,9 +171,9 @@ function openTaskTree(anchor,value){
   closeTaskTree();
   const vm=taskView(value);
   const head=document.createElement("div");head.className="tree-head";
-  const heading=document.createElement("strong");heading.textContent="任务分级";
+  const heading=document.createElement("strong");heading.textContent="Task levels";
   const close=document.createElement("button");close.type="button";close.className="tree-close";
-  close.setAttribute("aria-label","关闭分级");close.textContent="✕";
+  close.setAttribute("aria-label","Close levels");close.textContent="✕";
   close.addEventListener("click",closeTaskTree);
   head.appendChild(heading);head.appendChild(close);
   const list=document.createElement("ol");list.className="tree-list";
@@ -184,7 +184,7 @@ function openTaskTree(anchor,value){
     const val=document.createElement("span");val.className="tree-value";val.textContent=item[1]||"—";
     node.appendChild(label);node.appendChild(val);list.appendChild(node);
   });
-  const raw=document.createElement("div");raw.className="tree-raw";raw.textContent="原文："+(vm.raw||"—");
+  const raw=document.createElement("div");raw.className="tree-raw";raw.textContent="Source: "+(vm.raw||"—");
   box.appendChild(head);box.appendChild(list);box.appendChild(raw);
   box.classList.remove("hidden");
   const rect=anchor.getBoundingClientRect();
@@ -202,8 +202,8 @@ const rowChain=new Map();   /* record id -> per-row serial write chain; consecut
 let lastTiming={tasks:null,plans:null,rows:0};
 function timingText(){
   const bits=[];
-  if(lastTiming.tasks!=null)bits.push("任务 "+lastTiming.rows+" 条 "+lastTiming.tasks.toFixed(1)+"s");
-  if(lastTiming.plans!=null)bits.push("计划 用时 "+lastTiming.plans.toFixed(1)+"s");
+  if(lastTiming.tasks!=null)bits.push(lastTiming.rows+" tasks in "+lastTiming.tasks.toFixed(1)+"s");
+  if(lastTiming.plans!=null)bits.push("Plans took "+lastTiming.plans.toFixed(1)+"s");
   return bits.join(" · ");
 }
 
@@ -236,7 +236,7 @@ async function loadProject(id){
     lastTiming.rows=taskRows.length;
   }
   try{
-    if(!taskRows){setStatus("正在读取「"+projName+"」的任务…");taskRows=await fetchPage(CONF.taskTable,Object.values(F_TASK),id)}
+    if(!taskRows){setStatus('Loading tasks for "'+projName+'"…');taskRows=await fetchPage(CONF.taskTable,Object.values(F_TASK),id)}
     if(serial!==loadSerial)return;
     rows=taskRows.map(r=>({
       id:r.id||"",
@@ -261,7 +261,7 @@ async function loadProject(id){
     setStatus(lastTiming.tasks==null?"":timingText());
   }catch(err){
     if(serial!==loadSerial)return;
-    setStatus("读取项目数据失败："+err.message,true);
+    setStatus("Failed to load project data: "+err.message,true);
   }
   if(membersState==="error")membersState="idle";
   ensureBoardMembers();
@@ -292,7 +292,7 @@ async function ensurePlans(){
       plansLoaded=true;
       return true;
     }catch(err){
-      if(serial===loadSerial)setImportStatus("读取项目计划失败："+err.message,true);
+      if(serial===loadSerial)setImportStatus("Failed to load project plan: "+err.message,true);
       return false;
     }finally{if(serial===loadSerial)plansLoading=null}
   })();
@@ -330,7 +330,7 @@ function renderHead(){
     cell.className="month";cell.style.width=(len*dayWidth)+"px";cell.style.flex="0 0 "+(len*dayWidth)+"px";
     /* Month label sticky on timeline left edge: current month name always visible during horizontal scroll */
     const label=document.createElement("span");
-    label.className="month-name";label.textContent=y+"年"+(m+1)+"月";
+    label.className="month-name";label.textContent=y+"-"+(m+1);
     cell.appendChild(label);
     months.appendChild(cell);
     i+=len;
@@ -341,8 +341,8 @@ function renderHead(){
     const cell=document.createElement("div");
     cell.className="day"+((wd===0||wd===6)?" weekend":"")+(ms===today?" today":"");
     cell.style.width=dayWidth+"px";cell.style.flex="0 0 "+dayWidth+"px";
-    const b=document.createElement("b");b.textContent=String(d.getUTCDate());
-    const s=document.createElement("span");s.textContent="日一二三四五六"[wd];
+    const b=document.createElement("b");b.textContent=String(d.getUTCDate());b.setAttribute("translate","no");
+    const s=document.createElement("span");s.textContent=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][wd];
     cell.appendChild(b);cell.appendChild(s);
     days.appendChild(cell);
   }
@@ -384,7 +384,8 @@ function setBarLabel(bar,width,days){
   if(!txt)return;
   if(width<26){txt.style.display="none";return}
   txt.style.display="";
-  txt.textContent=width<44?String(days):days+"天";
+  txt.textContent=width<44?String(days):days+" days";
+  if(txt.setAttribute)txt.setAttribute("translate",width<44?"no":"yes");
   txt.style.paddingLeft=width<44?"8px":"13px";
 }
 
@@ -491,9 +492,9 @@ function makeTaskDragGhost(row){
   const grip=document.createElement("span");grip.className="tdg-grip";grip.textContent="⠿";
   const main=document.createElement("span");main.className="tdg-main";
   const title=document.createElement("span");title.className="tdg-title";
-  title.textContent=taskView(row.任务).title||"未命名任务";
+  title.textContent=taskView(row.任务).title||"Untitled task";
   const sub=document.createElement("span");sub.className="tdg-sub";
-  sub.textContent=(row.里程碑||"未分里程碑")+" · "+(row.任务状态||STATUSES[0]);
+  sub.textContent=(row.里程碑||"No milestone")+" · "+(row.任务状态||STATUSES[0]);
   main.appendChild(title);main.appendChild(sub);
   ghost.appendChild(grip);ghost.appendChild(main);
   return ghost;
@@ -542,22 +543,22 @@ function renderGantt(){
   time.style.width=trackW+"px";
   if(!rows.length){
     const d=document.createElement("div");d.className="empty";
-    d.textContent=currentProject?"该项目暂无任务进度。点右上角「导入计划」从项目计划批量导入。":"请先从左上角「签约项目」下拉框选择项目";
+    d.textContent=currentProject?'No task progress yet. Click "Import plan" at top right to import from the project plan.':'Select a project from the "Signed project" list at top left first';
     box.appendChild(d);
   }
   let i=0;
   while(i<rows.length){
     const rawMs=rows[i].里程碑||"";
-    const mile=rawMs||"未分里程碑";
+    const mile=rawMs||"No milestone";
     let j=i+1;
-    while(j<rows.length && (rows[j].里程碑||"未分里程碑")===mile)j++;
+    while(j<rows.length && (rows[j].里程碑||"No milestone")===mile)j++;
     const group=document.createElement("div");group.className="group-row";
     const gl=document.createElement("div");gl.className="group-label";
     const nm=document.createElement("span");nm.className="group-name";nm.textContent=mile;
-    const ct=document.createElement("span");ct.className="group-count";ct.textContent=(j-i)+" 条";
+    const ct=document.createElement("span");ct.className="group-count";ct.textContent=(j-i)+" items";
     gl.appendChild(nm);gl.appendChild(ct);group.appendChild(gl);
     const gt=document.createElement("div");gt.className="group-track";gt.style.width=trackW+"px";group.appendChild(gt);
-    group.title="拖到此处分组线可把任务移入「"+mile+"」";
+    group.title='Drop here to move tasks into "'+mile+'"';
     group.addEventListener("dragover",ev=>{
       if(dragIndex===null)return;
       ev.preventDefault();ev.dataTransfer.dropEffect="move";
@@ -580,24 +581,22 @@ function renderGantt(){
       const line=document.createElement("div");line.className="row";line.dataset.rid=row.id||"";
 
       const idx=document.createElement("div");idx.className="c idx";
-      const idxNo=document.createElement("span");idxNo.className="idx-no";idxNo.textContent=index+1;
+      const idxNo=document.createElement("span");idxNo.className="idx-no";idxNo.textContent=index+1;idxNo.setAttribute("translate","no");
       const selBox=document.createElement("input");selBox.type="checkbox";selBox.className="sel-box";
-      selBox.setAttribute("aria-label","选择任务："+(row.任务||"未命名任务"));
-      selBox.title="选择（Shift 连选，右键可删除）";
+      selBox.setAttribute("aria-label","Select task: "+(row.任务||"Untitled task"));
+      selBox.title="Select (Shift for range; right-click to delete)";
       selBox.disabled=!row.id;
       selBox.checked=!!row.id&&selectedTaskIds.has(row.id);
       idx.appendChild(idxNo);idx.appendChild(selBox);line.appendChild(idx);
 
       const label=document.createElement("div");label.className="c task";
       const grip=document.createElement("span");grip.className="grip";grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
-      grip.draggable=true;grip.title="拖动调整顺序或移入其他里程碑";
+      grip.draggable=true;grip.title="Drag to reorder or move to another milestone";
       const view=document.createElement("button");view.type="button";view.className="task-view";
       paintTaskView(view,row.任务);
       view.addEventListener("click",ev=>{ev.stopPropagation();openTaskTree(view,row.任务)});
       label.appendChild(grip);label.appendChild(view);
-      label.title=(row.里程碑||"")+" / "+(row.任务||"")+" · "+fmtShort(parseDay(row.start))+" → "+fmtShort(parseDay(row.end))
-        +" · 负责人 "+(row.负责人||"未指派")+" · 估点 "+fmtPoint(row.估点)+" · 风险 "+riskLabel(row)
-        +"（左侧 ⠿ 拖动调整顺序或移入其他里程碑；单击查看分级，双击编辑任务名）";
+      label.title="(drag ⠿ on the left to reorder or move to another milestone; click to view hierarchy, double-click to edit the task name)";
       label.addEventListener("dblclick",ev=>{
         if(ev.target===grip)return;
         ev.preventDefault();closeTaskTree();
@@ -608,11 +607,11 @@ function renderGantt(){
       const statusCell=document.createElement("div");statusCell.className="c status";
       const pill=document.createElement("span");pill.className="status-pill "+statusClass(row.任务状态);
       pill.textContent=row.任务状态||STATUSES[0];statusCell.appendChild(pill);line.appendChild(statusCell);
-      statusCell.title="双击修改状态";
+      statusCell.title="Double-click to change status";
       statusCell.addEventListener("dblclick",ev=>{ev.stopPropagation();beginInlineEdit(statusCell,row,"status")});
 
       const roleCell=document.createElement("div");roleCell.className="c role";
-      roleCell.textContent=row.角色||"—";roleCell.title="双击修改角色："+(row.角色||"未设置");line.appendChild(roleCell);
+      roleCell.textContent=row.角色||"—";roleCell.title="Double-click to change role";line.appendChild(roleCell);
       roleCell.addEventListener("dblclick",ev=>{ev.stopPropagation();beginInlineEdit(roleCell,row,"role")});
 
       const who=document.createElement("div");who.className="c who";
@@ -620,13 +619,13 @@ function renderGantt(){
       if(row.负责人){
         const wn=document.createElement("span");wn.className="who-name";wn.textContent=row.负责人;who.appendChild(wn);
       }else{
-        const wn=document.createElement("span");wn.className="who-name";wn.textContent="未指派";wn.style.color="var(--txt3)";who.appendChild(wn);
+        const wn=document.createElement("span");wn.className="who-name";wn.textContent="Unassigned";wn.style.color="var(--txt3)";who.appendChild(wn);
       }
-      who.title="双击修改负责人："+(row.负责人||"未指派");line.appendChild(who);
+      who.title="Double-click to change owner";line.appendChild(who);
       who.addEventListener("dblclick",ev=>{ev.stopPropagation();beginInlineEdit(who,row,"owner")});
 
       const pt=document.createElement("div");pt.className="c pt";
-      pt.textContent=fmtPoint(row.估点);pt.title="双击修改估点："+fmtPoint(row.估点);line.appendChild(pt);
+      pt.textContent=fmtPoint(row.估点);pt.setAttribute("translate","no");pt.title="Double-click to change points";line.appendChild(pt);
       pt.addEventListener("dblclick",ev=>{ev.stopPropagation();beginInlineEdit(pt,row,"point")});
 
       const track=document.createElement("div");track.className="track";track.style.width=trackW+"px";track.style.flex="0 0 "+trackW+"px";
@@ -641,7 +640,7 @@ function renderGantt(){
       const right=document.createElement("div");right.className="handle r";
       bar.appendChild(txt);bar.appendChild(left);bar.appendChild(right);
       setBarLabel(bar,g.width,days);
-      bar.title=(row.任务状态||STATUSES[0])+" · 风险"+(row.风险==="high"?"高":row.风险==="mid"?"中":"正常")+" · "+days+"天";
+      bar.title=(row.任务状态||STATUSES[0])+" · "+days+" days";
       left.addEventListener("mousedown",ev=>startDrag(ev,row,bar,"left"));
       right.addEventListener("mousedown",ev=>startDrag(ev,row,bar,"right"));
       bar.addEventListener("mousedown",ev=>{if(ev.target===left||ev.target===right)return;startDrag(ev,row,bar,"move")});
@@ -682,10 +681,10 @@ function renderGantt(){
       box.appendChild(line);
     }
     const addRow=document.createElement("div");addRow.className="add-row";addRow.dataset.mile=mile;
-    addRow.title="点击任意位置在「"+mile+"」下添加任务";
+    addRow.title='Click anywhere to add a task under "'+mile+'"';
     const addBtn=document.createElement("button");addBtn.type="button";addBtn.className="add-task-btn";
-    addBtn.textContent="+ 添加";
-    addBtn.title="在「"+mile+"」下添加任务";
+    addBtn.textContent="+ Add";
+    addBtn.title='Add a task under "'+mile+'"';
     addRow.addEventListener("click",()=>openAddTask(mile));
     addRow.appendChild(addBtn);
     addRow.addEventListener("dragover",ev=>{
@@ -717,13 +716,13 @@ function statusOf(row){
 }
 function mdText(s){
   const ms=parseDay(s);
-  if(ms==null)return "未排期";
+  if(ms==null)return "Unscheduled";
   const d=new Date(ms);
   return pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
 }
 function dateText(row){
   const s=parseDay(row.start),e=parseDay(row.end);
-  if(s==null&&e==null)return "未排期";
+  if(s==null&&e==null)return "Unscheduled";
   return mdText(row.start)+" → "+mdText(row.end);
 }
 /* Two-level grouping: group by role first, then swimlanes by owner within the group; missing role/unassigned sinks to the bottom.
@@ -790,23 +789,23 @@ function renderBoard(){
   board.innerHTML="";
   if(!currentProject){
     const d=document.createElement("div");d.className="empty";
-    d.textContent="请先从左上角「签约项目」下拉框选择项目";
+    d.textContent='Select a project from the "Signed project" list at top left first';
     board.appendChild(d);return;
   }
   ensureBoardMembers();
   const roster=Array.isArray(membersCache)?membersCache:[];
   if(!rows.length&&!roster.length){
     const d=document.createElement("div");d.className="empty";
-    d.textContent=(membersState==="ready")?"该项目暂无任务进度，也没有组织成员。"
-      :(membersState==="error")?"暂无任务进度，组织成员读取失败。"
-      :"正在读取组织成员…";
+    d.textContent=(membersState==="ready")?"No task progress for this project, and no organization members."
+      :(membersState==="error")?"No task progress yet; failed to load organization members."
+      :"Loading organization members…";
     board.appendChild(d);return;
   }
   const {groups,counts}=buildGroups();
   const grid=document.createElement("div");grid.className="board-grid";
   grid.style.gridTemplateColumns="var(--lane,150px) repeat("+STATUSES.length+",minmax(var(--card-min,200px),1fr))";
 
-  const corner=document.createElement("div");corner.className="bhead lane";corner.textContent="角色 / 负责人";
+  const corner=document.createElement("div");corner.className="bhead lane";corner.textContent="Role / Owner";
   grid.appendChild(corner);
   STATUSES.forEach(st=>{
     const h=document.createElement("div");h.className="bhead";
@@ -823,9 +822,9 @@ function renderBoard(){
     /* Pick colors in group order, ensuring role colors on screen do not clash */
     dot.style.background=grp.role?MILE_COLORS[gi%MILE_COLORS.length]:"var(--txt3)";
     const nm=document.createElement("span");nm.className="brole-name";
-    nm.textContent=grp.role||"未设置角色";if(!grp.role)nm.style.color="var(--txt3)";
+    nm.textContent=grp.role||"No role";if(!grp.role)nm.style.color="var(--txt3)";
     const mt=document.createElement("span");mt.className="brole-meta";
-    mt.textContent=grp.count+" 个任务 · "+fmtPoint(grp.pts)+" 点 · "+grp.lanes.length+" 人";
+    mt.textContent=grp.count+" tasks · "+fmtPoint(grp.pts)+" pts · "+grp.lanes.length+" people";
     head.appendChild(dot);head.appendChild(nm);head.appendChild(mt);
     grid.appendChild(head);
 
@@ -834,8 +833,8 @@ function renderBoard(){
       const label=document.createElement("div");label.className="blane";
       label.appendChild(makeAvatar(isNone?"":lane.name,"lane-avatar"));
       const info=document.createElement("div");info.className="blane-info";
-      const nm=document.createElement("div");nm.className="lane-name";nm.textContent=isNone?"未指派":lane.name;if(isNone)nm.style.color="var(--txt3)";
-      const mt=document.createElement("div");mt.className="lane-meta";mt.textContent=lane.count+" 个任务 · "+fmtPoint(lane.pts)+" 点";
+      const nm=document.createElement("div");nm.className="lane-name";nm.textContent=isNone?"Unassigned":lane.name;if(isNone)nm.style.color="var(--txt3)";
+      const mt=document.createElement("div");mt.className="lane-meta";mt.textContent=lane.count+" tasks · "+fmtPoint(lane.pts)+" pts";
       info.appendChild(nm);info.appendChild(mt);label.appendChild(info);
       grid.appendChild(label);
 
@@ -890,16 +889,16 @@ function openTaskDrawer(row){
   editing=row;
   bugRow=row;
   document.getElementById("bugTitle").textContent=taskShortTitle(row.任务);
-  document.getElementById("editSub").textContent=(row.记录来源==="新增"?"新增记录（尚未写入平台）":"记录 ID："+(row.id||"-"));
-  document.getElementById("eMile").textContent=row.里程碑||"未设置";
+  document.getElementById("editSub").textContent=(row.记录来源==="新增"?"New record (not yet saved)":"Record ID: "+(row.id||"-"));
+  document.getElementById("eMile").textContent=row.里程碑||"Not set";
   renderTaskFields(document.getElementById("taskFields"),row.任务);
   pointBase=Number(row.估点||0);
   document.getElementById("ePoint").value=pointBase.toFixed(2);
   document.getElementById("pointActions").classList.add("hidden");
   const s=parseDay(row.start),e=parseDay(row.end);
-  document.getElementById("eDates").textContent=fmtShort(s)+" → "+fmtShort(e)+"（"+(dayDiff(s,e)+1)+" 天）";
-  document.getElementById("eRole").textContent=row.角色||"未设置";
-  document.getElementById("eOwner").textContent=row.负责人||"未指派";
+  document.getElementById("eDates").textContent=fmtShort(s)+" → "+fmtShort(e)+" ("+(dayDiff(s,e)+1)+" days)";
+  document.getElementById("eRole").textContent=row.角色||"Not set";
+  document.getElementById("eOwner").textContent=row.负责人||"Unassigned";
   document.getElementById("eRisk").textContent=riskLabel(row);
   paintStatusPill(document.getElementById("eStatus"),row,false);
   renderBugDrawer();
@@ -919,10 +918,10 @@ function closeBugDrawer(){closeTaskDrawer()}
 /* Status pill: show "Updating" immediately while pending; settles to new status after write-back */
 function paintStatusPill(pill,row,pending){
   if(!pill)return;
-  const st=pending?"更新中":(row.任务状态||STATUSES[0]);
+  const st=pending?"Updating":(row.任务状态||STATUSES[0]);
   pill.className="status-pill clickable "+statusClass(st);
   pill.textContent=st;
-  pill.title=pending?"正在更新…":("点击切换状态 → "+nextStatus(st));
+  pill.title=pending?"Updating…":("Click to change status → "+nextStatus(st));
 }
 function cycleTaskStatus(row,pill){
   if(!row||row._statusWriting)return;
@@ -932,18 +931,18 @@ function cycleTaskStatus(row,pill){
   if(CRED_MISSING||!row.id){
     row.任务状态=next;row._statusWriting=false;
     paintStatusPill(pill,row,false);render();
-    setStatus("已切换「"+label+"」状态为"+next+"（只读模式，未写入平台）",true);
+    setStatus('Status of "'+label+'" switched to '+next+" (read-only mode, not saved to platform)",true);
     return;
   }
   apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.taskTable,
     record:{id:row.id,payloadFieldList:[{name:F_TASK.status,value:next}]}})
     .then(()=>{
-      row.任务状态=next;markClean(row);setStatus("「"+label+"」状态已更新为「"+next+"」");
+      row.任务状态=next;markClean(row);setStatus('Status of "'+label+'" updated to "'+next+'"');
       refreshRisk(row,true);
     })
     .catch(err=>{
       row.任务状态=prev;
-      setStatus("状态更新失败："+err.message,true);
+      setStatus("Status update failed: "+err.message,true);
     })
     .then(()=>{
       row._statusWriting=false;
@@ -958,12 +957,12 @@ document.getElementById("eStatus").addEventListener("click",()=>{
 function renderBugDrawer(){
   if(!bugRow)return;
   const list=openBugsOf(bugRow.任务ID);
-  document.getElementById("bugMeta").textContent=list.length?("未验收 "+list.length+" 个"):"";
+  document.getElementById("bugMeta").textContent=list.length?("Not accepted: "+list.length):"";
   const box=document.getElementById("bugList");
   box.innerHTML="";
   if(!list.length){
     const e=document.createElement("div");e.className="bug-empty";
-    e.textContent="该任务暂无未验收缺陷";box.appendChild(e);return;
+    e.textContent="No open defects for this task";box.appendChild(e);return;
   }
   list.forEach(b=>{
     const item=document.createElement("div");
@@ -971,7 +970,7 @@ function renderBugDrawer(){
     if(b.desc)item.title=b.desc;
     const lv=document.createElement("i");lv.className="bug-lv";lv.textContent=b.level||"-";
     const main=document.createElement("span");main.className="bug-main";
-    const nm=document.createElement("span");nm.className="bug-name";nm.textContent=b.title||"（无标题）";
+    const nm=document.createElement("span");nm.className="bug-name";nm.textContent=b.title||"(no title)";
     main.appendChild(nm);
     if(b.desc){
       const ds=document.createElement("span");ds.className="bug-desc";ds.textContent=b.desc;
@@ -980,8 +979,8 @@ function renderBugDrawer(){
     const st=document.createElement("button");
     st.type="button";
     st.className="bug-st status-pill clickable st-"+(b._writing?"updating":bugStatusClass(b.status));
-    st.textContent=b._writing?"更新中":(b.status||"");
-    st.title=b._writing?"正在更新…":("点击切换状态 → "+nextBugStatus(b.status||""));
+    st.textContent=b._writing?"Updating":(b.status||"");
+    st.title=b._writing?"Updating…":("Click to change status → "+nextBugStatus(b.status||""));
     st.disabled=!!b._writing;
     st.addEventListener("click",()=>cycleBug(b));
     item.appendChild(lv);item.appendChild(main);item.appendChild(st);
@@ -1000,10 +999,10 @@ async function cycleBug(bug){
     await apiPost(CONF.editPath,{appName:CONF.app,tableName:BUG.table_name,
       record:{id:bug.id,payloadFieldList:[{name:fBug("status","sys.defect.status"),value:next}]}});
     bug.status=next;
-    setStatus("缺陷已切换为「"+next+"」");
+    setStatus('Defect switched to "'+next+'"');
   }catch(err){
     bug.status=prev;
-    setStatus("缺陷状态更新失败："+err.message,true);
+    setStatus("Defect status update failed: "+err.message,true);
   }
   bug._writing=false;
   renderBugDrawer();
@@ -1021,15 +1020,15 @@ function cardEl(row){
   top.appendChild(nm);
   if(row.风险==="high"||row.风险==="mid"){
     const chip=document.createElement("span");chip.className="risk-chip "+row.风险;
-    chip.textContent=row.风险==="high"?"高":"中";top.appendChild(chip);
+    chip.textContent=row.风险==="high"?"High":"Medium";top.appendChild(chip);
   }
   card.appendChild(top);
 
   const meta=document.createElement("div");meta.className="card-meta";
   const mile=document.createElement("span");mile.className="card-mile";
   const dot=document.createElement("i");dot.style.background=mileColor(row.里程碑);
-  mile.appendChild(dot);mile.appendChild(document.createTextNode(row.里程碑||"未分里程碑"));
-  const pt=document.createElement("span");pt.className="card-pt";pt.textContent=fmtPoint(row.估点)+" 点";
+  mile.appendChild(dot);mile.appendChild(document.createTextNode(row.里程碑||"No milestone"));
+  const pt=document.createElement("span");pt.className="card-pt";pt.textContent=fmtPoint(row.估点)+" pts";
   meta.appendChild(mile);meta.appendChild(pt);
   card.appendChild(meta);
 
@@ -1041,14 +1040,13 @@ function cardEl(row){
   if(openBugs){
     const badge=document.createElement("button");
     badge.type="button";badge.className="card-bugs";
-    badge.textContent=openBugs+" 个缺陷";badge.title="查看未验收缺陷";
+    badge.textContent=openBugs+" defects";badge.title="View open defects";
     badge.addEventListener("pointerdown",ev=>ev.stopPropagation());
     badge.addEventListener("click",ev=>{ev.stopPropagation();openBugDrawer(row)});
     card.appendChild(badge);
   }
 
-  card.title=(row.里程碑||"")+" / "+(row.任务||"")+"\n"+dateText(row)+" · 估点 "+fmtPoint(row.估点)
-    +"\n角色 "+(row.角色||"未设置")+" · 负责人 "+(row.负责人||"未指派")+" · 状态 "+(row.任务状态||STATUSES[0])+" · 风险 "+riskLabel(row);
+  card.title="Click to open task details";
   card.addEventListener("pointerdown",ev=>startCardDrag(ev,row,card));
   return card;
 }
@@ -1121,22 +1119,22 @@ function startCardDrag(ev,row,card){
 
 function applyCardMove(row,patch){
   const before={st:row.任务状态,owner:row.负责人,ownerId:row.负责人ID,avatar:row.头像,role:row.角色||""};
-  const changes=[];
-  if(patch.status!==statusOf(row)){row.任务状态=patch.status;changes.push("状态→"+patch.status)}
+  let changed=false;
+  if(patch.status!==statusOf(row)){row.任务状态=patch.status;changed=true}
   if(patch.ownerId && row.负责人ID!==patch.ownerId){
-    row.负责人=patch.owner;row.负责人ID=patch.ownerId;row.头像=patch.avatar;changes.push("负责人→"+patch.owner);
+    row.负责人=patch.owner;row.负责人ID=patch.ownerId;row.头像=patch.avatar;changed=true;
   }
   if(patch.role!=null && (row.角色||"")!==patch.role){
-    row.角色=patch.role;changes.push("角色→"+(patch.role||"未设置"));
+    row.角色=patch.role;changed=true;
   }
-  if(!changes.length)return;
+  if(!changed)return;
   const fields=[];
   if(row.任务状态!==before.st)fields.push({name:F_TASK.status,value:row.任务状态});
   if(row.负责人ID!==before.ownerId)fields.push({name:F_TASK.owner,value:[{id:row.负责人ID}]});
   if((row.角色||"")!==before.role)fields.push({name:fTask("role","sys.task.role"),value:textVal(row.角色||"")});
   const label=row.任务||"";
   if(CRED_MISSING||!row.id){
-    setStatus("已移动「"+label+"」（只读模式，未写入平台）",true);
+    setStatus('Moved "'+label+'" (read-only mode, not saved to platform)',true);
     render();return;
   }
   row._writing=true;
@@ -1147,7 +1145,7 @@ function applyCardMove(row,patch){
       await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.taskTable,record:{id:row.id,payloadFieldList:fields}});
       markClean(row);        /* Status persisted, baseline catches up to avoid being marked pending-save */
       row._writing=false;
-      setStatus("已保存「"+label+"」："+changes.join("，"));
+      setStatus('Saved "'+label+'"');
       render();
       /* Status/owner changed, platform risk coefficient recalculates; recheck and refresh */
       refreshRisk(row,true);
@@ -1155,7 +1153,7 @@ function applyCardMove(row,patch){
     }catch(err){
       row.任务状态=before.st;row.负责人=before.owner;row.负责人ID=before.ownerId;row.头像=before.avatar;
       row._writing=false;
-      setStatus("写入失败，已还原「"+label+"」："+err.message,true);
+      setStatus('Write failed, reverted "'+label+'": '+err.message,true);
     }
     render();
   });
@@ -1164,7 +1162,7 @@ function applyCardMove(row,patch){
 
 function updateCount(){
   const total=rows.reduce((s,r)=>s+(Number(r.估点)||0),0);
-  document.getElementById("count").textContent=rows.length?(rows.length+" 个任务 · "+Number(total.toFixed(2))+" 点"):"";
+  document.getElementById("count").textContent=rows.length?(rows.length+" tasks · "+Number(total.toFixed(2))+" pts"):"";
 }
 
 /* Gantt inline edit: click cell to switch to input/select; blur or Enter saves, Esc cancels */
@@ -1180,12 +1178,12 @@ async function beginInlineEdit(cell,row,kind){
   cell.textContent="";
   let editor;
   if(kind==="owner"){
-    cell.textContent="加载…";
+    cell.textContent="Loading…";
     let members=[];
     try{members=await fetchMembers()}catch(e){members=[]}
     cell.textContent="";
     editor=document.createElement("select");
-    const o0=document.createElement("option");o0.value="";o0.textContent="未指派";editor.appendChild(o0);
+    const o0=document.createElement("option");o0.value="";o0.textContent="Unassigned";editor.appendChild(o0);
     let found=false;
     members.forEach(m=>{
       const o=document.createElement("option");o.value=m.userId;o.textContent=m.name;o.dataset.avatar=m.avatar||"";
@@ -1203,9 +1201,9 @@ async function beginInlineEdit(cell,row,kind){
   }else if(kind==="point"){
     editor=document.createElement("input");editor.type="number";editor.step="0.01";editor.min="0";editor.inputMode="decimal";editor.value=fmtPoint(row.估点);
   }else if(kind==="role"){
-    editor=document.createElement("input");editor.type="text";editor.value=row.角色||"";editor.placeholder="如 产品";
+    editor=document.createElement("input");editor.type="text";editor.value=row.角色||"";editor.placeholder="e.g. Product";
   }else{
-    editor=document.createElement("input");editor.type="text";editor.value=row.任务||"";editor.placeholder="任务名";
+    editor=document.createElement("input");editor.type="text";editor.value=row.任务||"";editor.placeholder="Task name";
   }
   editor.className="cell-editor";
   cell.appendChild(editor);
@@ -1291,7 +1289,7 @@ function startDrag(event,row,bar,mode){
     render();
     /* Release to persist: only submit start/end/status fields that actually changed */
     autoSaveRow(row).then(ok=>{
-      if(ok)setStatus("已保存「"+name+"」的排期，并按开始时间重排（早的在上）");
+      if(ok)setStatus('Saved the schedule for "'+name+'" and re-sorted by start time.');
     });
   }
   window.addEventListener("mousemove",move);window.addEventListener("mouseup",up);
@@ -1320,7 +1318,7 @@ document.getElementById("editSave").addEventListener("click",async()=>{
   if(!editing)return;
   const row=editing;
   const point=Number(document.getElementById("ePoint").value||0);
-  if(!isFinite(point)||point<0){setStatus("估点必须是非负数字",true);return}
+  if(!isFinite(point)||point<0){setStatus("Points must be a non-negative number",true);return}
   const btn=document.getElementById("editSave");btn.disabled=true;
   const before=Number(row.估点||0);
   row.估点=Number(point.toFixed(2));
@@ -1329,7 +1327,7 @@ document.getElementById("editSave").addEventListener("click",async()=>{
   if(!touched && !isDirty(row)){
     btn.disabled=false;
     document.getElementById("pointActions").classList.add("hidden");
-    setStatus("「"+(row.任务||"")+"」未改动");
+    setStatus('No changes to "'+(row.任务||"")+'"');
     return;
   }
   const saved=await autoSaveRow(row);
@@ -1391,7 +1389,7 @@ function pendingPlanItems(){
   });
   return items;
 }
-function planGroupName(p){return String(p.里程碑||"").trim()||"(未分里程碑)"}
+function planGroupName(p){return String(p.里程碑||"").trim()||"(No milestone)"}
 function groupPlans(items){
   const groups=new Map();
   items.forEach(it=>{
@@ -1425,8 +1423,8 @@ function planCell(idx,field,val,opt){
   if(inp.type==="number"){inp.step=opt.step||"1";inp.min=opt.min||"0"}
   inp.dataset.field=field;
   inp.title=(field==="第几天开始"||field==="第几天结束")
-    ?"留空＝未排期；导入时该端取第 1 天日期"
-    :(field==="估点"?"数字，保留两位小数":"可直接修改；回车或点别处即保存");
+    ?"Blank = unscheduled; import uses the day-1 date"
+    :(field==="估点"?"number, up to 2 decimal places":"Edit inline; press Enter or click away to save");
   inp.addEventListener("keydown",ev=>{
     if(ev.key==="Enter"){ev.preventDefault();inp.blur()}
     else if(ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();inp.value=val;inp.blur()}
@@ -1454,7 +1452,7 @@ async function savePlanDays(idx,s,e){
     p.第几天开始=s;p.第几天结束=e;
     syncPlansBackend();
     renderPlanTable();
-    setImportStatus("未加载凭证或该行未落库，改动仅在本页生效",true);
+    setImportStatus("Credentials not loaded or row unsaved — changes stay on this page",true);
     return;
   }
   const fields=[
@@ -1467,10 +1465,10 @@ async function savePlanDays(idx,s,e){
     p.第几天开始=s;p.第几天结束=e;
     syncPlansBackend();
     renderPlanTable();
-    setImportStatus("已保存「"+(p.任务||"-")+"」：第 "+s+"–"+e+" 天");
+    setImportStatus('Saved "'+(p.任务||"-")+'": days '+s+"–"+e);
   }catch(err){
     renderPlanTable();
-    setImportStatus("保存排期失败："+err.message,true);
+    setImportStatus("Failed to save schedule: "+err.message,true);
   }
 }
 
@@ -1488,7 +1486,8 @@ function makePlanTrack(p,days,idx,row){
     bar.style.left=((s-1)*28)+"px";
     bar.style.width=((e-s+1)*28)+"px";
     label.textContent=(s===e)?String(s):(s+"–"+e);
-    bar.title="第 "+s+" 天 → 第 "+e+" 天（拖动调整，两端拉伸）";
+    if(label.setAttribute)label.setAttribute("translate",s===e?"no":"yes");
+    bar.title="Drag to move; stretch either end to resize";
   }
   paint();
   function startDrag(ev,mode){
@@ -1533,12 +1532,12 @@ async function savePlanField(idx,field,raw){
   let value,payload;
   if(field==="任务"){
     value=String(raw==null?"":raw).trim();
-    if(!value){setImportStatus("任务名不能为空",true);renderPlanTable();return}
+    if(!value){setImportStatus("Task name is required",true);renderPlanTable();return}
     if(value===oldTask){renderPlanTable();return}
     payload={name:"sys.plan.task",value:textVal(value)};
   }else if(field==="估点"){
     const n=Number(String(raw==null?"":raw).trim()===""?"0":raw);
-    if(!Number.isFinite(n)||n<0){setImportStatus("估点必须是非负数字",true);renderPlanTable();return}
+    if(!Number.isFinite(n)||n<0){setImportStatus("Points must be a non-negative number",true);renderPlanTable();return}
     value=Number(n.toFixed(2));
     if(value===oldPt){renderPlanTable();return}
     payload={name:"sys.plan.points",value:value};
@@ -1547,20 +1546,20 @@ async function savePlanField(idx,field,raw){
     if(t===""){value=null}
     else{
       const n=Math.round(Number(t));
-      if(!Number.isFinite(n)||n<1){setImportStatus(field+"须为 ≥1 的整数，留空表示未排期",true);renderPlanTable();return}
+      if(!Number.isFinite(n)||n<1){setImportStatus((field==="第几天开始"?"Start day":"End day")+" must be an integer ≥ 1, or blank",true);renderPlanTable();return}
       value=n;
     }
     const a=field==="第几天开始"?value:oldA;
     const b=field==="第几天结束"?value:oldB;
-    if(a!=null&&b!=null&&b<a){setImportStatus("第几天结束不能早于开始",true);renderPlanTable();return}
+    if(a!=null&&b!=null&&b<a){setImportStatus("End day cannot be earlier than start day",true);renderPlanTable();return}
     if((field==="第几天开始"?oldA:oldB)===value){renderPlanTable();return}
     payload={name:field==="第几天开始"?"sys.plan.start_day":"sys.plan.end_day",value:value==null?0:value};
   }
   const backup=p[field];
   p[field]=value;                       /* Update local page first, roll back if platform write fails */
-  const label=p.任务||"(未命名)";
+  const label=p.任务||"(Untitled)";
   if(CRED_MISSING||!p.id){
-    setImportStatus(CRED_MISSING?"未加载凭证，改动仅在本页生效（未写入平台）":"已改本页（该行尚未落库）",true);
+    setImportStatus(CRED_MISSING?"Credentials not loaded — changes stay on this page (nothing is written)":"Changed here only (row not saved)",true);
     renderPlanTable();return;
   }
   try{
@@ -1568,10 +1567,10 @@ async function savePlanField(idx,field,raw){
       record:{id:p.id,payloadFieldList:[payload]}});
     syncPlansBackend();
     renderPlanTable();
-    setImportStatus("已保存「"+label+"」："+payload.name.replace(/^S\./,""));
+    setImportStatus('Saved "'+label+'"');
   }catch(err){
     p[field]=backup;
-    setImportStatus("保存失败："+err.message,true);
+    setImportStatus("Save failed: "+err.message,true);
     renderPlanTable();
   }
 }
@@ -1586,12 +1585,12 @@ function renderPlanTable(){
 
   if(!allPlans.length){
     const d=document.createElement("div");d.className="pt-empty";
-    d.textContent="该项目暂无计划：请先到项目计划页添加计划，再回来批量导入。";
+    d.textContent="No plans yet — add plans on the project plan page, then come back to import.";
     box.appendChild(d);updateImportSummary(items.length);return;
   }
   if(!items.length){
     const d=document.createElement("div");d.className="pt-empty";
-    d.textContent="该项目计划已全部进入任务进度，没有待处理的条目。可到项目计划页继续添加计划。";
+    d.textContent="All plans are already in task progress — nothing left to import. Add more on the project plan page.";
     box.appendChild(d);updateImportSummary(items.length);return;
   }
 
@@ -1624,7 +1623,7 @@ function renderPlanTable(){
     const cbWrap=document.createElement("div");cbWrap.className="pt-cb";
     const radio=document.createElement("input");radio.type="radio";radio.name="mileGroup";
     radio.checked=selected;radio.disabled=!ids.length;
-    radio.title=ids.length?"选择该里程碑（单选），自动全选其下 "+ids.length+" 条计划":"该里程碑暂无可导入的计划";
+    radio.title=ids.length?("Select this milestone to select all of its "+ids.length+" plans"):"This milestone has no importable plans";
     radio.addEventListener("click",ev=>{
       ev.stopPropagation();
       if(!selectMileGroup(mile,ids))return;
@@ -1635,13 +1634,13 @@ function renderPlanTable(){
     const toggle=document.createElement("button");
     toggle.type="button";toggle.className="pg-toggle";
     toggle.setAttribute("aria-expanded",String(expanded));
-    toggle.title=expanded?"收起该里程碑":"展开该里程碑";
+    toggle.title=expanded?"Collapse milestone":"Expand milestone";
     const caret=document.createElement("span");caret.className="pg-caret";caret.textContent="▼";
     const name=document.createElement("span");name.className="pg-name";name.textContent=mile;name.title=mile;
     const count=document.createElement("span");count.className="pg-count";
     function updateCount(){
       const picked=selected?checkedPlans.size:0;
-      count.textContent=list.length+" 条"+(picked?(" · 已选 "+picked):"");
+      count.textContent=list.length+" items"+(picked?(" · "+picked+" chosen"):"");
     }
     updateCount();
 
@@ -1669,7 +1668,7 @@ function renderPlanTable(){
         const cbWrap2=document.createElement("div");cbWrap2.className="pt-cb";
         const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected&&checkedPlans.has(key);
         cb.disabled=!p.id||!selected;
-        cb.title=!selected?"先选中所属里程碑（选中后默认全选）":(p.id?"勾选即导入；取消勾选可跳过这条":"该计划缺少记录 ID，无法导入");
+        cb.title=!selected?"Pick a milestone first (its plans are selected by default)":(p.id?"Checked items are imported; uncheck to skip":"This plan row has no record ID and cannot be imported");
         cb.addEventListener("click",ev=>{
           ev.stopPropagation();
           if(cb.checked)checkedPlans.add(key);else checkedPlans.delete(key);
@@ -1684,9 +1683,9 @@ function renderPlanTable(){
 
         /* Task, role, estimate points are read-only text; only checkbox import allowed */
         const task=document.createElement("div");task.className="pt-ro ci-task";
-        task.textContent=p.任务||"（未命名）";task.title=p.任务||"";
+        task.textContent=p.任务||"(Untitled)";task.title=p.任务||"";
         const roleCell=document.createElement("div");roleCell.className="pt-ro pt-role";roleCell.textContent=p.角色||"";roleCell.title=p.角色||"";
-        const pt=document.createElement("div");pt.className="pt-ro ci-pt";pt.textContent=Number(p.估点||0).toFixed(2);pt.title="估点";
+        const pt=document.createElement("div");pt.className="pt-ro ci-pt";pt.textContent=Number(p.估点||0).toFixed(2);pt.title="Points";
 
         /* Timeline Gantt bar: read-only display of start/end range */
         const track=makePlanTrack(p,days,idx,row);
@@ -1711,13 +1710,13 @@ function updateImportSummary(pendingCount){
   const panel=document.getElementById("importSummary");
   if(panel){
     const pick=currentMileGroup
-      ? (" · 里程碑「"+currentMileGroup+"」已选 "+checkedPlans.size+" 条")
-      : " · 未选里程碑";
-    panel.textContent="待处理 "+pendingCount+" 条 · 已在进度 "+(allPlans.length-pendingCount)+" 条"+pick;
+      ? (' · Milestone "'+currentMileGroup+'" selected '+checkedPlans.size)
+      : " · No milestone picked";
+    panel.textContent=pendingCount+" pending · "+(allPlans.length-pendingCount)+" in progress"+pick;
   }
   const btn=document.getElementById("importConfirm");
   if(btn){
-    btn.textContent=checkedPlans.size?("导入到任务进度（"+checkedPlans.size+"）"):"导入到任务进度";
+    btn.textContent=checkedPlans.size?("Import to task progress ("+checkedPlans.size+")"):"Import to task progress";
     btn.disabled=!checkedPlans.size;
   }
   const clearBtn=document.getElementById("planClearSel");
@@ -1725,17 +1724,17 @@ function updateImportSummary(pendingCount){
 }
 /* Open standalone page: lazy-load project plan */
 async function openImport(){
-  if(!currentProject){setStatus("请先选择签约项目",true);return}
+  if(!currentProject){setStatus("Select a signed project first",true);return}
   const sd=document.getElementById("startDate");
   if(!sd.value){const n=new Date();sd.value=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())}
   document.getElementById("importPage").classList.remove("hidden");
   const proj=DATA.projects.find(p=>p.id===currentProject)||{};
-  document.getElementById("importProj").textContent=(proj.name||"")+"（"+currentProject+"）"+(proj.unit?" · "+proj.unit:"");
+  document.getElementById("importProj").textContent=(proj.name||"")+" ("+currentProject+")"+(proj.unit?" · "+proj.unit:"");
   setImportStatus("");
   checkedPlans.clear();
   if(!plansLoaded){
-    document.getElementById("planRows").innerHTML='<div class="pt-empty">正在读取项目计划…</div>';
-    setImportStatus("首次进入需读取该项目全部计划，约 1–2 秒");
+    document.getElementById("planRows").innerHTML='<div class="pt-empty">Loading project plan…</div>';
+    setImportStatus("First visit loads all plans for this project (about 1–2 s)");
     const ok=await ensurePlans();
     if(!ok)return;
     setImportStatus("");
@@ -1780,7 +1779,7 @@ function batchSetStatus(text,isErr){
 function batchSyncButton(){
   const btn=document.getElementById("batchWrite");
   const ok=batchRows.filter(r=>!r.why.length).length;
-  btn.textContent=ok?("写入 "+ok+" 条"):"写入 0 条";
+  btn.textContent=ok?("Write "+ok+" rows"):"Write 0 rows";
   btn.disabled=!ok;
 }
 
@@ -1843,21 +1842,21 @@ function batchValidate(raw){
   return raw.map(r=>{
     const why=[];
     const task=String(r.任务||"").trim();
-    if(!task)why.push("任务为空");
+    if(!task)why.push("Task is empty");
     const pointRaw=String(r.估点==null?"":r.估点).replace(/[^\d.\-]/g,"");
     let point=pointRaw===""?0:Number(pointRaw);
-    if(!isFinite(point)||point<0){why.push("估点不是非负数字");point=0}
+    if(!isFinite(point)||point<0){why.push("Points is not a non-negative number");point=0}
     const dayCell=(v,label)=>{
       const s=String(v==null?"":v).trim();
       if(s==="")return null;
       const digits=s.replace(/[^\d]/g,"");
       if(digits==="")return null;           /* Text without digits like "Unscheduled" is treated as empty */
       const n=Math.round(Number(digits));
-      if(!isFinite(n)||n<1){why.push(label+"须为 ≥1 的整数或留空");return null}
+      if(!isFinite(n)||n<1){why.push(label+" must be an integer ≥ 1, or blank");return null}
       return n;
     };
-    const a=dayCell(r.第几天开始,"第几天开始"),b=dayCell(r.第几天结束,"第几天结束");
-    if(a!=null&&b!=null&&b<a)why.push("第几天结束早于开始");
+    const a=dayCell(r.第几天开始,"Start day"),b=dayCell(r.第几天结束,"End day");
+    if(a!=null&&b!=null&&b<a)why.push("End day is earlier than start");
     return {里程碑:String(r.里程碑||"").trim(),任务:task,角色:String(r.角色||"").trim(),估点:Number(point.toFixed(2)),
       第几天开始:a,第几天结束:b,why};
   });
@@ -1867,28 +1866,29 @@ function batchRender(){
   const box=document.getElementById("batchPreview");box.innerHTML="";
   if(!batchRows.length){
     const d=document.createElement("div");d.className="bp-empty";
-    d.textContent="拖入或选择 CSV / TSV / JSON 文件，在此预览与校验";
+    d.textContent="Drop or choose a CSV / TSV / JSON file to preview and validate";
     box.appendChild(d);
   }else{
     const head=document.createElement("div");head.className="bp-head";
-    ["#","里程碑","任务","角色","估点","开始","结束"].forEach(t=>{
-      const c=document.createElement("div");c.textContent=t;if(t==="估点")c.className="num";
+    ["#","Milestone","Task","Role","Points","Start","End"].forEach(t=>{
+      const c=document.createElement("div");c.textContent=t;if(t==="Points")c.className="num";
       head.appendChild(c);
     });
     box.appendChild(head);
     batchRows.forEach((r,i)=>{
       const row=document.createElement("div");
       row.className="bp-row"+(r.why.length?" bad":"");
-      const cell=(text,cls)=>{const d=document.createElement("div");d.textContent=text;if(cls)d.className=cls;d.title=text;return d};
+      const cell=(text,cls)=>{const d=document.createElement("div");d.textContent=text;if(cls)d.className=cls;if(cls==="idx")d.setAttribute("translate","no");d.title=text;return d};
       row.appendChild(cell(String(i+1),"idx"));
       row.appendChild(cell(r.里程碑||"—"));
-      row.appendChild(cell(r.任务||"(空)"));
+      row.appendChild(cell(r.任务||"(empty)"));
       row.appendChild(cell(r.角色||"—"));
       row.appendChild(cell(Number(r.估点||0).toFixed(2),"num"));
-      row.appendChild(cell(r.第几天开始==null?"未排期":"第 "+r.第几天开始+" 天"));
-      row.appendChild(cell(r.第几天结束==null?"未排期":"第 "+r.第几天结束+" 天"));
+      row.appendChild(cell(r.第几天开始==null?"Unscheduled":"Day "+r.第几天开始));
+      row.appendChild(cell(r.第几天结束==null?"Unscheduled":"Day "+r.第几天结束));
       if(r.why.length){
-        const w=document.createElement("div");w.className="why";w.textContent="跳过："+r.why.join("；");
+        const w=document.createElement("div");w.className="why";w.textContent="Skipped:";
+        r.why.forEach((why,i)=>{w.appendChild(document.createTextNode((i?" · ":" ")+why))});
         row.appendChild(w);
       }
       box.appendChild(row);
@@ -1896,7 +1896,7 @@ function batchRender(){
   }
   const ok=batchRows.filter(r=>!r.why.length).length;
   document.getElementById("batchSummary").textContent=batchRows.length
-    ? ("共 "+batchRows.length+" 行 · 可写入 "+ok+" 行"+(batchRows.length-ok?(" · 跳过 "+(batchRows.length-ok)+" 行"):""))
+    ? (batchRows.length+" rows · "+ok+" writeable"+(batchRows.length-ok?(" · "+(batchRows.length-ok)+" skipped"):""))
     : "";
   batchSyncButton();
 }
@@ -1908,11 +1908,11 @@ function batchAcceptText(text,name,asJson){
       const parsed=JSON.parse(text);
       const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed&&parsed.rows)?parsed.rows:
         (Array.isArray(parsed&&parsed.data)?parsed.data:[]));
-      if(!list.length)throw new Error("JSON 里没有数组数据（支持 [{里程碑,任务,...}] 或 {rows:[...]}）");
+      if(!list.length)throw new Error("JSON has no array data (supports [{milestone, task, ...}] or {rows: [...]})");
       raw=batchJsonRows(list);
     }else{
       const matrix=batchParseDelimited(text);
-      if(!matrix.length)throw new Error("文件为空或无法解析出表格");
+      if(!matrix.length)throw new Error("File is empty or has no parseable table");
       const map=batchHeaderMap(matrix[0]);
       const hasHeader=map["任务"]!=null;
       const body=hasHeader?matrix.slice(1):matrix;
@@ -1925,12 +1925,12 @@ function batchAcceptText(text,name,asJson){
     }
   }catch(err){
     batchRows=[];batchRender();
-    document.getElementById("batchSummary").textContent="解析失败："+err.message;
+    document.getElementById("batchSummary").textContent="Parse failed: "+err.message;
     return;
   }
   batchRows=batchValidate(raw);
   batchRender();
-  document.getElementById("batchFileName").textContent=name+"（"+batchRows.length+" 行）";
+  document.getElementById("batchFileName").textContent=name+" ("+batchRows.length+" rows)";
 }
 
 /* Prefer UTF-8; if replacement chars appear, re-decode as GBK (common encoding for Chinese CSV from Excel) */
@@ -1944,15 +1944,15 @@ function batchReadFile(file){
     }
     batchAcceptText(text,file.name,/\.json$/i.test(file.name));
   };
-  reader.onerror=()=>{document.getElementById("batchSummary").textContent="读取文件失败"};
+  reader.onerror=()=>{document.getElementById("batchSummary").textContent="Failed to read file"};
   reader.readAsArrayBuffer(file);
 }
 
 function openBatchImport(){
-  if(!currentProject){setStatus("请先选择签约项目",true);return}
+  if(!currentProject){setStatus("Select a signed project first",true);return}
   batchRows=[];
   document.getElementById("batchFile").value="";
-  document.getElementById("batchFileName").textContent="未选择文件（也可拖入到这里）";
+  document.getElementById("batchFileName").textContent="No file selected (you can also drop one here)";
   batchRender();
   document.getElementById("batchOverlay").classList.remove("hidden");
   batchSetStatus("");
@@ -1982,7 +1982,7 @@ document.getElementById("batchTpl").addEventListener("click",()=>{
   const content="\uFEFF里程碑,任务,角色,估点,第几天开始,第几天结束\n示例里程碑,示例任务,,3,1,2\n";
   const blob=new Blob([content],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download="项目计划导入模板.csv";
+  a.href=URL.createObjectURL(blob);a.download="project-plan-template.csv";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 });
 
@@ -1990,12 +1990,12 @@ document.getElementById("batchTpl").addEventListener("click",()=>{
 document.getElementById("batchWrite").addEventListener("click",async()=>{
   const picked=batchRows.filter(r=>!r.why.length);
   if(!picked.length)return;
-  if(CRED_MISSING){batchSetStatus("未加载凭证，无法写入平台",true);return}
+  if(CRED_MISSING){batchSetStatus("Credentials not loaded — cannot write to the platform",true);return}
   const btn=document.getElementById("batchWrite");btn.disabled=true;
   let ok=0;const failed=[];
   for(let i=0;i<picked.length;i++){
     const r=picked[i];
-    batchSetStatus("写入中 "+(i+1)+"/"+picked.length+"："+r.任务);
+    batchSetStatus("Writing "+(i+1)+"/"+picked.length+": "+r.任务);
     try{
       /* Omit empty fields: value:null in payload makes gateway return 500 */
       const fields=[
@@ -2014,12 +2014,12 @@ document.getElementById("batchWrite").addEventListener("click",async()=>{
       allPlans.push({id,_key:"b"+Date.now()+Math.random().toString(36).slice(2,6),project_id:currentProject,
         里程碑:r.里程碑,任务:r.任务,估点:r.估点,第几天开始:r.第几天开始,第几天结束:r.第几天结束,状态:"未下发"});
       ok++;
-    }catch(err){failed.push(r.任务+"："+err.message)}
+    }catch(err){failed.push(r.任务+": "+err.message)}
   }
   btn.disabled=false;
   syncPlansBackend();
   renderPlanTable();
-  const msg=failed.length?("批量导入完成：成功 "+ok+" 条，失败 "+failed.length+" 条（"+failed.join("；")+"）"):("批量导入完成：成功写入 "+ok+" 条");
+  const msg=failed.length?("Import finished: "+ok+" succeeded, "+failed.length+" failed"):("Import finished: "+ok+" written");
   batchSetStatus(msg,!!failed.length);
   setImportStatus(msg,!!failed.length);
   if(!failed.length){
@@ -2034,9 +2034,9 @@ let planEditingIndex=-1;
 function openPlanEditor(idx,isNew){
   planEditingIndex=idx;
   const p=allPlans[idx];if(!p)return;
-  document.getElementById("planEditTitle").textContent=isNew?"新增计划":"编辑计划";
+  document.getElementById("planEditTitle").textContent=isNew?"New plan":"Edit plan";
   const saveBtn=document.getElementById("planEditSave");
-  saveBtn.textContent=isNew?"创建":"保存";
+  saveBtn.textContent=isNew?"Create":"Save";
   saveBtn.disabled=false;
   document.getElementById("pMile").value=p.里程碑||"";
   document.getElementById("pTask").value=p.任务||"";
@@ -2076,20 +2076,20 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
   const point=Number(document.getElementById("pPoint").value||0);
   const ds=document.getElementById("pDayStart").value.trim();
   const de=document.getElementById("pDayEnd").value.trim();
-  if(!task){setImportStatus("任务名不能为空",true);return}
-  if(!isFinite(point)||point<0){setImportStatus("估点必须是非负数字",true);return}
+  if(!task){setImportStatus("Task name is required",true);return}
+  if(!isFinite(point)||point<0){setImportStatus("Points must be a non-negative number",true);return}
   const dayA=ds===""?null:Math.round(Number(ds));
   const dayB=de===""?null:Math.round(Number(de));
-  if(ds!==""&&(!isFinite(dayA)||dayA<1)){setImportStatus("第几天开始须为 ≥1 的整数，或留空",true);return}
-  if(de!==""&&(!isFinite(dayB)||dayB<1)){setImportStatus("第几天结束须为 ≥1 的整数，或留空",true);return}
-  if(dayA!=null&&dayB!=null&&dayB<dayA){setImportStatus("第几天结束不能早于开始",true);return}
+  if(ds!==""&&(!isFinite(dayA)||dayA<1)){setImportStatus("Start day must be an integer ≥ 1, or blank",true);return}
+  if(de!==""&&(!isFinite(dayB)||dayB<1)){setImportStatus("End day must be an integer ≥ 1, or blank",true);return}
+  if(dayA!=null&&dayB!=null&&dayB<dayA){setImportStatus("End day cannot be earlier than start day",true);return}
 
   const before={里程碑:p.里程碑,任务:p.任务,角色:p.角色,估点:p.估点,第几天开始:p.第几天开始,第几天结束:p.第几天结束};
   p.里程碑=mile;p.任务=task;p.角色=role;p.估点=Number(point.toFixed(2));
   p.第几天开始=dayA;p.第几天结束=dayB;
 
   if(CRED_MISSING){
-    setImportStatus("未加载凭证，改动仅在本页生效（未写入平台）",true);
+    setImportStatus("Credentials not loaded — changes stay on this page (nothing is written)",true);
     closePlanEditor();renderPlanTable();return;
   }
   const btn=document.getElementById("planEditSave");btn.disabled=true;
@@ -2112,7 +2112,7 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
         record:{payloadFieldList:base6.concat(dayFields,[{name:F_PLAN.status||"sys.plan.status",value:"未下发"}])}});
       const id=(typeof res==="string")?res:(res&&(res.recordId||res.id||(res.data&&(typeof res.data==="string"?res.data:res.data.recordId)))||"");
       p.id=id;p.状态="未下发";
-      setImportStatus("已新增「"+task+"」"+(id?("，记录 ID："+id):""));
+      setImportStatus('Added "'+task+'"'+(id?(" (record ID: "+id):""));
     }else{
       /* Only submit fields that actually changed; clearing "day N" sends 0 meaning unscheduled (not null) */
       const diff=[];
@@ -2123,10 +2123,10 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
       const oldA=planDayOf(before.第几天开始),oldB=planDayOf(before.第几天结束);
       if(oldA!==dayA)diff.push({name:"sys.plan.start_day",value:dayA==null?0:dayA});
       if(oldB!==dayB)diff.push({name:"sys.plan.end_day",value:dayB==null?0:dayB});
-      if(!diff.length){setImportStatus("未改动");btn.disabled=false;closePlanEditor();return}
+      if(!diff.length){setImportStatus("Unchanged");btn.disabled=false;closePlanEditor();return}
       await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.planTable,
         record:{id:p.id,payloadFieldList:diff}});
-      setImportStatus("已保存「"+task+"」："+diff.map(f=>f.name.replace(/^S\./,"")).join("、"));
+      setImportStatus('Saved "'+task+'"');
     }
     syncPlansBackend();
     btn.disabled=false;
@@ -2134,7 +2134,7 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
     renderPlanTable();
   }catch(err){
     btn.disabled=false;
-    setImportStatus((isNew?"新增":"保存")+"失败："+err.message,true);
+    setImportStatus((isNew?"Add":"Save")+" failed: "+err.message,true);
   }
 });
 
@@ -2208,12 +2208,12 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
   const role=document.getElementById("aRole").value.trim();
   const point=Number(document.getElementById("aPoint").value||0);
   const sv=document.getElementById("aStart").value,ev=document.getElementById("aEnd").value;
-  if(!task){setAddTaskStatus("任务名不能为空",true);return}
-  if(!isFinite(point)||point<0){setAddTaskStatus("估点必须是非负数字",true);return}
-  if(sv&&ev&&parseDay(ev)<parseDay(sv)){setAddTaskStatus("结束日期不能早于开始日期",true);return}
-  if(CRED_MISSING){setAddTaskStatus("未加载凭证，无法写入平台",true);return}
+  if(!task){setAddTaskStatus("Task name is required",true);return}
+  if(!isFinite(point)||point<0){setAddTaskStatus("Points must be a non-negative number",true);return}
+  if(sv&&ev&&parseDay(ev)<parseDay(sv)){setAddTaskStatus("End date cannot be earlier than start date",true);return}
+  if(CRED_MISSING){setAddTaskStatus("Credentials not loaded — cannot write to the platform",true);return}
   const btn=document.getElementById("addTaskSave");btn.disabled=true;
-  setAddTaskStatus("保存中…");
+  setAddTaskStatus("Saving…");
   try{
     /* add API DateTime only accepts "YYYY-MM-DD HH:mm:ss" string (number returns 500); omit when blank */
     const fields=[
@@ -2233,46 +2233,46 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
     /* Insert after the last row of this milestone to avoid duplicate groups at list bottom */
     let at=rows.length;
     for(let k=rows.length-1;k>=0;k--){
-      if((rows[k].里程碑||"未分里程碑")===doneMile){at=k+1;break}
+      if((rows[k].里程碑||"No milestone")===doneMile){at=k+1;break}
     }
     rows.splice(at,0,added);
     markClean(added);
     btn.disabled=false;
     resetAddTaskForm();
     render();
-    setAddTaskStatus("已添加「"+task+"」，可继续添加");
+    setAddTaskStatus('Added "'+task+'" — you can keep adding');
     const nextInput=document.getElementById("aTask");
     if(nextInput)try{nextInput.focus()}catch(e){}
-    setStatus("已添加「"+task+"」到「"+doneMile+"」");
+    setStatus('Added "'+task+'" to "'+doneMile+'"');
   }catch(err){
     btn.disabled=false;
-    setAddTaskStatus("添加失败："+err.message,true);
+    setAddTaskStatus("Add failed: "+err.message,true);
   }
 });
 
 /* ---- Delete: really delete record, restate then confirm ---- */
 async function removePlan(idx){
   const p=allPlans[idx];if(!p)return;
-  const label=(p.里程碑?p.里程碑+" / ":"")+(p.任务||"(未命名)");
-  if(!p.id){allPlans.splice(idx,1);renderPlanTable();setImportStatus("已移除未保存的条目「"+label+"」");return}
-  if(CRED_MISSING){setImportStatus("未加载凭证，无法删除平台记录",true);return}
-  if(!confirm("确认从「项目计划」表删除这条计划？\n\n"+label+"\n记录 ID："+p.id+"\n\n删除后不可恢复；已导入到任务进度的记录不受影响。"))return;
+  const label=(p.里程碑?p.里程碑+" / ":"")+(p.任务||"(Untitled)");
+  if(!p.id){allPlans.splice(idx,1);renderPlanTable();setImportStatus('Removed unsaved item "'+label+'"');return}
+  if(CRED_MISSING){setImportStatus("Credentials not loaded — cannot delete platform records",true);return}
+  if(!confirm('Delete "'+label+'"? This cannot be undone.'))return;
   try{
     await apiPost(CONF.removePath,{appName:CONF.app,tableName:CONF.planTable,record:{id:p.id}});
     checkedPlans.delete(planKey(p));
     allPlans.splice(idx,1);
     syncPlansBackend();
     renderPlanTable();
-    setImportStatus("已删除「"+label+"」");
+    setImportStatus('Deleted "'+label+'"');
   }catch(err){
-    setImportStatus("删除失败："+err.message,true);
+    setImportStatus("Delete failed: "+err.message,true);
   }
 }
 
 /* ---- Import checks: confirm dialog first, pick date for day 1 before writing task progress ---- */
 function openImportDate(){
-  if(CRED_MISSING){setImportStatus("未加载凭证，无法写入",true);return}
-  if(!checkedPlans.size){setImportStatus("未勾选任何可导入的计划",true);return}
+  if(CRED_MISSING){setImportStatus("Credentials not loaded — cannot write",true);return}
+  if(!checkedPlans.size){setImportStatus("No importable plans selected",true);return}
   const sd=document.getElementById("startDate");
   if(!sd.value){const n=new Date();sd.value=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())}
   document.getElementById("importDateOverlay").classList.remove("hidden");
@@ -2330,15 +2330,15 @@ document.getElementById("startDate").addEventListener("keydown",ev=>{
 });
 
 document.getElementById("importGo").addEventListener("click",async()=>{
-  if(CRED_MISSING){setImportStatus("未加载凭证，无法写入",true);return}
+  if(CRED_MISSING){setImportStatus("Credentials not loaded — cannot write",true);return}
   const startVal=document.getElementById("startDate").value;
   const base=parseDay(startVal);
-  if(base==null){setImportStatus("请填写第 1 天对应日期",true);return}
+  if(base==null){setImportStatus("Enter the date for day 1",true);return}
   const picked=allPlans.filter(p=>checkedPlans.has(planKey(p))&&p.id&&!planIssued(p));
-  if(!picked.length){setImportStatus("未勾选任何可导入的计划",true);return}
+  if(!picked.length){setImportStatus("No importable plans selected",true);return}
   DATA.start_date=startVal;
-  const btn=document.getElementById("importGo");btn.disabled=true;const btnLabel=btn.textContent;btn.textContent="提交中…";
-  setImportStatus("导入中 0/"+picked.length+"…");
+  const btn=document.getElementById("importGo");btn.disabled=true;const btnLabel=btn.textContent;btn.textContent="Submitting…";
+  setImportStatus("Importing 0/"+picked.length+"…");
   let ok=0;const failed=[],issueFailed=[];
   /* Pick owner from organization members by delivery unit+role; fetch failure does not block import, owner left empty */
   const proj=DATA.projects.find(p=>p.id===currentProject)||{};
@@ -2369,21 +2369,21 @@ document.getElementById("importGo").addEventListener("click",async()=>{
         负责人:member?member.name:"",负责人ID:member?member.userId:"",头像:member?member.avatar:"",风险:"normal",start:start||"",end:end||""};
       rows.push(added);
       markClean(added);
-      ok++;setImportStatus("导入中 "+ok+"/"+picked.length+"…");
+      ok++;setImportStatus("Importing "+ok+"/"+picked.length+"…");
       /* Task entered progress: write "Project Plan" status back to "issued" to avoid duplicate import */
       try{
         await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.planTable,
           record:{id:p.id,payloadFieldList:planIssuePayload()}});
         p.状态="已下发";
-      }catch(ie){issueFailed.push((p.任务||"-")+"："+ie.message)}
-    }catch(err){failed.push((p.任务||"-")+"："+err.message)}
+      }catch(ie){issueFailed.push((p.任务||"-")+": "+ie.message)}
+    }catch(err){failed.push((p.任务||"-")+": "+err.message)}
   }
   btn.disabled=false;btn.textContent=btnLabel;
   checkedPlans.clear();
   syncPlansBackend();
   if(ok){closeImportDate();closeImport()}   /* Return to task progress page after import */
-  let msg=failed.length?("导入成功 "+ok+" 条，失败 "+failed.length+" 条："+failed.join("；")):("导入成功 "+ok+" 条");
-  if(issueFailed.length)msg+="；其中 "+issueFailed.length+" 条计划状态回写失败（"+issueFailed.join("；")+"），请到项目计划页手动标记「已下发」";
+  let msg=failed.length?("Import finished: "+ok+" succeeded, "+failed.length+" failed"):("Import finished: "+ok+" written");
+  if(issueFailed.length)msg+="; "+issueFailed.length+" plan status write-back failed, mark them \"Issued\" on the project plan page manually";
   /* After creation re-read from task progress table: reload project, owner/avatar from platform response */
   let reloaded=true;
   if(ok){try{await loadProject(currentProject)}catch(e){reloaded=false}}
@@ -2459,7 +2459,7 @@ async function refreshRisk(row,quiet){
     if(next===prev)return true;
     row.风险=next;
     patchRowRisk(row);                             /* Update only this bar/card, do not rebuild whole DOM */
-    if(!quiet)setStatus("「"+(row.任务||"")+"」已保存，风险更新为"+riskLabel(row));
+    if(!quiet)setStatus('Updated "'+(row.任务||"")+'" — risk is now '+riskLabel(row));
     return true;
   }
   return false;
@@ -2483,14 +2483,14 @@ function patchRowRisk(row){
       top.appendChild(chip);
     }
     chip.className="risk-chip "+row.风险;
-    chip.textContent=row.风险==="high"?"高":"中";
+    chip.textContent=row.风险==="high"?"High":"Medium";
   }
 }
 
 function autoSaveRow(row){
   const label=row.任务||row.id||"";
   if(CRED_MISSING||!row.id){
-    setStatus("已修改「"+label+"」（只读模式，未写入平台）",true);
+    setStatus('Updated "'+label+'" (read-only mode, not saved to platform)',true);
     return Promise.resolve(false);
   }
   const fields=changedFields(row);
@@ -2505,12 +2505,11 @@ function autoSaveRow(row){
       await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.taskTable,
         record:{id:row.id,payloadFieldList:now}});
       BASE_STATE.set(row.id,submitted);
-      const names=now.map(f=>String(f.name).replace(/^S\./,"")).join("、");
-      setStatus("已保存「"+label+"」："+names);
+      setStatus('Saved "'+label+'"');
       refreshRisk(row,false);
       return true;
     }catch(err){
-      setStatus("「"+label+"」保存失败："+err.message,true);
+      setStatus('Save failed for "'+label+'": '+err.message,true);
       return false;
     }
   });
@@ -2529,7 +2528,7 @@ async function flushDirty(){
   if(!dirty.length)return true;
   await Promise.all(dirty.map(r=>rowChain.get(r.id)));
   if(!isDirtyAny())return true;
-  setStatus("有改动尚未确认保存，请核对当前项目。",true);
+  setStatus("You have unsaved changes — review the current project.",true);
   return false;
 }
 
@@ -2575,38 +2574,38 @@ function renderCards(){
   }).sort(compareProjectNoDesc);
   if(!list.length){
     const p=document.createElement("p");p.className="empty-state";
-    p.textContent=all.length?"没有匹配的项目":"没有进行中的签约项目";box.appendChild(p);return;
+    p.textContent=all.length?"No matching projects":"No active signed projects";box.appendChild(p);return;
   }
   list.forEach(project=>{
     const s=statOf(project.id);
     const card=document.createElement("article");
     card.className="project-card";card.tabIndex=0;card.setAttribute("role","button");
     card.dataset.pid=project.id||"";
-    card.setAttribute("aria-label","查看「"+(project.name||project.id||"未命名项目")+"」进度");
+    card.setAttribute("aria-label",'View progress of "'+(project.name||project.id||"Untitled project")+'"');
 
     const head=document.createElement("div");head.className="project-head";
-    const h=document.createElement("h3");h.textContent=project.name||"未命名项目";head.appendChild(h);
+    const h=document.createElement("h3");h.textContent=project.name||"Untitled project";head.appendChild(h);
     const status=project.status||"";
-    const chip=document.createElement("span");chip.className="project-chip";chip.dataset.v=status;chip.textContent=status||"未设置";head.appendChild(chip);
+    const chip=document.createElement("span");chip.className="project-chip";chip.dataset.v=status;chip.textContent=status||"Not set";head.appendChild(chip);
     card.appendChild(head);
 
     const meta=document.createElement("p");meta.className="project-meta";
-    meta.textContent=(project.id||"未编号")+" · "+(project.unit||"未分配交付单元");card.appendChild(meta);
+    meta.textContent=(project.id||"No ID")+" · "+(project.unit||"No delivery unit assigned");card.appendChild(meta);
 
     const summary=document.createElement("p");summary.className="project-summary";
     summary.textContent=s.count>0
-      ? (s.count+" 个任务 · "+s.milestones+" 个里程碑 · "+Number(s.points||0).toFixed(2)+" 点")
-      : "暂无任务";
+      ? (s.count+" tasks · "+s.milestones+" milestones · "+Number(s.points||0).toFixed(2)+" pts")
+      : "No tasks";
     card.appendChild(summary);
 
     const sched=document.createElement("p");sched.className="project-sched";
     sched.textContent=(s.minStart||s.maxEnd)
-      ? ("排期 "+(s.minStart?s.minStart.slice(5):"—")+" → "+(s.maxEnd?s.maxEnd.slice(5):"—"))
-      : "暂无排期";
+      ? ("Scheduled "+(s.minStart?s.minStart.slice(5):"—")+" → "+(s.maxEnd?s.maxEnd.slice(5):"—"))
+      : "Schedule TBD";
     card.appendChild(sched);
 
     const foot=document.createElement("div");foot.className="project-foot";
-    const enter=document.createElement("span");enter.className="project-enter";enter.textContent="查看进度 →";foot.appendChild(enter);
+    const enter=document.createElement("span");enter.className="project-enter";enter.textContent="View progress →";foot.appendChild(enter);
     card.appendChild(foot);
     box.appendChild(card);
   });
@@ -2618,7 +2617,7 @@ function showHome(){
   document.getElementById("backBtn").classList.add("hidden");
   document.getElementById("import").classList.add("hidden");
   document.getElementById("titleDivider").classList.add("hidden");
-  document.getElementById("pageTitle").textContent="任务进度";
+  document.getElementById("pageTitle").textContent="Task progress";
   document.getElementById("pageSub").classList.add("hidden");
   renderCards();
 }
@@ -2628,7 +2627,7 @@ function showDetail(project){
   document.getElementById("backBtn").classList.remove("hidden");
   document.getElementById("import").classList.remove("hidden");
   document.getElementById("titleDivider").classList.remove("hidden");
-  document.getElementById("pageTitle").textContent=project.name||"任务进度";
+  document.getElementById("pageTitle").textContent=project.name||"Task progress";
   const sub=document.getElementById("pageSub");
   sub.textContent=[project.id,project.unit].filter(Boolean).join(" · ");
   sub.classList.remove("hidden");
@@ -2731,7 +2730,7 @@ function syncTaskSelectionUi(){
   const bar=document.getElementById("taskSelBar");
   if(bar&&bar.classList)bar.classList.toggle("hidden",!(gantt&&count>0));
   const sc=document.getElementById("taskSelCount");
-  if(sc)sc.textContent="已选 "+count+" 条";
+  if(sc)sc.textContent=count+" selected";
   const del=document.getElementById("taskSelDelete");
   if(del)del.disabled=taskDeleting||!count;
 }
@@ -2748,12 +2747,12 @@ function openTaskMenu(x,y,id){
   const menu=document.getElementById("taskMenu");
   const head=document.getElementById("taskMenuHead");
   if(head){
-    head.textContent=picked.length>1?"已选 "+picked.length+" 条":((picked[0].里程碑||"未分里程碑")+" / "+(picked[0].任务||"未命名任务"));
+    head.textContent=picked.length>1?(picked.length+" selected"):((picked[0].里程碑||"No milestone")+" / "+(picked[0].任务||"Untitled task"));
     head.title=head.textContent;
   }
   const delBtn=document.getElementById("taskMenuDelete");
   if(delBtn){
-    delBtn.textContent=picked.length>1?"删除记录（"+picked.length+"）…":"删除记录…";
+    delBtn.textContent=picked.length>1?("Delete records ("+picked.length+")…"):"Delete record…";
     delBtn.disabled=taskDeleting||!picked.some(r=>r.id);
   }
   const clearBtn=document.getElementById("taskMenuClear");
@@ -2812,12 +2811,12 @@ function openTaskDeleteConfirm(anchor){
   closeTaskMenu();
   if(taskDeleting)return;
   const targets=selectedTaskRows().filter(r=>r.id);
-  if(!targets.length){showTaskToast("没有可删除的任务记录",true);return}
+  if(!targets.length){showTaskToast("No task records to delete",true);return}
   pendingTaskDelete=targets;
   const title=document.getElementById("delTasksTitle");
-  if(title)title.textContent="删除 "+targets.length+" 条任务进度？";
+  if(title)title.textContent="Delete "+targets.length+" task progress records?";
   const ok=document.getElementById("delTasksOk");
-  if(ok){ok.disabled=false;ok.textContent="删除"}
+  if(ok){ok.disabled=false;ok.textContent="Delete"}
   const cancel=document.getElementById("delTasksCancel");
   if(cancel)cancel.disabled=false;
   setTaskDeleteStatus("");
@@ -2837,10 +2836,10 @@ function closeTaskDeleteConfirm(){
 async function deleteSelectedTasks(){
   if(taskDeleting||!pendingTaskDelete||!pendingTaskDelete.length)return;
   const targets=pendingTaskDelete.slice();
-  if(CRED_MISSING){setTaskDeleteStatus("未加载凭证，无法删除平台记录",true);return}
+  if(CRED_MISSING){setTaskDeleteStatus("Credentials not loaded — cannot delete platform records",true);return}
   const pending=targets.map(r=>rowChain.get(r.id)).filter(Boolean);
   if(pending.length)await Promise.all(pending.map(p=>p.catch(()=>{})));
-  if(targets.some(r=>isDirty(r))){setTaskDeleteStatus("有改动尚未保存，请先核对后再删除",true);return}
+  if(targets.some(r=>isDirty(r))){setTaskDeleteStatus("Unsaved changes exist — review them before deleting",true);return}
   taskDeleting=true;
   const ok=document.getElementById("delTasksOk");
   const cancel=document.getElementById("delTasksCancel");
@@ -2850,7 +2849,7 @@ async function deleteSelectedTasks(){
   const deleted=[],failed=[];
   for(let i=0;i<targets.length;i++){
     const row=targets[i];
-    setTaskDeleteStatus("删除中 "+(i+1)+"/"+targets.length+"…");
+    setTaskDeleteStatus("Deleting "+(i+1)+"/"+targets.length+"…");
     try{
       await apiPost(CONF.removePath,{appName:CONF.app,tableName:CONF.taskTable,record:{id:row.id}});
       deleted.push(row);
@@ -2877,16 +2876,16 @@ async function deleteSelectedTasks(){
   pendingTaskDelete=null;
   const pop=document.getElementById("delTasksPop");
   if(pop)pop.classList.add("hidden");
-  if(ok){ok.disabled=false;ok.textContent="删除"}
+  if(ok){ok.disabled=false;ok.textContent="Delete"}
   if(cancel)cancel.disabled=false;
   setTaskDeleteStatus("");
   if(failed.length){
     const first=failed[0].err&&failed[0].err.message?failed[0].err.message:String(failed[0].err||"");
-    const msg="已删除 "+deleted.length+" 条，删除失败 "+failed.length+" 条："+first+(failed.length>1?"（其余失败请刷新后核对）":"");
+    const msg="Deleted "+deleted.length+" task progress records, failed to delete "+failed.length+": "+first;
     showTaskToast(msg,true);
     setStatus(msg,true);
   }else{
-    const msg="已删除 "+deleted.length+" 条任务进度记录";
+    const msg="Deleted "+deleted.length+" task progress records";
     showTaskToast(msg,false);
     setStatus(msg);
   }
@@ -2959,7 +2958,7 @@ async function deleteSelectedTasks(){
     ev.preventDefault();
     closeTaskTree();
     const id=line.dataset.rid||"";
-    if(!id){showTaskToast("该任务缺少记录 ID，无法操作",true);return}
+    if(!id){showTaskToast("This task has no record ID, so it cannot be operated on",true);return}
     openTaskMenu(ev.clientX,ev.clientY,id);
   });
   const selAll=document.getElementById("taskSelAll");
@@ -3023,7 +3022,7 @@ async function deleteSelectedTasks(){
   /* Project card list ⇄ detail: hash driven; check in-flight changes before returning to list */
   const goHome=async()=>{
     if(isDirtyAny()){
-      setStatus("正在核对当前项目的改动…");
+      setStatus("Checking changes in the current project…");
       const saved=await flushDirty();
       if(!saved)return;
     }
@@ -3059,7 +3058,7 @@ async function deleteSelectedTasks(){
   });
   document.getElementById("import").addEventListener("click",openImport);
   document.getElementById("importBack").addEventListener("click",closeImport);
-  if(CRED_MISSING){const w=document.getElementById("warn");w.textContent="未加载同目录 timus-cred.js，当前为只读预览（可拖动、可编辑，但不会写入平台）。需要写入时让助手重新生成页面。";w.classList.remove("hidden");document.getElementById("import").disabled=true}
+  if(CRED_MISSING){const w=document.getElementById("warn");w.textContent="timus-cred.js not found next to this file — read-only preview. Ask the assistant to regenerate the page when writing is needed.";w.classList.remove("hidden");document.getElementById("import").disabled=true}
   route();
   let t=null;window.addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(()=>{if(!document.getElementById("detailView").classList.contains("hidden"))render()},150)});
 })();

@@ -4,9 +4,9 @@ UTF-8, all text is customer-facing. `actions` must contain exactly three items w
 
 ```json
 {
- "industry": "软件开发与系统集成",
- "management": "瀑布为主，个别项目试敏捷",
- "ai": {"touch": "需求录入、周报汇总", "compare": "周报从半天压到十分钟，靠印象，没有系统对比"},
+ "industry": "Software development and system integration",
+ "management": "Mostly waterfall, a few projects try agile",
+ "ai": {"touch": "Requirement entry, weekly report summary", "compare": "Weekly reports went from half a day to ten minutes, based on impressions with no systematic comparison"},
  "managers": 20,
  "cost": 30000,
  "margin": 20,
@@ -14,31 +14,31 @@ UTF-8, all text is customer-facing. `actions` must contain exactly three items w
  "expectRoi": 3,
  "reliability": {"describe": 0.6, "owner": 0.5, "proof": 0.4},
  "summary": [
-  "管理方式停在瀑布为主、个别项目试敏捷，两套流程并存，流程本身没人专职维护。",
-  "AI 只在需求录入和周报两个点上被个人使用，结果仍靠人汇总，拆解与排期还是人做。",
-  "建议先把记录口径统一，再把需求与周报两个环节嵌进流程，最后才谈多环节串联。"
+  "The management approach stays mostly waterfall with a few agile projects; two processes coexist and nobody maintains the process full time.",
+  "AI is used by individuals only for requirement entry and weekly reports; results are still summarized by hand, and breakdown and scheduling are still manual.",
+  "Recommend unifying the recording standard first, then embedding requirements and weekly reports into the process, and only then discussing multi-step integration."
  ],
- "business": {"mix": [{"name": "软件开发", "share": 100}]},
- "priority": {"concern": "项目越做越累，AI 试了不少但说不清值不值", "advice": "先把记录口径统一，再把一个环节嵌进流程", "reason": "记录口径不统一，AI 的输入和结果都没法定人核对"},
+ "business": {"mix": [{"name": "Software development", "share": 100}]},
+ "priority": {"concern": "Projects get harder as they grow; AI has been tried a lot but it is unclear whether it pays off", "advice": "Unify the recording standard first, then embed one step into the process", "reason": "Recording standards are inconsistent, so nobody can verify AI inputs and results"},
  "diagnosis": {
-  "q6": {"level": 2, "evidence": "瀑布为主，个别项目试敏捷，两套流程同时跑，没有专职流程负责人。", "headline": "两套流程并存，谁维护说不清"},
-  "q7": {"level": 1, "evidence": "AI 只在个人手里写文档、查资料，拆解与排期仍是人做，流程没有变化。", "headline": "AI 停在个人单点"},
-  "q8": {"level": 2, "evidence": "有多维表格在记，但字段与责任人不统一，改动靠问人对。", "headline": "有表但没有统一口径"},
-  "q9": {"level": 3, "evidence": "结案后一周内财务能按实际成本算出单项目毛利，变更未计入。", "headline": "能算毛利，变更没进口径"},
-  "q10": {"level": 2, "evidence": "问题有记录，但从发现到关闭的路径不固定，复发的没人统计。", "headline": "问题在记，闭环不稳"}
+  "q6": {"level": 2, "evidence": "Mostly waterfall with a few agile projects; two processes run in parallel and there is no dedicated process owner.", "headline": "Two processes coexist and nobody is clearly responsible for maintaining them"},
+  "q7": {"level": 1, "evidence": "AI only writes documents and looks up information in individuals' hands; breakdown and scheduling are still manual and the process has not changed.", "headline": "AI stuck at individual single points"},
+  "q8": {"level": 2, "evidence": "A multi-dimensional table records work, but fields and owners are inconsistent and changes rely on asking people.", "headline": "Tables exist but without a unified standard"},
+  "q9": {"level": 3, "evidence": "Within a week after closing, finance can calculate single-project gross margin at actual cost, but changes are not included.", "headline": "Gross margin can be calculated, changes are out of the standard"},
+  "q10": {"level": 2, "evidence": "Issues are recorded, but the path from discovery to closure is not fixed and recurrences are not counted.", "headline": "Issues are recorded but the loop is unstable"}
  },
  "actions": [
-  {"name": "统一记录口径与人机分工", "flow": "定字段与责任人，写清人拍板、AI 记事的交接点。", "tasks": {"制度梳理": 6, "模板落地": 4}},
-  {"name": "把需求与周报嵌进流程", "flow": "需求从唯一入口进，周报由智能体汇总，人只确认。", "tasks": {"流程定制": 5, "培训陪跑": 3}},
-  {"name": "质量闭环与前后对比", "flow": "缺陷关闭周期与重复问题数进同一张看板。", "tasks": {"看板配置": 5, "系统对接": 5}}
+  {"name": "Unify recording standards and human-AI division of labor", "flow": "Define fields and owners, and make clear the handover point where humans decide and AI records.", "tasks": {"Policy review": 6, "Template rollout": 4}},
+  {"name": "Embed requirements and weekly reports into the process", "flow": "Requirements enter through a single entry point; weekly reports are summarized by the agent and humans only confirm.", "tasks": {"Process customization": 5, "Training and coaching": 3}},
+  {"name": "Quality loop and before/after comparison", "flow": "Defect closure cycle and recurring issue count go onto the same dashboard.", "tasks": {"Dashboard setup": 5, "System integration": 5}}
  ],
  "plan": [
-  {"phase": "0–2 周", "action": "拿两个项目统一字段与责任人，改动留痕", "owner": "一号位指定的项目总监", "leading": "字段完整率 ≥ 80%", "stop": "两周后仍各人各表即暂停"},
-  {"phase": "3–6 周", "action": "需求入口与周报嵌进流程，AI 出结果人直接用", "owner": "项目经理 + 产品经理", "leading": "两个环节有人核对且有记录", "stop": "AI 出错无人核即停"},
-  {"phase": "7–12 周", "action": "缺陷关闭周期与重复问题数上看板，做一次前后对比", "owner": "项目总监 + 质量负责人", "leading": "至少一个数字有前后对比", "stop": "对比取不到数不升级"}
+  {"phase": "Weeks 0–2", "action": "Pick two projects to unify fields and owners, leaving an audit trail for changes", "owner": "Project director appointed by the top leader", "leading": "Field completeness ≥ 80%", "stop": "Pause if everyone is still on their own table after two weeks"},
+  {"phase": "Weeks 3–6", "action": "Embed requirements entry and weekly reports into the process so AI output is used directly", "owner": "Project manager + product manager", "leading": "Both steps are checked by someone and recorded", "stop": "Stop if AI makes errors that nobody checks"},
+  {"phase": "Weeks 7–12", "action": "Put defect closure cycle and recurring issue counts on the dashboard and run one before/after comparison", "owner": "Project director + quality lead", "leading": "At least one metric has a before/after comparison", "stop": "Do not scale up if the comparison cannot get numbers"}
  ],
- "decisions": ["是否先拿两个项目统一记录口径", "由谁出任项目总监并授权", "是否按首年投入确认范围与报价"],
- "gaps": ["流程责任人未定", "无系统化的 AI 触点", "无关闭验收人"]
+ "decisions": ["Whether to unify recording standards on two projects first", "Who will serve as project director with authority", "Whether to confirm scope and quote based on first-year investment"],
+ "gaps": ["Process owner not assigned", "No systematic AI touchpoints", "No closing acceptance owner"]
 }
 ```
 

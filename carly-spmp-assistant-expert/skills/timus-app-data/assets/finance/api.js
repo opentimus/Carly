@@ -15,7 +15,7 @@ const PAGE_PATH = "/internal/lowcode/normal/app/table/record/page";
 
 async function api(path, table, extra) {
   const body = {...extra, appName: table.app_name, tableName: table.table_name};
-  if(body.appName!=="SPMP" || !body.tableName) throw new Error("财务页面仅允许访问 SPMP");
+  if(body.appName!=="SPMP" || !body.tableName) throw new Error("Finance pages are limited to SPMP");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT);
   let res, data;
@@ -26,16 +26,16 @@ async function api(path, table, extra) {
     });
     data = await res.json();
   } catch (e) {
-    const msg = e.name === "AbortError" ? "请求超时" :
-      res ? "网关响应无效（HTTP " + res.status + "）" : e.message;
-    throw Object.assign(new Error(path.startsWith(PAGE_PATH) ? msg : "写入结果未知，请刷新核对"), {network: true});
+    const msg = e.name === "AbortError" ? "Request timed out" :
+      res ? "Invalid gateway response (HTTP " + res.status + ")" : e.message;
+    throw Object.assign(new Error(path.startsWith(PAGE_PATH) ? msg : "Write result unknown — refresh to verify"), {network: true});
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok || data?.errorCode || data?.success===false || !data) {
     const msg = data?.errorMessage || data?.errorCode || "HTTP " + res.status;
     const network = res.status >= 500 || !data;
-    throw Object.assign(new Error(network && !path.startsWith(PAGE_PATH) ? "写入结果未知，请刷新核对" : msg), {network});
+    throw Object.assign(new Error(network && !path.startsWith(PAGE_PATH) ? "Write result unknown — refresh to verify" : msg), {network});
   }
   return data.data || data;
 }
@@ -47,7 +47,7 @@ async function readRows(table) {
   for(let page=1; page<=200; page++){
     const extra = cursor ? "&pageToken="+encodeURIComponent(cursor) : "";
     const data = await api(PAGE_PATH+"?pageNum="+page+"&pageSize=100"+extra, table, {record});
-    if(!Array.isArray(data.rows)) throw new Error(table.table_name+" 缺少数据行");
+    if(!Array.isArray(data.rows)) throw new Error(table.table_name+" missing data rows");
     rows.push(...data.rows);
     total = Number(data.total || total);
     if(total && rows.length>=total) return rows;
@@ -56,7 +56,7 @@ async function readRows(table) {
     if(!data.rows.length || (cursor && seen.has(cursor))) break;
     if(cursor) seen.add(cursor);
   }
-  throw new Error(table.table_name+" 分页未完成，请刷新核对");
+  throw new Error(table.table_name+" pagination is incomplete — refresh to verify");
 }
 
 // Category path is display-only. Transactions link by pricing ID, not by billing item ID shared by multiple sub-items.
@@ -68,7 +68,7 @@ async function priceCatalog() {
     const map = mapOf(row), value = key => textOf(map[D.prices.fields[key]]).trim();
     const pid = value("id"), cid = value("project"), bill = value("item");
     const parts = bill.split("-").map(s=>s.trim()).filter(Boolean);
-    if(!parts.length) parts.push("未分类");
+    if(!parts.length) parts.push("Uncategorized");
     let code = "";
     for(const name of parts){
       const key = JSON.stringify([code,name]);
@@ -87,7 +87,7 @@ async function priceCatalog() {
                   price:value("price")==="" ? NaN : Number(value("price"))};
     lines.push(line);
     if(!pid) continue;
-    if(prices.has(pid)) throw new Error("存在重复定价 ID，请先核对定价标准");
+    if(prices.has(pid)) throw new Error("Duplicate pricing IDs — check the pricing standard first");
     prices.set(pid,line);
   }
   return {lines,prices,subjects:[...nodes.values()],bills};
@@ -95,7 +95,7 @@ async function priceCatalog() {
 
 function ledgerFields(pricing,kind,qty,deadline){
   if(!pricing || !["应收","应付"].includes(kind) || !Number.isFinite(qty) || qty<=0 || !deadline)
-    throw new Error("请核对定价 ID、收支方向、数量和截止日");
+    throw new Error("Check pricing ID, flow direction, quantity and due date");
   const f=D.ledger.fields;
   return [{name:f.pricing,value:[{text:pricing,type:"text"}]}, {name:f.kind,value:kind},
     {name:f.qty,value:qty}, {name:f.deadline,value:deadline}];

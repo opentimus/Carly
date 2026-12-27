@@ -13,30 +13,30 @@ __STYLE_CSS__</style>
   <div class="brand"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8 8v8m4-8v5m4-5v3"/></svg>__PAGE_TITLE__</div>
   <div class="tools">
     <div class="filt">
-      <button class="ghost filt-trigger" id="btnFilt" title="项目 / 需求筛选">
+      <button class="ghost filt-trigger" id="btnFilt" title="Project / requirement filter">
         <span class="fi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/></svg></span>
-        <span class="tx" id="filtTx">未选项目</span>
+        <span class="tx" id="filtTx">No project selected</span>
         <span class="dot" id="filtDot" hidden></span>
         <span class="caret">▾</span>
       </button>
       <div class="fpanel" id="filtPanel">
-        <div class="fp-search fp-search-top"><input id="fpSearch" placeholder="搜索项目 / 需求 / 项目ID" autocomplete="off"></div>
+        <div class="fp-search fp-search-top"><input id="fpSearch" placeholder="Search project / requirement / project ID" autocomplete="off"></div>
         <div class="fp-sec">
-          <div class="fp-hd"><b>项目</b><span class="rs-cnt" id="fpProjCnt"></span>
-            <button class="fp-add" id="fpProjAdd" title="引入签约项目">+</button></div>
+          <div class="fp-hd"><b>Project</b><span class="rs-cnt" id="fpProjCnt"></span>
+            <button class="fp-add" id="fpProjAdd" title="Add signed project">+</button></div>
           <div class="fp-form" id="fpProjForm" hidden></div>
           <div class="fp-list" id="fpProjList"></div>
         </div>
         <div class="fp-sec">
-          <div class="fp-hd"><b>需求</b><span class="rs-cnt" id="fpReqCnt"></span>
-            <button class="fp-add" id="fpReqAdd" title="在当前项目下新增需求">+</button></div>
+          <div class="fp-hd"><b>Requirement</b><span class="rs-cnt" id="fpReqCnt"></span>
+            <button class="fp-add" id="fpReqAdd" title="Add requirement to current project">+</button></div>
           <div class="fp-form" id="fpReqForm" hidden></div>
           <div class="fp-list" id="fpReqList"></div>
         </div>
         <div class="fp-foot">
-          <button class="ghost" id="fpAll">全选需求</button>
-          <button class="ghost" id="fpNone">清空需求</button>
-          <button class="primary" id="fpDone">完成</button>
+          <button class="ghost" id="fpAll">Select all requirements</button>
+          <button class="ghost" id="fpNone">Clear requirements</button>
+          <button class="primary" id="fpDone">Done</button>
         </div>
       </div>
     </div>

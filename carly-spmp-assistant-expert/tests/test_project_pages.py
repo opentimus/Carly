@@ -1,4 +1,4 @@
-"""项目计划与进度的离线回归测试。"""
+"""Offline regression tests for project plans and progress."""
 import json
 from pathlib import Path
 import subprocess
@@ -179,7 +179,7 @@ class ProjectPageTests(unittest.TestCase):
             page = preview(kind, "", {}, True)
             self.assertNotIn("</script>项目", page)
             self.assertNotIn("__API_JS__", page)
-            script = page.split("<script>")[1].split("</script>")[0]
+            script = page.split("<script>")[-1].split("</script>")[0]
             subprocess.run(["node", "--check", "-"], input=script, text=True, check=True)
             if kind == "plan":
                 self.assertNotIn("planProject", page)

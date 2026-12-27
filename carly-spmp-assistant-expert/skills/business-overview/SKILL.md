@@ -1,6 +1,6 @@
 ---
 name: business-overview
-description: Business Overview (经营全景), a coarse-grained business framework diagram that shows the closed loop from channel acquisition to financial operations from a pure business perspective.（ZH：经营全景、粗颗粒业务框架图，纯业务视角展示从渠道获客到财务经营的闭环。）
+description: Business Overview, a coarse-grained business framework diagram that shows the closed loop from channel acquisition to financial operations from a pure business perspective.
 
 ---
 

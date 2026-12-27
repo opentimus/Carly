@@ -16,7 +16,7 @@ from pack_lib import load_pack, resolve_field, resolve_app, resolve_table  # noq
 
 DEFAULT_APP = "03.SPMP.TIMUS"
 STATUS_FALLBACK = ["产品", "设计", "开发", "测试", "上线"]
-# Defect status: the drawer shows non-accepted defects and cycles 待启动 -> 处理中 -> 已完成 on click.
+# Defect status: the drawer shows non-accepted defects and cycles through the open defect statuses on click.
 BUG_FALLBACK = ["待启动", "处理中", "已完成", "已验收"]
 BUG_DONE = "已验收"
 PACK = SCRIPTS.parent / "references" / "timus-team.yaml"

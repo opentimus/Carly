@@ -59,8 +59,8 @@ async function apiPost(path, payload){
     res = await fetch(base + path, options);
   }catch(err){
     // Write may already have taken effect; only queries can retry via another route.
-    if(!query) throw new Error("网络中断，写入结果未知，请刷新核对");
-    if(LOCAL_PAGE) throw new Error("本机页面服务已退出，请重新运行 python3 -S runtime/open.py 打开页面");
+    if(!query) throw new Error("Network interrupted — write result unknown, refresh to verify");
+    if(LOCAL_PAGE) throw new Error("The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.");
     if(!CRED.relay) throw err;
     const fallback = base === CRED.relay ? CRED.apiBase : CRED.relay;
     res = await fetch(fallback + path, options);
@@ -68,8 +68,8 @@ async function apiPost(path, payload){
   }
   let data;
   try{ data = await res.json(); }
-  catch{ throw new Error(query ? "网关返回非 JSON（HTTP " + res.status + "）" : "写入结果未知，请刷新核对"); }
-  if(!query && res.status === 502) throw new Error("网关连接中断，写入结果未知，请刷新核对");
+  catch{ throw new Error(query ? "Gateway returned non-JSON (HTTP " + res.status + ")" : "Write result unknown — refresh to verify"); }
+  if(!query && res.status === 502) throw new Error("Gateway connection dropped — write result unknown, refresh to verify");
   if(!data || !res.ok || data.errorCode || data.success===false)
     throw new Error(data?.errorMessage || data?.errorCode || data?.message || ("HTTP " + res.status));
   return decodeBody(data.data || data, tableKey);
@@ -93,5 +93,5 @@ async function readRows(appName, tableName, names, pageSize=100, queryFieldList,
     if(!data.rows.length || (token&&seen.has(token)))break;
     if(token)seen.add(token);
   }
-  throw new Error(tableName+" 数据未加载完整，请刷新核对");
+  throw new Error(tableName+" data did not load fully — refresh to verify");
 }

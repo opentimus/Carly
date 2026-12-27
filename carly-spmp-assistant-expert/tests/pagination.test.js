@@ -25,5 +25,5 @@ test("分页中断、重复游标或业务拒绝时不展示部分数据",async(
     [{rows:[1],total:2},{rows:[]}],
     [{rows:[1],pageToken:"x"},{rows:[2],pageToken:"x"}],
     [{rows:[1],success:false,message:"拒绝"}]
-  ])await assert.rejects(simulate(pages).read(),/未加载完整|拒绝/);
+  ])await assert.rejects(simulate(pages).read(),/did not load fully|拒绝/);
 });

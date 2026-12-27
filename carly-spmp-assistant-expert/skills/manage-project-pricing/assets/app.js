@@ -15,7 +15,7 @@ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g, c => ({"&":"&amp
 function money(v){return "¥" + (Number(v)||0).toFixed(2);}
 function setConn(text, kind){
   const box=$("connText"), host=box.parentElement;
-  const quiet=!text||text.indexOf("已连接")===0;
+  const quiet=!text||text.indexOf("Connected")===0;
   host.classList.toggle("hidden",quiet);
   if(quiet)return;
   box.textContent=text;$("connDot").className="dot"+(kind?" "+kind:"");
@@ -61,7 +61,7 @@ function buildIndex(){
   roots.sort((a,b)=>cmpCode(a.code,b.code)).forEach(r=>walk(r,[]));
   billings.forEach(b=>{
     if(billInfo.has(b.id))return;
-    const obj=Object.assign({},b,{path:[b.subject||"未分类"]});
+    const obj=Object.assign({},b,{path:[b.subject||"Uncategorized"]});
     billInfo.set(b.id,obj);
     if(b.fid)billByFid.set(b.fid,obj);
   });
@@ -84,7 +84,7 @@ function cmpCodeLike(a,b){const x=String(a||""),y=String(b||"");return x<y?-1:x>
 async function loadAll(silent){
   if(!silent)$("skeleton").classList.remove("hidden");
   $("errBar").classList.add("hidden");
-  if(!silent)setConn("加载中…","");
+  if(!silent)setConn("Loading…","");
   try{
     const [catalog, projects]=await Promise.all([priceCatalog(),readRows(D.projects)]);
     subjects=catalog.subjects;
@@ -102,12 +102,12 @@ async function loadAll(silent){
     });
     const all=[...contracts.values()].flat();
     const bids=new Set(all.map(r=>r.bid));
-    $("stats").innerHTML='<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>签约项目 <b>'+projectList.length+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9"/></svg>已定价 <b>'+contracts.size+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>定价明细 <b>'+all.length+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6l10 10-6 6zM8 8h.01"/></svg>计费项 <b>'+bids.size+'</b></span>';
-    render();setConn("已连接 · 可查看与新增","");
-  }catch(e){showError("加载失败："+e.message);setConn("连接异常","err");}
+    $("stats").innerHTML='<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>Signed projects <b>'+projectList.length+'</b></span>'
+      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9"/></svg>Priced <b>'+contracts.size+'</b></span>'
+      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Pricing details <b>'+all.length+'</b></span>'
+      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6l10 10-6 6zM8 8h.01"/></svg>Billing item <b>'+bids.size+'</b></span>';
+    render();setConn("Connected · ready to view and add","");
+  }catch(e){showError("Failed to load: "+e.message);setConn("Connection error","err");}
   finally{$("skeleton").classList.add("hidden");}
 }
 function showError(msg){$("errBar").textContent=msg;$("errBar").classList.remove("hidden");}
@@ -123,22 +123,22 @@ function render(){
     const units=new Set(rows.map(r=>r.unit).filter(Boolean)).size;
     const bills=new Set(rows.map(r=>r.bid)).size;
     cards.push('<article class="cust-card" tabindex="0" data-card="'+esc(cid)+'">'+
-      '<div class="cust-head"><h3>'+esc(projectLabel(cid))+'</h3>'+(rows.length?'<span class="chip">'+rows.length+' 条定价</span>':'<span class="chip plain">未定价</span>')+'</div>'+
-      '<p class="cust-meta">'+esc(cid)+' · '+bills+' 个计费项</p>'+
-      '<p class="cust-meta">'+units+' 个计费子项</p>'+
-      '<div class="cust-foot"><span class="cust-ops"><button type="button" class="icon-btn" data-open="'+esc(cid)+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>查看明细</button></span></div></article>');
+      '<div class="cust-head"><h3>'+esc(projectLabel(cid))+'</h3>'+(rows.length?'<span class="chip">'+rows.length+' pricing rows</span>':'<span class="chip plain">Not priced</span>')+'</div>'+
+      '<p class="cust-meta">'+esc(cid)+' · '+bills+' billing items</p>'+
+      '<p class="cust-meta">'+units+' sub-items</p>'+
+      '<div class="cust-foot"><span class="cust-ops"><button type="button" class="icon-btn" data-open="'+esc(cid)+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>View details</button></span></div></article>');
   });
   $("cards").innerHTML=cards.join("");
-  $("empty").textContent=ids.length?"没有匹配的项目 · 试试换个关键词":"还没有签约项目 · 先到项目管理签约";
+  $("empty").textContent=ids.length?"No matching projects · try another keyword":"No signed projects yet · sign projects in Project first";
   filterCards();
   if(activeCid)renderDetail(activeCid);
 }
-function rowSubject(r){const b=billOf(r.bid);return (b&&b.path&&b.path[b.path.length-1])||subjectNameOf(b,r.subject)||"未分类";}
+function rowSubject(r){const b=billOf(r.bid);return (b&&b.path&&b.path[b.path.length-1])||subjectNameOf(b,r.subject)||"Uncategorized";}
 function renderDetail(cid){
   activeCid=cid;const rows=contracts.get(cid)||[];
   $("dpCid").textContent=projectLabel(cid);
-  $("dpMeta").textContent=[cid,rows.length+" 条明细",new Set(rows.map(r=>r.bid)).size+" 个计费项"].join(" · ");
-  $("detailSummary").innerHTML=[["项目编号",cid],["定价明细",rows.length+" 条"],["计费项",new Set(rows.map(r=>r.bid)).size+" 个"],["计费子项",new Set(rows.map(r=>r.unit).filter(Boolean)).size+" 个"]]
+  $("dpMeta").innerHTML=[esc(cid),rows.length+" details",new Set(rows.map(r=>r.bid)).size+" billing items"].map(x=>'<span>'+x+'</span>').join('<span> · </span>');
+  $("detailSummary").innerHTML=[["Project ID",cid],["Pricing details",rows.length],["Billing item",new Set(rows.map(r=>r.bid)).size],["Sub item",new Set(rows.map(r=>r.unit).filter(Boolean)).size]]
     .map(([k,v])=>'<div class="summary-item"><span>'+esc(k)+'</span><strong title="'+esc(v)+'">'+esc(v)+'</strong></div>').join("");
   // Details: flatten all pricing rows, keep only billing sub-item and unit price
   const shown=rows.slice().sort((a,b)=>String(a.unit||"").localeCompare(String(b.unit||""),"zh"));
@@ -147,21 +147,21 @@ function renderDetail(cid){
   shown.forEach(r=>{
     if(editLineId===r.id){
       body+='<tr class="dedit" data-row="'+esc(r.id)+'">';
-      body+='<td><input data-el="unit" placeholder="计费子项" value="'+esc(editLine.unit)+'"></td>';
+      body+='<td><input data-el="unit" placeholder="Sub item" value="'+esc(editLine.unit)+'"></td>';
       body+='<td><input class="di-price" data-el="price" type="number" min="0.01" step="0.01" value="'+esc(editLine.price)+'"></td>';
-      body+='<td><div class="dedit-act"><button class="btn sm primary" data-el-save>保存</button>'
-        +'<button class="btn sm" data-el-cancel>取消</button></div></td></tr>';
+      body+='<td><div class="dedit-act"><button class="btn sm primary" data-el-save>Save</button>'
+        +'<button class="btn sm" data-el-cancel>Cancel</button></div></td></tr>';
       return;
     }
     body+='<tr data-row="'+esc(r.id)+'">';
-    body+='<td class="dunit">'+esc(r.unit||"未填计费子项")+'</td>';
+    body+='<td class="dunit">'+esc(r.unit||"No billing sub-item")+'</td>';
     body+='<td class="dprice">'+money(r.price)+'</td>';
-    body+='<td><div class="row-act"><button class="btn sm" data-row-edit="'+esc(r.id)+'">编辑</button>'
+    body+='<td><div class="row-act"><button class="btn sm" data-row-edit="'+esc(r.id)+'">Edit</button>'
       +'</div></td></tr>';
   });
   $("dGroups").innerHTML=rows.length
-    ?('<table class="dtable"><thead><tr><th>计费子项</th><th>单价</th><th>操作</th></tr></thead><tbody>'+body+'</tbody></table>')
-    :'<div class="empty">该项目还没有定价明细 · 点右上角「+ 添加计价行」开始配置</div>';
+    ?('<table class="dtable"><thead><tr><th>Sub item</th><th>Unit price</th><th>Actions</th></tr></thead><tbody>'+body+'</tbody></table>')
+    :'<div class="empty">No pricing details yet · click "+ Add pricing row" at top right to start</div>';
   if(editLineId){const inp=$("dGroups").querySelector('[data-el="unit"]');if(inp)inp.focus();}
 }
 function startEditLine(id){
@@ -175,15 +175,15 @@ async function saveEditLine(){
   const r=(contracts.get(activeCid)||[]).find(x=>x.id===editLineId);
   if(!r)return;
   const unit=String(editLine.unit||"").trim(),price=Number(editLine.price);
-  if(!unit){toast("请填写计费子项",true);return;}
-  if(!Number.isFinite(price)||!(price>0)){toast("单价必须大于 0",true);return;}
+  if(!unit){toast("Fill in the sub-item",true);return;}
+  if(!Number.isFinite(price)||!(price>0)){toast("Unit price must be greater than 0",true);return;}
   if((contracts.get(activeCid)||[]).some(x=>x.id!==r.id&&x.bid===r.bid&&x.unit===unit)){
-    toast("同一计费项下已存在该子项",true);return;
+    toast("This sub-item already exists under the billing item",true);return;
   }
   try{
     await api(EDIT_PATH,C,editPayload({_id:r.id,cid:activeCid,b:billOf(r.bid)||{fid:r.bid,name:r.bill,subject:rowSubject(r)},unit:unit,price:price}));
-    editLineId="";toast("已保存");await loadAll(true);
-  }catch(e){toast("保存失败："+e.message,true);}
+    editLineId="";toast("Saved");await loadAll(true);
+  }catch(e){toast("Save failed: "+e.message,true);}
 }
 function openDetail(cid, noHash){
   if(!cid)return;
@@ -230,7 +230,7 @@ function toggleAddPop(open){
   if(!next){pop.classList.add("hidden");btn.setAttribute("aria-expanded","false");return;}
   const cid=activeCid;if(!cid)return;
   const options=lineBillOptions(cid);
-  if(!options.length){toast("还没有可用的计费项",true);return;}
+  if(!options.length){toast("No billing items available",true);return;}
   $("lineBill").innerHTML=options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>').join("");
   const keep=(contracts.get(cid)||[]).find(r=>activeBill&&rowSubject(r)===activeBill);
   lineBillId=keep?keep.bid:options[0].id;
@@ -242,11 +242,11 @@ function toggleAddPop(open){
 }
 function collectLineRow(){
   const b=billOf(lineBillId);
-  if(!b)throw new Error("请选择计费项");
+  if(!b)throw new Error("Choose a billing item");
   const unit=$("lineUnit").value.trim(),price=Number($("linePrice").value);
-  if(!unit)throw new Error("请填写计费子项");
-  if(!Number.isFinite(price)||!(price>0))throw new Error("单价必须大于 0");
-  if((contracts.get(activeCid)||[]).some(r=>r.bid===b.fid&&r.unit===unit))throw new Error("同一计费项下已存在该子项");
+  if(!unit)throw new Error("Fill in the sub-item");
+  if(!Number.isFinite(price)||!(price>0))throw new Error("Unit price must be greater than 0");
+  if((contracts.get(activeCid)||[]).some(r=>r.bid===b.fid&&r.unit===unit))throw new Error("This sub-item already exists under the billing item");
   return {cid:activeCid,b:b,unit:unit,price:price};
 }
 function payloadFor(row){
@@ -268,17 +268,17 @@ async function submitLine(){
   hint.textContent="";
   let row;
   try{row=collectLineRow();}catch(e){hint.textContent=e.message;return;}
-  submitting=true;btn.disabled=true;btn.textContent="添加中…";
+  submitting=true;btn.disabled=true;btn.textContent="Adding…";
   try{
     await api(ADD_PATH,C,{record:payloadFor(row).record});
     $("lineUnit").value="";$("linePrice").value="";
-    toast("已添加 · "+row.unit);
+    toast("Added · "+row.unit);
     await loadAll(true);
     if(!$("addPop").classList.contains("hidden"))$("lineUnit").focus();
   }catch(e){
-    if(e.network){toast("写入结果未知，请核对项目定价",true);await loadAll(true);}
-    else hint.textContent="添加失败："+e.message;
-  }finally{submitting=false;btn.disabled=false;btn.textContent="添加";}
+    if(e.network){toast("Write result unknown; check project pricing",true);await loadAll(true);}
+    else hint.textContent="Add failed: "+e.message;
+  }finally{submitting=false;btn.disabled=false;btn.textContent="Add";}
 }
 
 $("btnAddLine").onclick=()=>toggleAddPop();

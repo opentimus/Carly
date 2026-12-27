@@ -3,7 +3,7 @@ const LOCAL = typeof window !== "undefined" && window.__TIMUS_LOCAL__ === true;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LANGS = ["en"];
-const LANG_LABELS = {en:"英", ja:"日", ko:"韩"};
+const LANG_LABELS = {en:"English", ja:"Japanese", ko:"Korean"};
 const LANG_HEADERS = {en:"EN", ja:"JA", ko:"KO"};
 function zhOf(app, key){
   /* Faithful to metadata original: fields keep S. prefix, table names unchanged */
@@ -12,9 +12,9 @@ function zhOf(app, key){
 const langHead = () => (String(window.__LANG__ || "zh") === "en" ? LANG_HEADERS : LANG_LABELS);
 const FORM_KEY = "表单";
 const LANGS_ALLOWED = ["zh", "en"];
-const LANG_LABELS_UI = {zh: "中文", en: "English"};
+const LANG_LABELS_UI = {zh: "Chinese", en: "English"};
 const THEMES_ALLOWED = ["light", "dark"];
-const THEME_LABELS_UI = {light: "浅色", dark: "深色"};
+const THEME_LABELS_UI = {light: "Light", dark: "Dark"};
 
 let STATE = {
   config: JSON.parse(JSON.stringify(DATA.config || {})),
@@ -124,23 +124,50 @@ function toast(msg, bad){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = ""; }, 2800);
 }
-async function api(url, options){
+async function api(url, options, timeoutMs){
+  const opts = Object.assign({cache:"no-store"}, options || {});
+  const limit = Number(timeoutMs) > 0 ? Number(timeoutMs) : 15000;
+  let timer = 0, controller = null;
+  if(typeof AbortController === "function"){
+    controller = new AbortController();
+    opts.signal = controller.signal;
+  }
   let res;
   try{
-    res = await fetch(url, Object.assign({cache:"no-store"}, options || {}));
+    const request = fetch(url, opts);
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        if(controller) controller.abort();
+        const late = new Error("Request timed out. The local page service may have restarted; reload or reopen the page with python3 -S runtime/open.py config.");
+        late.status = 0;
+        reject(late);
+      }, limit);
+    });
+    res = await Promise.race([request, timeout]);
   }catch(err){
-    const offline = new Error("本机页面服务已退出，请重新运行 python3 -S runtime/open.py 打开页面");
+    const offline = new Error(err && err.status === 0 && /Request timed out/.test(err.message || "")
+      ? err.message
+      : "The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.");
     offline.status = 0;
     throw offline;
+  }finally{
+    clearTimeout(timer);
   }
   let data = {};
   try{ data = await res.json(); }catch(err){}
   if(!res.ok){
-    const error = new Error(data.errorMessage || ("请求失败（" + res.status + "）"));
+    const error = new Error(data.errorMessage || ("Request failed (" + res.status + ")"));
     error.status = res.status;
     throw error;
   }
   return data;
+}
+function recoverExpiredSession(err){
+  if(!err || err.status !== 404) return false;
+  showMessage("This page session has expired; reloading the current configuration page.", true);
+  toast("Page session expired — reloading", true);
+  setTimeout(() => { window.location.replace("/go?route=config"); }, 600);
+  return true;
 }
 function setTab(tab){
   activeTab = tab;
@@ -167,10 +194,10 @@ function renderHeader(){
   const btn = $("btnSave");
   btn.disabled = !LOCAL || busy;
   btn.textContent = metadata
-    ? (syncing ? "同步中…" : "同步远端")
+    ? (syncing ? "Syncing…" : "Sync remote")
     : activeTab === "members"
-      ? "添加成员"
-      : (saving ? "保存中…" : "保存配置");
+      ? "Add member"
+      : (saving ? "Saving…" : "Save config");
   $("readonlyBar").classList.toggle("hidden", LOCAL);
 }
 function renderInit(){
@@ -190,14 +217,14 @@ function renderTableList(){
       '<span class="table-item-dot" aria-hidden="true"></span>' +
       '<span class="table-item-name">' + esc(name) + '</span>' +
     '</button>'
-  ).join("") : '<p class="empty small">没有匹配的表</p>';
+  ).join("") : '<p class="empty small">No matching tables</p>';
 }
 function renderTableDetail(){
   const app = currentApp();
   const table = currentTable();
   const root = $("tableDetail");
   if(!table){
-    root.innerHTML = '<p class="empty">请选择或新增一张表</p>';
+    root.innerHTML = '<p class="empty">Select or add a table</p>';
     applyReadonly();
     return;
   }
@@ -207,9 +234,9 @@ function renderTableDetail(){
   const formNames = i18n[FORM_KEY] || {};
   const pending = new Set(app.pending || []);
   const langs = LANGS;
-  const heads = '<thead><tr><th class="col-name">系统字段</th><th>类型</th><th>中文</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>';
+  const heads = '<thead><tr><th class="col-name">System field</th><th>Type</th><th>Chinese (source)</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>';
   const formRows = '<tr>' +
-    '<td class="readonly-cell" translate="no">' + esc(table) + (pending.has(table) ? ' <span class="pending-tag">待确认</span>' : "") + '</td>' +
+    '<td class="readonly-cell" translate="no">' + esc(table) + (pending.has(table) ? ' <span class="pending-tag">Pending confirmation</span>' : "") + '</td>' +
     '<td class="readonly-cell" translate="no">' + esc(types[table] || "Text") + '</td>' +
     '<td class="readonly-cell">' + esc(zhOf(app, table)) + '</td>' +
     langs.map(lang => '<td><input type="text" readonly data-role="form-i18n" data-lang="' + lang + '" value="' + esc(formNames[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
@@ -218,7 +245,7 @@ function renderTableDetail(){
     const names = i18n[field] || {};
     const isPending = pending.has(field) || /\.unknown_[0-9a-f]{4}$/.test(field);
     return '<tr>' +
-      '<td class="readonly-cell" translate="no">' + esc(field) + (isPending ? ' <span class="pending-tag">待确认</span>' : "") + '</td>' +
+      '<td class="readonly-cell" translate="no">' + esc(field) + (isPending ? ' <span class="pending-tag">Pending confirmation</span>' : "") + '</td>' +
       '<td class="readonly-cell" translate="no">' + esc(types[field] || "Text") + '</td>' +
       '<td class="readonly-cell">' + esc(zhOf(app, field)) + '</td>' +
       langs.map(lang => '<td><input type="text" readonly data-role="field-i18n" data-field="' + esc(field) + '" data-lang="' + lang + '" value="' + esc(names[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
@@ -234,37 +261,37 @@ function renderTableDetail(){
       return '<tr>' +
         '<td class="readonly-cell" translate="no">' + esc(key) + '</td>' +
         '<td class="readonly-cell">' + esc(types[field] || "SingleSelect") + '</td>' +
-        '<td translate="no"><input type="text" readonly data-role="option-value" data-key="' + esc(key) + '" data-old="' + esc(value) + '" value="' + esc(value) + '" aria-label="选项"></td>' +
+        '<td translate="no"><input type="text" readonly data-role="option-value" data-key="' + esc(key) + '" data-old="' + esc(value) + '" value="' + esc(value) + '" aria-label="Option"></td>' +
         langs.map(lang => '<td><input type="text" readonly data-role="option-i18n" data-key="' + esc(key) + '" data-option="' + esc(value) + '" data-lang="' + lang + '" value="' + esc(names[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
       '</tr>';
-    }).join("") : '<tr class="empty-row"><td colspan="' + (4 + langs.length) + '">暂无选项</td></tr>';
+    }).join("") : '<tr class="empty-row"><td colspan="' + (4 + langs.length) + '">No options</td></tr>';
     return '<div class="enum-group">' +
       '<div class="enum-group-head"><h4 translate="no">' + esc(zhOf(app, field)) + '</h4><span class="hint">' + esc(field) + ' · SingleSelect</span></div>' +
       '<div class="member-table-wrap lang-table-wrap">' +
         '<table class="member-table lang-table enum-table">' +
-          '<thead><tr><th class="col-name">系统字段</th><th>类型</th><th>中</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>' +
+          '<thead><tr><th class="col-name">System field</th><th>Type</th><th>Chinese (source)</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>' +
           '<tbody>' + rows + '</tbody>' +
         '</table>' +
       '</div>' +
     '</div>';
-  }).join("") : '<p class="empty small">暂无 SingleSelect 字段</p>';
+  }).join("") : '<p class="empty small">No SingleSelect fields</p>';
   root.innerHTML =
     '<div class="detail-head">' +
-      '<div><h2 translate="no">' + esc(table) + '</h2><span class="hint">表定义、表单、多语种与枚举</span></div>' +
+      '<div><h2 translate="no">' + esc(table) + '</h2><span class="hint">Table definition, form, languages and options</span></div>' +
     '</div>' +
-    '<div class="section-head"><h3>表单</h3></div>' +
+    '<div class="section-head"><h3>Form</h3></div>' +
     '<div class="member-table-wrap lang-table-wrap">' +
       '<table class="member-table lang-table">' + heads +
         '<tbody>' + formRows + '</tbody>' +
       '</table>' +
     '</div>' +
-    '<div class="section-head"><h3>多语种</h3></div>' +
+    '<div class="section-head"><h3>Languages</h3></div>' +
     '<div class="member-table-wrap lang-table-wrap">' +
       '<table class="member-table lang-table">' + heads +
         '<tbody>' + fieldsHtml + '</tbody>' +
       '</table>' +
     '</div>' +
-    '<div class="section-head"><h3>枚举选项</h3></div>' +
+    '<div class="section-head"><h3>Options</h3></div>' +
     '<div class="enum-groups">' + enumHtml + '</div>';
   applyReadonly();
 }
@@ -280,9 +307,9 @@ function renderAll(){
   setTab(activeTab);
 }
 function renameOption(app, table, key, oldValue, next){
-  if(!next){ toast("选项不能为空", true); renderTableDetail(); return; }
+  if(!next){ toast("Option cannot be empty", true); renderTableDetail(); return; }
   const values = app.options[key] || [];
-  if(next !== oldValue && values.includes(next)){ toast("选项已存在", true); renderTableDetail(); return; }
+  if(next !== oldValue && values.includes(next)){ toast("That option already exists", true); renderTableDetail(); return; }
   if(next === oldValue) return;
   app.options[key] = values.map(value => value === oldValue ? next : value);
   if(app.option_i18n && app.option_i18n[key]){
@@ -298,80 +325,80 @@ function validateLocal(){
   const meta = cfg.metadata || {};
   const apps = meta.apps || {};
   const appNames = Object.keys(apps);
-  if(!appNames.length) throw new Error("至少需要一个应用");
+  if(!appNames.length) throw new Error("At least one app is required");
   for(const appName of appNames){
     const app = apps[appName];
-    if(!String(app.team_code || "").trim()) throw new Error("应用 " + appName + " 缺少 team_code");
+    if(!String(app.team_code || "").trim()) throw new Error("App " + appName + " is missing team_code");
     const tables = app.tables || {};
     const tableNames = Object.keys(tables);
-    if(!tableNames.length) throw new Error("应用 " + appName + " 至少需要一张表");
+    if(!tableNames.length) throw new Error("App " + appName + " needs at least one table");
     const ids = Object.values(app.table_ids || {});
-    if(new Set(ids).size !== ids.length) throw new Error("表 ID 不能重复");
+    if(new Set(ids).size !== ids.length) throw new Error("Table IDs must be unique");
     for(const table of tableNames){
       const fields = tables[table] || [];
-      if(!fields.length) throw new Error("表 " + table + " 至少需要一个字段");
+      if(!fields.length) throw new Error("Table " + table + " needs at least one field");
       const seen = new Set();
       for(const field of fields){
-        if(!String(field).trim()) throw new Error("表 " + table + " 存在空字段名");
-        if(field === FORM_KEY) throw new Error("表 " + table + " 的字段名不能为：" + FORM_KEY);
-        if(seen.has(field)) throw new Error("表 " + table + " 存在重复字段：" + field);
+        if(!String(field).trim()) throw new Error("Table " + table + " has an empty field name");
+        if(field === FORM_KEY) throw new Error("Table " + table + " cannot use this field name: " + FORM_KEY);
+        if(seen.has(field)) throw new Error("Table " + table + " has a duplicate field: " + field);
         seen.add(field);
       }
-      if(!String((app.table_ids || {})[table] || "").trim()) throw new Error("表 " + table + " 缺少表 ID");
+      if(!String((app.table_ids || {})[table] || "").trim()) throw new Error("Table " + table + " is missing a table ID");
       const types = (app.field_types || {})[table] || {};
       for(const field of fields){
-        if(!String(types[field] || "").trim()) throw new Error("表 " + table + " 字段 " + field + " 缺少字段类型");
+        if(!String(types[field] || "").trim()) throw new Error("Table " + table + " field " + field + " is missing a field type");
       }
     }
     for(const [table, fields] of Object.entries(app.field_types || {})){
       if(!tables[table]){
-        if(fields && Object.keys(fields).length) throw new Error("field_types 包含未登记表：" + table);
+        if(fields && Object.keys(fields).length) throw new Error("field_types contains an unregistered table: " + table);
         continue;
       }
       for(const field of Object.keys(fields || {})){
-        if(!tables[table].includes(field)) throw new Error("表 " + table + " 的字段类型包含未登记字段：" + field);
+        if(!tables[table].includes(field)) throw new Error("Table " + table + " field types contain an unregistered field: " + field);
       }
     }
     for(const [table, langFields] of Object.entries(app.i18n || {})){
-      if(!tables[table] && langFields && Object.keys(langFields).length) throw new Error("i18n 包含未登记表：" + table);
+      if(!tables[table] && langFields && Object.keys(langFields).length) throw new Error("i18n contains an unregistered table: " + table);
       for(const [field, langs] of Object.entries(langFields || {})){
-        if(field !== FORM_KEY && (!tables[table] || !tables[table].includes(field))) throw new Error("表 " + table + " 的多语种包含未登记字段：" + field);
+        if(field !== FORM_KEY && (!tables[table] || !tables[table].includes(field))) throw new Error("Table " + table + " languages contain an unregistered field: " + field);
         for(const [lang, text] of Object.entries(langs || {})){
-          if(!LANGS.includes(lang)) throw new Error("多语种不支持的语言代码：" + lang);
-          if(typeof text !== "string") throw new Error("多语种名称须为字符串");
+          if(!LANGS.includes(lang)) throw new Error("Language code not supported for languages: " + lang);
+          if(typeof text !== "string") throw new Error("Language name must be a string");
         }
       }
     }
     for(const [key, values] of Object.entries(app.options || {})){
-      if(!Array.isArray(values) || !values.length) throw new Error("枚举选项 " + key + " 不能为空");
+      if(!Array.isArray(values) || !values.length) throw new Error("Option list " + key + " cannot be empty");
     }
     for(const [key, options] of Object.entries(app.option_i18n || {})){
-      if(!Object.prototype.hasOwnProperty.call(app.options || {}, key)) throw new Error("选项多语种包含未登记枚举：" + key);
+      if(!Object.prototype.hasOwnProperty.call(app.options || {}, key)) throw new Error("Option languages contain an unregistered option list: " + key);
       for(const [option, langs] of Object.entries(options || {})){
-        if(!(app.options[key] || []).includes(option)) throw new Error("选项多语种包含未登记选项：" + key + " / " + option);
+        if(!(app.options[key] || []).includes(option)) throw new Error("Option languages contain an unregistered option: " + key + " / " + option);
         for(const [lang, text] of Object.entries(langs || {})){
-          if(!LANGS.includes(lang)) throw new Error("选项多语种不支持的语言代码：" + lang);
-          if(typeof text !== "string") throw new Error("选项多语种名称须为字符串");
+          if(!LANGS.includes(lang)) throw new Error("Language code not supported for option languages: " + lang);
+          if(typeof text !== "string") throw new Error("Option language name must be a string");
         }
       }
     }
     for(const [table, roleMap] of Object.entries(app.roles || {})){
-      if(!tables[table] && roleMap && Object.keys(roleMap).length) throw new Error("roles 包含未登记表：" + table);
+      if(!tables[table] && roleMap && Object.keys(roleMap).length) throw new Error("roles contains an unregistered table: " + table);
       for(const [role, field] of Object.entries(roleMap || {})){
-        if(!String(role).trim()) throw new Error("角色名不能为空");
-        if(!String(field || "").trim()) throw new Error("角色 " + role + " 缺少字段映射");
+        if(!String(role).trim()) throw new Error("Role name cannot be empty");
+        if(!String(field || "").trim()) throw new Error("Role " + role + " is missing a field mapping");
       }
     }
     for(const [name, id] of Object.entries(app.members || {})){
-      if(!String(name).trim() || !String(id).trim()) throw new Error("成员名称和 ID 不能为空");
+      if(!String(name).trim() || !String(id).trim()) throw new Error("Member name and ID cannot be empty");
     }
   }
   const language = String((cfg.init || {}).language || "").toLowerCase();
-  if(!LANGS_ALLOWED.includes(language)) throw new Error("语言仅支持中文或英文");
+  if(!LANGS_ALLOWED.includes(language)) throw new Error("Language must be Chinese or English");
   const theme = String((cfg.init || {}).theme || "").toLowerCase();
-  if(!THEMES_ALLOWED.includes(theme)) throw new Error("主题风格仅支持浅色或深色");
+  if(!THEMES_ALLOWED.includes(theme)) throw new Error("Theme must be light or dark");
   const billing = (cfg.init || {}).billing_item || {};
-  if(!String(billing.id || "").trim() || !String(billing.name || "").trim()) throw new Error("初始化配置的计费项 ID 和名称必填");
+  if(!String(billing.id || "").trim() || !String(billing.name || "").trim()) throw new Error("Billing item ID and name are required");
 }
 async function save(){
   if(!LOCAL || saving || syncing) return;
@@ -390,13 +417,13 @@ async function save(){
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({config: STATE.config, version: STATE.version})
-    });
+    }, 20000);
     STATE.version = out.version;
     saving = false;
     markClean();
     renderHeader();
-    showMessage("配置已保存，其他页面下次打开生效");
-    toast("保存成功");
+    showMessage("Config saved; other pages apply it next time they open");
+    toast("Saved");
     const rendered = String(window.__LANG__ || "zh").toLowerCase();
     const renderedTheme = String(window.__THEME__ || "dark").toLowerCase();
     if(STATE.config.init.language !== rendered || STATE.config.init.theme !== renderedTheme){
@@ -406,42 +433,44 @@ async function save(){
   }catch(err){
     saving = false;
     renderHeader();
-    const text = err.status === 409 ? (err.message || "配置已被其他操作修改，请刷新页面后再保存") : (err.message || "保存失败");
+    const text = err.status === 409 ? (err.message || "Config was changed elsewhere — refresh before saving") : (err.message || "Save failed");
     showMessage(text, true);
     toast(text, true);
+    if(!dirty) recoverExpiredSession(err);
   }
 }
 async function syncRemote(){
   if(!LOCAL || saving || syncing) return;
-  if(dirty && !window.confirm("同步远端将刷新配置并丢弃未保存的修改，确定继续？")) return;
+  if(dirty && !window.confirm("Syncing remote will reload the config and discard unsaved changes. Continue?")) return;
   syncing = true;
   renderHeader();
-  showMessage("正在同步远端本体与元数据，请稍候…");
+  showMessage("Syncing remote ontology and metadata, please wait…");
   try{
     const out = await api("./config/sync", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({app: selectedApp, version: STATE.version})
-    });
+    }, 120000);
     STATE.config = out.config;
     STATE.version = out.version;
     syncing = false;
     markClean();
     renderAll();
     const summary = out.summary || {};
-    const text = "已同步远端元数据" + (summary.tables != null
-      ? "：" + summary.tables + " 张表 / " + (summary.fields || 0) + " 个字段"
+    const text = "Remote metadata synced" + (summary.tables != null
+      ? ": " + summary.tables + " tables / " + (summary.fields || 0) + " fields"
       : "");
     showMessage(text);
-    toast("同步完成");
+    toast("Sync complete");
   }catch(err){
     syncing = false;
     renderHeader();
     const text = err.status === 409
-      ? (err.message || "配置已被其他操作修改，请刷新页面后再同步")
-      : (err.message || "同步失败");
+      ? (err.message || "Config was changed elsewhere — refresh before syncing")
+      : (err.message || "Sync failed");
     showMessage(text, true);
     toast(text, true);
+    if(!dirty) recoverExpiredSession(err);
   }
 }
 function renderMembers(){
@@ -452,9 +481,9 @@ function renderMembers(){
     '<tr>' +
       '<td translate="no">' + esc(name) + '</td>' +
       '<td class="member-id" translate="no">' + esc(members[name]) + '</td>' +
-      '<td class="member-act"><button type="button" class="link-btn danger" data-remove-member="' + esc(name) + '" aria-label="移除 ' + esc(name) + '">移除</button></td>' +
+      '<td class="member-act"><button type="button" class="link-btn danger" data-remove-member="' + esc(name) + '" aria-label="Remove ' + esc(name) + '">Remove</button></td>' +
     '</tr>'
-  ).join("") : '<tr class="empty-row"><td colspan="3">还没有成员，点击右上角「添加成员」</td></tr>';
+  ).join("") : '<tr class="empty-row"><td colspan="3">No members yet; click "Add member" at top right</td></tr>';
   applyReadonly();
 }
 
@@ -495,19 +524,19 @@ function submitMember(event){
   const name = $("memberName").value.trim();
   const id = $("memberId").value.trim();
   const err = $("memberErr");
-  if(!name){ err.textContent = "请填写姓名"; $("memberName").focus(); return; }
+  if(!name){ err.textContent = "Name cannot be empty"; $("memberName").focus(); return; }
   if(!/^ou_[A-Za-z0-9_-]{6,}$/.test(id)){
-    err.textContent = id ? "open_id 格式应为 ou_ 开头" : "请填写 open_id";
+    err.textContent = id ? "open_id must start with ou_" : "Please enter open_id";
     $("memberId").focus();
     return;
   }
-  if(Object.prototype.hasOwnProperty.call(app.members, name)){ err.textContent = "该姓名已存在"; $("memberName").focus(); return; }
-  if(Object.values(app.members).includes(id)){ err.textContent = "该 open_id 已存在"; $("memberId").focus(); return; }
+  if(Object.prototype.hasOwnProperty.call(app.members, name)){ err.textContent = "That name already exists"; $("memberName").focus(); return; }
+  if(Object.values(app.members).includes(id)){ err.textContent = "That open_id already exists"; $("memberId").focus(); return; }
   app.members[name] = id;
   markDirty();
   closeMemberPop();
   renderMembers();
-  toast("已添加成员：" + name);
+  toast("Member added: " + name);
   save();
 }
 function removeMember(name){
@@ -516,7 +545,7 @@ function removeMember(name){
   delete app.members[name];
   markDirty();
   renderMembers();
-  toast("已移除成员：" + name);
+  toast("Member removed: " + name);
   save();
 }
 
@@ -527,14 +556,14 @@ function bindEvents(){
     STATE.config.init.language = LANGS_ALLOWED.includes(e.target.value) ? e.target.value : "zh";
     if(STATE.config.init.language === before) return;
     markDirty();
-    showMessage("语言已切换为「" + LANG_LABELS_UI[STATE.config.init.language] + "」，保存后刷新页面生效");
+    showMessage("Language switched to " + LANG_LABELS_UI[STATE.config.init.language] + "; save and refresh to apply");
   });
   if($("initTheme")) $("initTheme").addEventListener("change", e => {
     const before = STATE.config.init.theme;
     STATE.config.init.theme = THEMES_ALLOWED.includes(e.target.value) ? e.target.value : "dark";
     if(STATE.config.init.theme === before) return;
     markDirty();
-    showMessage("主题风格已切换为「" + THEME_LABELS_UI[STATE.config.init.theme] + "」，保存后生效");
+    showMessage("Theme switched to " + THEME_LABELS_UI[STATE.config.init.theme] + "; save to apply");
   });
   $("initItemId").addEventListener("input", e => { STATE.config.init.billing_item.id = e.target.value; markDirty(); });
   $("initItemName").addEventListener("input", e => { STATE.config.init.billing_item.name = e.target.value; markDirty(); });

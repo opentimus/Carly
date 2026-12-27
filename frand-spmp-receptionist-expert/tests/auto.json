@@ -67,24 +67,24 @@
    "name": "统一记录口径与人机分工",
    "flow": "定字段与责任人，写清人拍板、AI 记事的交接点。",
    "tasks": {
-    "制度梳理": 6,
-    "模板落地": 4
+    "Policy review": 6,
+    "Template rollout": 4
    }
   },
   {
    "name": "把需求与周报嵌进流程",
    "flow": "需求从唯一入口进，周报由智能体汇总，人只确认。",
    "tasks": {
-    "流程定制": 5,
-    "培训陪跑": 3
+    "Process customization": 5,
+    "Training and coaching": 3
    }
   },
   {
    "name": "质量闭环与前后对比",
    "flow": "缺陷关闭周期与重复问题数进同一张看板。",
    "tasks": {
-    "看板配置": 5,
-    "系统对接": 5
+    "Dashboard setup": 5,
+    "System integration": 5
    }
   }
  ],

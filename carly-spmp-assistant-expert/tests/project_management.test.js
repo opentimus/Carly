@@ -140,7 +140,7 @@ test("项目状态筛选与关键词搜索组合生效", () => {
   assert.match(source, /selectedProjectStatus \|\| p\.status === selectedProjectStatus/);
   assert.match(source, /p\.status === selectedProjectStatus/);
   const tpl = readFileSync(__dirname + "/../skills/manage-project/assets/index.html.tpl", "utf8");
-  for (const label of ["全部", "待启动", "进行中", "已结束"]) assert.match(tpl, new RegExp(`data-status="[^"]*"[^>]*>${label}`));
+  for (const label of ["All", "Not started", "In progress", "Closed"]) assert.match(tpl, new RegExp(`data-status="[^"]*"[^>]*>${label}`));
 });
 
 test("卡片状态标签可切换并只提交状态字段", async () => {

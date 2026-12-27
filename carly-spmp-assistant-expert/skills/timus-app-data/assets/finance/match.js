@@ -23,8 +23,8 @@ async function loadAccounts(){
   const records = ledger.map(row=>{
     const map=mapOf(row), value=key=>textOf(map[D.ledger.fields[key]]).trim();
     const amount=value("amount"), kind=value("kind"), bid=value("pricing");
-    if(!["应收","应付"].includes(kind)) throw new Error("收支类型缺失或无效，请先核对应收应付");
-    if(!amount || !Number.isFinite(Number(amount))) throw new Error("金额公式暂未返回有效数值，请刷新核对");
+    if(!["应收","应付"].includes(kind)) throw new Error("Flow type missing or invalid — check receivables and payables first");
+    if(!amount || !Number.isFinite(Number(amount))) throw new Error("The amount formula returned no valid value — refresh to verify");
     const line=catalog.prices.get(bid);
     return {id:row.id, no:value("id"), bid, kind, amount:Number(amount),
       cid:value("contract")||line?.cid||"", bill:value("item")||line?.bill||"",

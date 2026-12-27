@@ -1,5 +1,6 @@
 const D = __DATA_JSON__;
 const $ = id => document.getElementById(id);
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 let retryTimer, loading=false, loaded=false;
 let recs=[], cashes=[], billInfo=new Map(), subjByCode=new Map(), projectMeta=new Map();
 let side="", year=new Date().getFullYear();
@@ -8,15 +9,15 @@ const formatAmount = new Intl.NumberFormat("zh-CN",{minimumFractionDigits:2,maxi
 function money0(v){return "¥"+formatAmount(Number(v)||0);}
 function compact(v){
   const n=Number(v)||0, a=Math.abs(n);
-  if(a>=10000) return "¥"+ (n/10000).toFixed(a>=100000?0:1) +"万";
-  if(a>=1000) return "¥"+ (n/1000).toFixed(1) +"k";
+  if(a>=1000000) return "¥"+ (n/1000000).toFixed(a>=10000000?0:1) +"M";
+  if(a>=1000) return "¥"+ (n/1000).toFixed(a>=100000?0:1) +"k";
   return "¥"+ Math.round(n);
 }
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function sideOfRec(kind){return /应付/.test(kind)?"应付":"应收";}
 function sideOfCash(kind){return /实付/.test(kind)?"应付":"应收";}
-function labelGot(s){return s==="应收"?"实收":"实付";}
-function labelRate(s){return s==="应收"?"回款率":"付款率";}
+function labelGot(s){return s==="应收"?"Received":"Paid";}
+function labelRate(s){return s==="应收"?"Collection rate":"Payment rate";}
 
 const REQUEST_TIMEOUT = 15000;
 /* api.js */
@@ -74,7 +75,7 @@ async function loadAll(){
     loaded=true;
     render();
   }catch(e){
-    showError((loaded?"更新失败，保留上次结果。":"")+e.message);
+    showError((loaded?"Update failed; previous results kept. ":"")+e.message);
     if(e.network)retryTimer=setTimeout(loadAll,4000);
   }finally{
     $("skeleton").classList.add("hidden");
@@ -113,7 +114,7 @@ function kpi(name,value,note="",warn=false){
 function rate(rows){
   const due=sum(rows,"amount"),paid=sum(rows,"paid");
   const n=due>0?paid/due*100:0;
-  if(n.toFixed(2)==="100.00"&&rows.some(r=>remaining(r)>0))return n<100?"&lt;100.00%":"100.00%（有未结）";
+  if(n.toFixed(2)==="100.00"&&rows.some(r=>remaining(r)>0))return n<100?"&lt;100.00%":"100.00% (open items)";
   return n.toFixed(2)+"%";
 }
 function pctOf(part,total){
@@ -131,25 +132,25 @@ function render(){
   const [a,b,c,d]=totals(rows);
   $("kpis").classList.toggle("overview",!side);
   if(!side){
-    $("kpis").innerHTML=kpi("应收",money(a),"实收 "+money(c)+" · "+(a>0?pctOf(c,a):"—"))+
-      kpi("应付",money(b),"实付 "+money(d)+" · "+(b>0?pctOf(d,b):"—"));
+    $("kpis").innerHTML=kpi("Receivable",money(a),"Received "+money(c)+" · "+(a>0?pctOf(c,a):"—"))+
+      kpi("Payable",money(b),"Paid "+money(d)+" · "+(b>0?pctOf(d,b):"—"));
   }else{
     const count=rows.filter(r=>r.amount>0).length;
     const done=rows.filter(r=>r.amount>0&&!remaining(r)).length;
-    $("kpis").innerHTML=kpi(side+"总额",money(a+b),rows.length+" 笔")+
-      kpi(labelGot(side)+"合计",money(c+d),"按截止日归集")+
-      kpi(side==="应收"?"待收":"待付",money(open.reduce((n,r)=>n+remaining(r),0)),open.length+" 笔")+
-      kpi(labelRate(side),rate(rows),"结清 "+done+"/"+count+" 笔")+
-      kpi("逾期未"+side[1],money(late.reduce((n,r)=>n+remaining(r),0)),late.length+" 笔",!!late.length);
+    $("kpis").innerHTML=kpi(side==="应收"?"Total receivable":"Total payable",money(a+b),rows.length+" entries")+
+      kpi(side==="应收"?"Total received":"Total paid",money(c+d),"Grouped by due date")+
+      kpi(side==="应收"?"To receive":"To pay",money(open.reduce((n,r)=>n+remaining(r),0)),open.length+" entries")+
+      kpi(labelRate(side),rate(rows),done+" of "+count+" settled")+
+      kpi(side==="应收"?"Overdue to receive":"Overdue to pay",money(late.reduce((n,r)=>n+remaining(r),0)),late.length+" entries",!!late.length);
   }
   $("riskSection").hidden=!side||!late.length;
   if(side){
-    $("riskList").innerHTML=late.map((r,i)=>'<button class="rk" data-late="'+i+'"><span class="kb"><span class="kt">'+esc([r.cid,r.bill,r.item].filter(Boolean).join(" · "))+'</span><span class="km">'+r.deadline+' · 逾期 '+dayDiff(date,r.deadline)+' 天</span></span><span class="ka">'+money0(remaining(r))+'</span></button>').join("");
-    $("riskList").onclick=e=>{const b=e.target.closest("[data-late]");if(b)details("逾期明细",[late[b.dataset.late]]);};
+    $("riskList").innerHTML=late.map((r,i)=>'<button class="rk" data-late="'+i+'"><span class="kb"><span class="kt">'+esc([r.cid,r.bill,r.item].filter(Boolean).join(" · "))+'</span><span class="km">'+r.deadline+' · '+dayDiff(date,r.deadline)+' days overdue</span></span><span class="ka">'+money0(remaining(r))+'</span></button>').join("");
+    $("riskList").onclick=e=>{const b=e.target.closest("[data-late]");if(b)details("Overdue details",[late[b.dataset.late]]);};
     renderAging(open,date);
   }
   $("ageSection").hidden=!side;
-  $("forecastTitle").textContent=side?"预计"+side[1]+"款":"预计净流入";
+  $("forecastTitle").textContent=side?(side==="应收"?"Projected receipts":"Projected payments"):"Projected net inflow";
   renderForecast(date);
   renderChart(rows);
   renderContracts(rows);
@@ -162,16 +163,16 @@ function renderForecast(date){
     let a=0,b=0;
     for(const r of list)if(sideOfRec(r.kind)==="应收")a+=remaining(r);else b+=remaining(r);
     const v=side?a+b:a-b;
-    return '<button data-days="'+n+'"><span>未来 '+n+' 天</span><b class="'+(v<0?'negative':'')+'">'+money(v)+'</b><small>'+
-      (side?list.length+" 笔待"+side[1]:"收 "+money0(a)+" · 付 "+money0(b))+'</small></button>';
+    return '<button data-days="'+n+'"><span>Next '+n+' days</span><b class="'+(v<0?'negative':'')+'">'+money(v)+'</b><small>'+
+      (side?list.length+" to "+(side==="应收"?"receive":"pay"):"In "+money0(a)+" · Out "+money0(b))+'</small></button>';
   }).join("");
   $("forecast").onclick=e=>{
     const b=e.target.closest("[data-days]");
-    if(b)details("未来 "+b.dataset.days+" 天",forecast(rows,date,+b.dataset.days));
+    if(b)details("Next "+b.dataset.days+" days",forecast(rows,date,+b.dataset.days));
   };
 }
 function renderAging(rows,date){
-  const groups=[[],[],[],[],[]],labels=["未到期","1–30 天","31–60 天","61–90 天","90 天以上"];
+  const groups=[[],[],[],[],[]],labels=["Not due","1–30 days","31–60 days","61–90 days","90+ days"];
   let total=0,weighted=0;
   for(const r of rows){
     const days=Math.max(0,dayDiff(date,r.deadline));
@@ -179,11 +180,11 @@ function renderAging(rows,date){
     total+=remaining(r);
     weighted+=remaining(r)*days;
   }
-  $("aSp").textContent="加权账龄 "+(total?(weighted/total).toFixed(1)+" 天":"—");
+  $("aSp").innerHTML=total?'<span>Weighted aging</span> <span>'+(weighted/total).toFixed(1)+'</span><span> days</span>':'<span>Weighted aging</span> <span>—</span>';
   $("aging").innerHTML=total?groups.map((g,i)=>{
     const amt=g.reduce((n,r)=>n+remaining(r),0),share=amt/total*100;
     return '<button class="ag-row" data-ag="'+i+'" '+(!amt?'disabled':'')+'><span class="ag-l">'+labels[i]+'</span><span class="ag-b"><i style="width:'+share+'%;background:var(--'+(i>2?'red':i?'amber':'accent')+')"></i></span><span class="ag-amt">'+money0(amt)+'</span><span class="ag-pct">'+share.toFixed(2)+'%</span></button>';
-  }).join(""):'<div class="empty">暂无未结款项</div>';
+  }).join(""):'<div class="empty">No outstanding items</div>';
   $("aging").onclick=e=>{const b=e.target.closest("[data-ag]");if(b)details(labels[b.dataset.ag],groups[b.dataset.ag]);};
 }
 function renderChart(rows){
@@ -193,14 +194,14 @@ function renderChart(rows){
   const cssVar=(name,fallback)=>{
     try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback}catch(e){return fallback}
   };
-  const recGroup={due:0,got:2,dueName:"应收",gotName:"实收",dueColor:cssVar("--chart-rec-due","#58718f"),gotColor:cssVar("--chart-rec-got","#9db8e8")};
-  const payGroup={due:1,got:3,dueName:"应付",gotName:"实付",dueColor:cssVar("--chart-pay-due","#8a7250"),gotColor:cssVar("--chart-pay-got","#d6b171")};
+  const recGroup={due:0,got:2,dueName:"Receivable",gotName:"Received",dueColor:cssVar("--chart-rec-due","#58718f"),gotColor:cssVar("--chart-rec-got","#9db8e8")};
+  const payGroup={due:1,got:3,dueName:"Payable",gotName:"Paid",dueColor:cssVar("--chart-pay-due","#8a7250"),gotColor:cssVar("--chart-pay-got","#d6b171")};
   const groups=side==="应收"?[recGroup]:side==="应付"?[payGroup]:[recGroup,payGroup];
   const values=months.map(totals);
   const numbers=values.flatMap(v=>groups.flatMap(g=>[v[g.due],v[g.got]]));
   const hi=Math.max(1,...numbers),lo=Math.min(0,...numbers);
   const y=n=>178-158*(n-lo)/(hi-lo);
-  $("mTitle").textContent=year+" 年月度"+(side?side+"与"+labelGot(side):"收支");
+  $("mTitle").textContent=side?("Monthly "+year+(side==="应收"?" receivable and received":" payable and paid")):("Monthly cash flow "+year);
   $("legend").innerHTML=groups.map(g=>'<span><i style="background:'+g.dueColor+'"></i>'+g.dueName+'</span><span><i style="background:'+g.gotColor+'"></i>'+g.gotName+'</span>').join("");
   let svg="";
   for(let i=0;i<=3;i++){
@@ -216,7 +217,7 @@ function renderChart(rows){
       const due=v[g.due]||0, got=v[g.got]||0, full=Math.max(due,got);
       if(!full)return;
       const bx=x0+j*(bw+gap), top=y(full);
-      const tip=g.dueName+" "+money0(due)+" · "+g.gotName+" "+money0(got);
+      const tip="Billed "+money0(due)+" · "+g.gotName+" "+money0(got);
       svg+='<rect x="'+bx+'" y="'+top+'" width="'+bw+'" height="'+Math.max(1,base-top)+'" rx="2" fill="'+g.dueColor+'" fill-opacity=".45"><title>'+tip+'</title></rect>';
       if(got>0){
         const gy=Math.min(y(got),base);
@@ -226,7 +227,7 @@ function renderChart(rows){
     svg+='<text class="axis m" text-anchor="middle" x="'+(x+28)+'" y="201">'+(i+1)+'</text></g>';
   });
   $("chart").innerHTML=svg;
-  $("chart").onclick=e=>{const g=e.target.closest("[data-m]");if(g)details((+g.dataset.m+1)+" 月",months[g.dataset.m]);};
+  $("chart").onclick=e=>{const g=e.target.closest("[data-m]");if(g)details(MONTHS[+g.dataset.m],months[g.dataset.m]);};
 }
 function tableRow(name,cols,tag="div",attrs=""){
   return '<'+tag+' class="tr" '+attrs+'><span>'+esc(name)+'</span>'+cols.map(v=>'<span>'+v+'</span>').join("")+'</'+tag+'>';
@@ -236,18 +237,18 @@ function projectMetaOf(cid){
   return {customer:meta.customer||"—",name:meta.name||cid,unit:meta.unit||"—"};
 }
 function renderContracts(rows){
-  const list=Array.from(group(rows,r=>r.cid||"未填项目"),([cid,items])=>{
+  const list=Array.from(group(rows,r=>r.cid||"No project"),([cid,items])=>{
     const [a,b,c,d]=totals(items);
     return {cid,items,meta:projectMetaOf(cid),sort:side?a+b:a-b,cols:side?[money(a+b),money(c+d),rate(items)]:[money(a),money(b),money(a-b),money(c-d)]};
   }).sort((x,y)=>y.sort-x.sort);
-  $("topTitle").textContent=side?(side==="应收"?"项目回款排行":"项目付款排行"):"项目经营贡献";
-  const headCols=side?[side,labelGot(side),labelRate(side)]:["应收","应付","收支差额","实际净流入"];
-  $("topRows").innerHTML=list.length?tableRow("客户",["项目","交付单元"].concat(headCols))+
-    list.map((x,i)=>tableRow(x.meta.customer,[x.meta.name,x.meta.unit].concat(x.cols),"button",'data-contract="'+i+'" title="'+esc(x.cid)+'"')).join(""):'<div class="empty">该年度没有项目明细</div>';
+  $("topTitle").textContent=side?(side==="应收"?"Project collection ranking":"Project payment ranking"):"Project contribution";
+  const headCols=side?[(side==="应收"?"Receivable":"Payable"),labelGot(side),labelRate(side)]:["Receivable","Payable","Net difference","Actual net inflow"];
+  $("topRows").innerHTML=list.length?tableRow("Customer",["Project","Delivery unit"].concat(headCols))+
+    list.map((x,i)=>tableRow(x.meta.customer,[x.meta.name,x.meta.unit].concat(x.cols),"button",'data-contract="'+i+'" title="'+esc(x.cid)+'"')).join(""):'<div class="empty">No project details for this year</div>';
   $("topRows").onclick=e=>{const b=e.target.closest("[data-contract]");if(b){const x=list[b.dataset.contract];details(x.meta.name||x.cid,x.items);}};
 }
 function details(title,rows){
-  showDrawer(title,rows.length+" 笔",detailBlocks(rows),undefined,rows);
+  showDrawer(title,rows.length+" entries",detailBlocks(rows),undefined,rows);
 }
 function subjectPath(r){
   const bill=billInfo.get(r.bid),code=r.code||bill?.code;
@@ -256,10 +257,10 @@ function subjectPath(r){
     const parts=code.split("-");
     for(let i=1;i<=parts.length;i++){
       const key=parts.slice(0,i).join("-");
-      path.push(subjByCode.get(key)||"未归类");
+      path.push(subjByCode.get(key)||"Uncategorized");
     }
-  }else path.push("未归类");
-  path.push(r.item||"未填计费子项");
+  }else path.push("Uncategorized");
+  path.push(r.item||"No billing sub-item");
   return path;
 }
 function renderAlerts(rows=annual(),late){
@@ -269,19 +270,19 @@ function renderAlerts(rows=annual(),late){
   function add(title,list,draw=drRow){
     if(list.length)alerts.push({title,list,draw});
   }
-  if(!side)add("逾期未结",late||rows.filter(r=>r.deadline<date&&remaining(r)>0).sort((a,b)=>a.deadline.localeCompare(b.deadline)));
-  add("超额收付",rows.filter(r=>Math.round((r.paid-r.amount)*100)>0));
-  add("科目关联缺失",rows.filter(r=>!billInfo.has(r.bid)||r.path.includes("未归类")||r.path.some(n=>n.endsWith(" · 未归类"))));
-  add("未填截止日 · 全部",recs.filter(r=>selected(r)&&!r.deadline));
-  add("未认领流水 · 全部",cashes.filter(c=>!c.matched&&(!side||sideOfCash(c.kind)===side)),
+  if(!side)add("Overdue unsettled",late||rows.filter(r=>r.deadline<date&&remaining(r)>0).sort((a,b)=>a.deadline.localeCompare(b.deadline)));
+  add("Overpaid/overreceived",rows.filter(r=>Math.round((r.paid-r.amount)*100)>0));
+  add("Account link missing",rows.filter(r=>!billInfo.has(r.bid)||r.path.includes("Uncategorized")||r.path.some(n=>n.endsWith(" · Uncategorized"))));
+  add("No due date · all",recs.filter(r=>selected(r)&&!r.deadline));
+  add("Unclaimed entries · all",cashes.filter(c=>!c.matched&&(!side||sideOfCash(c.kind)===side)),
     c=>'<div class="dr-row">'+esc(c.kind+" · "+c.no)+"　"+money0(c.amount)+'</div>');
-  $("alertBar").innerHTML=alerts.map((a,i)=>'<button data-alert="'+i+'">'+a.title+"　"+a.list.length+' ›</button>').join("");
+  $("alertBar").innerHTML=alerts.map((a,i)=>'<button data-alert="'+i+'"><span>'+a.title+'</span><span>　'+a.list.length+' ›</span></button>').join("");
   $("alertBar").onclick=e=>{
     const b=e.target.closest("[data-alert]");
     if(!b)return;
     const a=alerts[b.dataset.alert];
     if(a.draw===drRow)details(a.title,a.list);
-    else showDrawer(a.title,a.list.length+" 条",a.list.map(r=>a.draw(r)),undefined,null);
+    else showDrawer(a.title,a.list.length+" entries",a.list.map(r=>a.draw(r)),undefined,null);
   };
 }
 function renderYears(){
@@ -289,17 +290,17 @@ function renderYears(){
   const i=range.indexOf(year);
   const prev=range[i-1], next=range[i+1];
   $("years").innerHTML =
-    '<button class="ystep" data-ystep="-1"'+(prev===undefined?' disabled':'')+' title="上一年'+(prev!==undefined?' '+prev:'')+'">‹</button>'+
-    '<span class="ynow" id="yNow">'+year+(hasData(year)?'':' ·无数据')+'</span>'+
-    '<button class="ystep" data-ystep="1"'+(next===undefined?' disabled':'')+' title="下一年'+(next!==undefined?' '+next:'')+'">›</button>';
+    '<button class="ystep" data-ystep="-1"'+(prev===undefined?' disabled':'')+' title="Previous year'+(prev!==undefined?' '+prev:'')+'">‹</button>'+
+    '<span class="ynow" id="yNow"><span>'+year+'</span>'+(hasData(year)?'':'<span> · </span><span>No data</span>')+'</span>'+
+    '<button class="ystep" data-ystep="1"'+(next===undefined?' disabled':'')+' title="Next year'+(next!==undefined?' '+next:'')+'">›</button>';
 }
 
 function customerOf(r){
   const m=projectMeta.get(r.cid)||{};
-  return m.customer||"未关联客户";
+  return m.customer||"No customer linked";
 }
 function projectNameOf(r){
-  if(!r.cid)return "未填项目";
+  if(!r.cid)return "No project";
   const m=projectMeta.get(r.cid)||{};
   return m.name||r.cid;
 }
@@ -310,15 +311,15 @@ function drRow(r){
   const done=rest<=0.01;
   const over=r.paid>r.amount+0.01;
   const pct=r.amount>0?Math.max(0,Math.min(100,r.paid/r.amount*100)):0;
-  const badge=done?"已结清":(r.paid>0?"部分"+(isPay?"付":"收"):"未"+(isPay?"付":"收"));
+  const badge=done?"Cleared":(r.paid>0?(isPay?"Partial payment":"Partial receipt"):(isPay?"Unpaid":"Unreceived"));
   const bcls=done?"done":(r.paid>0?"part":"open");
   const fullPath=[r.subject,r.bill,r.item].filter(Boolean).join(" / ")||r.bid||"";
-  const itemName=r.item||r.bill||r.bid||"未分类";
+  const itemName=r.item||r.bill||r.bid||"Uncategorized";
   const cash=r.cash||[];
   const cashHtml=cash.length?cash.map(c=>'<div class="dc-cl"><span class="dc-cno">'+esc(c.no||"—")+'</span>'
       +(c.note?'<span class="dc-cnote">'+esc(c.note)+'</span>':'')
       +'<b'+(c.amount<0?' class="neg"':'')+'>'+(c.amount<0?"-":"+")+money0(Math.abs(c.amount))+'</b></div>').join("")
-    :'<div class="dc-empty">暂无收付流水</div>';
+    :'<div class="dc-empty">No cash entries yet</div>';
   return '<article class="dc" tabindex="0" data-open="'+(done?"0":"1")+'">'
     +'<button type="button" class="dc-head" aria-expanded="false">'
       +'<span class="dc-proj" title="'+esc(r.cid)+'">'+esc(projectNameOf(r))+'</span>'
@@ -328,16 +329,16 @@ function drRow(r){
     +'<div class="dc-sub">'
       +'<span class="dc-kind '+(isPay?"pay":"rec")+'">'+esc(kind)+'</span>'
       +'<span class="dc-item" title="'+esc(fullPath)+'">'+esc(itemName)+'</span>'
-      +'<span class="dc-due">'+(r.deadline?"截止 "+esc(r.deadline.slice(5)):"无截止日")+'</span>'
-      +'<span class="dc-calc" title="单价 × 数量">'+money0(r.price)+' × '+esc(r.qty)+'</span>'
+      +'<span class="dc-due">'+(r.deadline?"Due "+esc(r.deadline.slice(5)):"No due date")+'</span>'
+      +'<span class="dc-calc" title="Unit price × Qty">'+money0(r.price)+' × '+esc(r.qty)+'</span>'
     +'</div>'
     +'<div class="dc-progress"><span class="dc-bar"><i style="width:'+pct.toFixed(1)+'%"></i></span>'
       +'<span class="dc-pct">'+Math.round(pct)+'%</span></div>'
     +'<div class="dc-foot">'
-      +'<span>'+(isPay?"实付":"实收")+' '+money0(r.paid)+'</span>'
-      +(rest>0.01?'<span class="rest">未'+(isPay?"付":"收")+' '+money0(rest)+'</span>':'')
-      +(over?'<span class="rest">超额 '+money0(r.paid-r.amount)+'</span>':'')
-      +'<span class="dc-more">'+(cash.length?"流水 "+cash.length+" 笔 · 展开":"展开")+'</span>'
+      +'<span>'+(isPay?"Paid":"Received")+' '+money0(r.paid)+'</span>'
+      +(rest>0.01?'<span class="rest">'+(isPay?"Unpaid ":"Unreceived ")+money0(rest)+'</span>':'')
+      +(over?'<span class="rest">Over '+money0(r.paid-r.amount)+'</span>':'')
+      +'<span class="dc-more">'+(cash.length?cash.length+" entries · expand":"Expand")+'</span>'
     +'</div>'
     +'<div class="dc-cash" hidden>'+cashHtml+'</div>'
     +'</article>';
@@ -364,7 +365,7 @@ function detailBlocks(rows){
     });
     const openSum=list.reduce((n,r)=>n+remaining(r),0);
     html.push('<section class="dr-grp-wrap"><div class="dr-grp"><span>'+esc(customer)+'</span>'
-      +'<small>'+(list.length>1?list.length+' 笔 · ':'')+(openSum>0.01?'未结 '+money0(openSum):'已结清')+'</small></div>'
+      +'<small>'+(list.length>1?list.length+' entries · ':'')+(openSum>0.01?'Outstanding '+money0(openSum):'Cleared')+'</small></div>'
       +list.map(drRow).join("")+'</section>');
   });
   return html;
@@ -376,11 +377,11 @@ function drawerSummary(rows){
   let html="";
   if(recs.length){
     const open=recs.reduce((n,r)=>n+remaining(r),0);
-    html+=cell("应收",sum(recs,"amount"),open)+cell("实收",sum(recs,"paid"),0)+cell("未结",open,open);
+    html+=cell("Receivable",sum(recs,"amount"),open)+cell("Received",sum(recs,"paid"),0)+cell("Outstanding",open,open);
   }
   if(pays.length){
     const open=pays.reduce((n,r)=>n+remaining(r),0);
-    html+=cell("应付",sum(pays,"amount"),open)+cell("实付",sum(pays,"paid"),0)+cell("未付",open,open);
+    html+=cell("Payable",sum(pays,"amount"),open)+cell("Paid",sum(pays,"paid"),0)+cell("Unpaid",open,open);
   }
   return html;
 }
@@ -394,11 +395,11 @@ function showDrawer(title, sub, rows, empty, records){
   const showFilter=!!(records&&records.length>1&&openCount>0&&openCount<records.length);
   $("drFilter").classList.toggle("hidden",!showFilter);
   const chip=$("drOpenOnly");
-  chip.textContent="只看未结 ("+openCount+")";
+  chip.textContent="Unsettled only ("+openCount+")";
   chip.classList.remove("on");chip.setAttribute("aria-pressed","false");
   $("drBody").classList.remove("hide-settled");
   $("drBody").scrollTop=0;
-  $("drBody").innerHTML = rows.length ? rows.join("") : '<div class="empty">'+esc(empty||"没有明细。")+'</div>';
+  $("drBody").innerHTML = rows.length ? rows.join("") : '<div class="empty">'+esc(empty||"No details.")+'</div>';
   $("drawer").inert=false;$("drawer").classList.add("on");$("drMask").classList.add("on");
 }
 function closeDrawer(){$("drawer").inert=true;$("drawer").classList.remove("on");$("drMask").classList.remove("on");}
@@ -417,7 +418,7 @@ $("drBody").onclick=e=>{
   box.hidden=!open;
   if(head)head.setAttribute("aria-expanded",String(open));
   const more=card.querySelector(".dc-more");
-  if(more)more.textContent=open?"收起流水":"展开流水";
+  if(more)more.textContent=open?"Collapse entries":"Expand entries";
 };
 $("drClose").onclick=closeDrawer;
 $("drMask").onclick=closeDrawer;

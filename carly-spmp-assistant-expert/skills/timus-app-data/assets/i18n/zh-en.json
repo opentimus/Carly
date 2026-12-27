@@ -417,6 +417,7 @@
     "新成员姓名": "New member name",
     "新计费项 ID": "New billing item ID",
     "新计费项名称": "New billing item name",
+    "新里程碑": "New milestone",
     "新项目、新定价使用的默认计费项 ID，会同步到客户项目卡片和项目管理页。": "Default billing item ID for new projects and pricing; also used on customer cards and the project page.",
     "无同方向的记账记录": "No matching-direction entries",
     "无法读取项目数据": "Unable to load project data",

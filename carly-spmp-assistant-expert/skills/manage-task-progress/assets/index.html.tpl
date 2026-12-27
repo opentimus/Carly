@@ -3,39 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>任务进度</title>
+<title>Task progress</title>
 <style>
 __STYLE_CSS__</style>
 </head>
 <body>
 <header>
-  <button id="backBtn" type="button" class="ghost hidden">← 返回项目列表</button>
-  <h1 id="pageTitle">任务进度</h1>
+  <button id="backBtn" type="button" class="ghost hidden">← Back to project list</button>
+  <h1 id="pageTitle">Task progress</h1>
   <span class="divider hidden" id="titleDivider" aria-hidden="true">/</span>
   <span id="pageSub" class="page-sub hidden"></span>
   <span class="spacer"></span>
-  <button id="import" type="button" class="hidden"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导入计划  </button>
+  <button id="import" type="button" class="hidden"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Import plan  </button>
 </header>
 
 <div id="warn" class="warn hidden"></div>
 
 <section id="homeView">
   <div class="badges" id="homeBadges">
-    <div class="badge"><span class="badge-label">签约项目</span><b id="badgeProjects">—</b></div>
-    <div class="badge"><span class="badge-label">有进度项目</span><b id="badgeWithTasks">—</b></div>
-    <div class="badge"><span class="badge-label">任务条数</span><b id="badgeTasks">—</b></div>
-    <div class="badge"><span class="badge-label">总估点</span><b id="badgePoints">—</b></div>
+    <div class="badge"><span class="badge-label">Signed projects</span><b id="badgeProjects" translate="no">—</b></div>
+    <div class="badge"><span class="badge-label">Projects with progress</span><b id="badgeWithTasks" translate="no">—</b></div>
+    <div class="badge"><span class="badge-label">Task count</span><b id="badgeTasks" translate="no">—</b></div>
+    <div class="badge"><span class="badge-label">Total points</span><b id="badgePoints" translate="no">—</b></div>
   </div>
   <div class="tabs">
-    <div class="status-filters" id="statusFilters" role="group" aria-label="项目状态">
-      <button type="button" data-status="" aria-pressed="true">全部</button>
-      <button type="button" data-status="待启动" aria-pressed="false">待启动</button>
-      <button type="button" data-status="进行中" aria-pressed="false">进行中</button>
-      <button type="button" data-status="已结束" aria-pressed="false">已结束</button>
+    <div class="status-filters" id="statusFilters" role="group" aria-label="Project status">
+      <button type="button" data-status="" aria-pressed="true">All</button>
+      <button type="button" data-status="待启动" aria-pressed="false">Not started</button>
+      <button type="button" data-status="进行中" aria-pressed="false">In progress</button>
+      <button type="button" data-status="已结束" aria-pressed="false">Closed</button>
     </div>
     <label class="search project-search">
       <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>
-      <input type="search" id="projectSearch" aria-label="搜索项目" placeholder="搜索项目、编号、交付单元" autocomplete="off">
+      <input type="search" id="projectSearch" aria-label="Search projects" placeholder="Search project, ID or delivery unit" autocomplete="off">
     </label>
   </div>
   <div id="projectCards" class="card-grid"></div>
@@ -44,8 +44,8 @@ __STYLE_CSS__</style>
 <section id="detailView" class="hidden">
 <div class="subbar">
   <div class="seg" id="viewSeg">
-    <button type="button" class="seg-btn active" data-view="gantt"><svg viewBox="0 0 24 24"><path d="M3 5h9M8 12h12M5 19h10" stroke-width="3"/></svg>甘特图</button>
-    <button type="button" class="seg-btn" data-view="board"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="11" rx="2"/></svg>卡片</button>
+    <button type="button" class="seg-btn active" data-view="gantt"><svg viewBox="0 0 24 24"><path d="M3 5h9M8 12h12M5 19h10" stroke-width="3"/></svg>Gantt</button>
+    <button type="button" class="seg-btn" data-view="board"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="11" rx="2"/></svg>Cards</button>
   </div>
   <span class="spacer"></span>
   <span class="count" id="count"></span>
@@ -54,12 +54,12 @@ __STYLE_CSS__</style>
 <div id="scroll">
   <div id="inner">
     <div class="head">
-      <div class="h-idx" id="taskSelHead" title="全选 / 取消全选当前项目任务"><span class="idx-no">#</span><input type="checkbox" id="taskSelAll" class="sel-box" aria-label="全选当前项目任务"></div>
-      <div class="h-task">任务</div>
-      <div class="h-status">状态</div>
-      <div class="h-role">角色</div>
-      <div class="h-who">负责人</div>
-      <div class="h-pt">估点</div>
+      <div class="h-idx" id="taskSelHead" title="Select all / clear task selection"><span class="idx-no">#</span><input type="checkbox" id="taskSelAll" class="sel-box" aria-label="Select all tasks in this project"></div>
+      <div class="h-task">Task</div>
+      <div class="h-status">Status</div>
+      <div class="h-role">Role</div>
+      <div class="h-who">Owner</div>
+      <div class="h-pt">Points</div>
       <div class="h-time">
         <div class="months" id="months"></div>
         <div class="days" id="days"></div>
@@ -72,82 +72,82 @@ __STYLE_CSS__</style>
 
 <div id="board"></div>
 
-<div class="key">  <div class="legend" id="legendStatus" title="主体颜色表示任务状态">
-    <span class="lg-title">状态</span>
+<div class="key">  <div class="legend" id="legendStatus" title="Bar color shows task status">
+    <span class="lg-title">Status</span>
   </div>
-  <div class="legend" title="左端色条表示风险等级">
-    <span class="lg-title">风险</span>
-    <span><i class="lg-cap risk-high"></i>高风险</span>
-    <span><i class="lg-cap risk-mid"></i>中风险</span>
-    <span><i class="lg-cap risk-normal"></i>正常</span>
+  <div class="legend" title="Left stripe shows risk level">
+    <span class="lg-title">Risk</span>
+    <span><i class="lg-cap risk-high"></i>High risk</span>
+    <span><i class="lg-cap risk-mid"></i>Medium risk</span>
+    <span><i class="lg-cap risk-normal"></i>Normal</span>
   </div></div>
 
-<div id="taskSelBar" class="sel-bar hidden" role="toolbar" aria-label="已选任务操作">
-  <span id="taskSelCount" class="sel-count">已选 0 条</span>
-  <button id="taskSelDelete" type="button" class="sel-danger">删除</button>
-  <button id="taskSelClear" type="button" class="sel-ghost">取消选择</button>
+<div id="taskSelBar" class="sel-bar hidden" role="toolbar" aria-label="Selected task actions">
+  <span id="taskSelCount" class="sel-count">0 selected</span>
+  <button id="taskSelDelete" type="button" class="sel-danger">Delete</button>
+  <button id="taskSelClear" type="button" class="sel-ghost">Clear selection</button>
 </div>
 <div id="taskToast" class="task-toast hidden" role="status" aria-live="polite"></div>
 </section>
 
-<div id="taskMenu" class="ctx-menu hidden" role="menu" aria-label="任务操作">
+<div id="taskMenu" class="ctx-menu hidden" role="menu" aria-label="Task actions">
   <div class="ctx-head" id="taskMenuHead"></div>
-  <button id="taskMenuDelete" type="button" class="ctx-danger" role="menuitem">删除记录…</button>
-  <button id="taskMenuClear" type="button" role="menuitem">取消选择</button>
+  <button id="taskMenuDelete" type="button" class="ctx-danger" role="menuitem">Delete record…</button>
+  <button id="taskMenuClear" type="button" role="menuitem">Clear selection</button>
 </div>
 
 <!-- Delete task progress: compact dropdown popover, delete directly after confirm -->
 <div id="delTasksPop" class="del-pop hidden" role="dialog" aria-labelledby="delTasksTitle">
   <div class="del-pop-main">
     <span id="delTasksTitle" class="del-pop-title"></span>
-    <span class="del-pop-hint">仅删除任务进度，不可恢复</span>
+    <span class="del-pop-hint">Only task progress is deleted. This cannot be undone.</span>
   </div>
   <div class="del-pop-actions">
     <span id="delTasksStatus" class="del-pop-status" aria-live="polite"></span>
-    <button id="delTasksCancel" type="button" class="del-pop-cancel">取消</button>
-    <button id="delTasksOk" type="button" class="del-pop-ok">删除</button>
+    <button id="delTasksCancel" type="button" class="del-pop-cancel">Cancel</button>
+    <button id="delTasksOk" type="button" class="del-pop-ok">Delete</button>
   </div>
 </div>
 
-<div id="taskTree" class="task-tree hidden" role="dialog" aria-label="任务分级"></div>
+<div id="taskTree" class="task-tree hidden" role="dialog" aria-label="Task levels"></div>
 
 <!-- Click outside drawer to close -->
 <div id="drawerScrim" class="drawer-scrim hidden"></div>
 
 <!-- Task detail drawer: card info + defect list combined, slides out from right; click status to switch immediately -->
-<aside id="bugDrawer" class="bug-drawer hidden" role="dialog" aria-label="任务详情">
+<aside id="bugDrawer" class="bug-drawer hidden" role="dialog" aria-label="Task details">
   <div class="bug-head">
     <div class="bug-head-text">
-      <b id="bugTitle">任务详情</b>
+      <b id="bugTitle">Task details</b>
       <span id="editSub"></span>
     </div>
-    <button id="bugClose" class="ghost" type="button" aria-label="关闭">×</button>
+    <button id="bugClose" class="ghost" type="button" aria-label="Close">×</button>
   </div>
   <div class="drawer-body">
     <section class="drawer-sec">
-      <h3 class="drawer-sec-h">卡片信息</h3>
+      <h3 class="drawer-sec-h">Card info</h3>
       <div class="card-form">
-        <span class="form-label">里程碑</span><span class="form-value" id="eMile"></span>
+        <span class="form-label">Milestone</span><span class="form-value" id="eMile"></span>
         <div class="task-fields" id="taskFields"></div>
-        <span class="form-label">任务状态</span><button id="eStatus" type="button" class="status-pill clickable"></button>
-        <label for="ePoint">估点</label>
+        <span class="form-label">Task status</span><button id="eStatus" type="button" class="status-pill clickable"></button>
+        <label for="ePoint">Points</label>
         <div class="point-row">
           <input id="ePoint" type="number" step="0.01" min="0">
           <div class="point-actions hidden" id="pointActions">
-            <button id="editCancel" class="ghost" type="button">还原</button>
-            <button id="editSave" type="button">保存</button>
+            <button id="editCancel" class="ghost" type="button">Revert</button>
+            <button id="editSave" type="button">Save</button>
           </div>
         </div>
-        <span class="form-label">起止日期</span><span class="form-value" id="eDates"></span>
-        <span class="form-label">角色</span><span class="form-value" id="eRole"></span>
-        <span class="form-label">负责人</span><span class="form-value" id="eOwner"></span>
-        <span class="form-label">风险</span><span class="form-value" id="eRisk"></span>
+        <span class="form-label">Dates</span><span class="form-value" id="eDates"></span>
+        <span class="form-label">Role</span><span class="form-value" id="eRole"></span>
+        <span class="form-label">Owner</span><span class="form-value" id="eOwner"></span>
+        <span class="form-label">Risk</span><span class="form-value" id="eRisk"></span>
       </div>
     </section>
     <section class="drawer-sec">
-      <h3 class="drawer-sec-h">缺陷 <span id="bugMeta" class="drawer-sec-meta"></span></h3>
+      <h3 class="drawer-sec-h">Defects <span id="bugMeta" class="drawer-sec-meta"></span></h3>
       <div class="bug-list" id="bugList"></div>
-      <p class="bug-tip">点击缺陷状态标签可循环切换状态：待启动 → 处理中 → 已完成。已验收的缺陷不在列表中。</p>
+      <p class="bug-tip">Click a defect status tag to cycle it: Not started → In progress → Done. Accepted defects are not listed.</p>
     </section>
   </div>
 </aside>
@@ -155,20 +155,20 @@ __STYLE_CSS__</style>
 <!-- Import plan: standalone full-screen page (not modal); list shows project plan read-only, import by checking only -->
 <div id="importPage" class="page hidden">
   <header class="page-head">
-    <button id="importBack" class="ghost" type="button">← 返回甘特</button>
+    <button id="importBack" class="ghost" type="button">← Back to Gantt</button>
     <div class="page-title">
-      <h1>项目计划</h1>
+      <h1>Project Plan</h1>
       <span class="page-sub" id="importProj"></span>
     </div>
     <span class="spacer"></span>
-    <button id="importConfirm" type="button">导入到任务进度</button>
+    <button id="importConfirm" type="button">Import to task progress</button>
   </header>
 
   <div class="page-bar">
     <span id="importSummary" class="muted"></span>
     <span id="importStatus" class="status"></span>
     <span class="spacer"></span>
-    <button id="planClearSel" class="ghost" type="button" title="清空当前勾选">清空选择</button>
+    <button id="planClearSel" class="ghost" type="button" title="Clear current selection">Clear selection</button>
   </div>
 
   <div class="plan-table-wrap">
@@ -176,9 +176,9 @@ __STYLE_CSS__</style>
       <div class="pt-head">
         <div class="pt-cb"></div>
         <div class="pt-idx">#</div>
-        <div class="pt-task-cell">任务</div>
-        <div class="pt-role">角色</div>
-        <div class="pt-pt-cell">估点</div>
+        <div class="pt-task-cell">Task</div>
+        <div class="pt-role">Role</div>
+        <div class="pt-pt-cell">Points</div>
         <div class="pt-track" id="planTrackHead"></div>
       </div>
       <div id="planRows"></div>
@@ -186,7 +186,7 @@ __STYLE_CSS__</style>
   </div>
 
   <div class="page-foot">
-    <span class="muted">列表只读；仅时间轴上的时间条可左右拖动或拉伸两端调整起止天数，松手即保存。勾选里程碑与任务后点击右上角「导入到任务进度」；其他计划修改请到项目计划页操作。</span>
+    <span class="muted">The list is read-only; only timeline bars can be dragged left/right or stretched at both ends to change start/end days, and releasing saves. Check milestones and tasks, then click "Import to task progress" at top right; make other plan changes on the Project plan page.</span>
   </div>
 </div>
 
@@ -194,36 +194,36 @@ __STYLE_CSS__</style>
 <div id="importDateOverlay" class="overlay hidden">
   <div class="panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="importDateTitle">
     <div class="pl-head">
-      <h2 id="importDateTitle">导入到任务进度</h2>
+      <h2 id="importDateTitle">Import to task progress</h2>
     </div>
-    <p class="import-date-tip">把勾选的计划写入任务进度，请指定这批计划「第 1 天」对应的实际日期；未排期的计划按第 1 天日期落库。</p>
+    <p class="import-date-tip">Selected plans will be written to task progress. Pick the real date for "day 1"; unscheduled plans are saved with that date.</p>
     <div class="pl-form">
       <div class="fld">
-        <label for="startDate">第 1 天对应日期</label>
+        <label for="startDate">Date for day 1</label>
         <input id="startDate" type="date" value="__START_DATE__">
       </div>
     </div>
     <div class="pl-actions">
-      <button id="importDateCancel" class="pl-text" type="button">取消</button>
-      <button id="importGo" class="pl-primary" type="button">确认导入</button>
+      <button id="importDateCancel" class="pl-text" type="button">Cancel</button>
+      <button id="importGo" class="pl-primary" type="button">Confirm import</button>
     </div>
   </div>
 </div>
 
 <!-- Add task: inline card expanded below the matching "+ Add" row; only cancel collapses it -->
-<div id="addTaskCard" class="add-task-card hidden" role="region" aria-label="添加任务">
-  <div class="add-task-card-head"><b id="addTaskTitle">添加任务</b><span class="add-task-mile" id="addTaskMile"></span></div>
+<div id="addTaskCard" class="add-task-card hidden" role="region" aria-label="Add task">
+  <div class="add-task-card-head"><b id="addTaskTitle">Add task</b><span class="add-task-mile" id="addTaskMile"></span></div>
   <div class="add-task-fields">
-    <label class="add-task-field add-task-field-task"><span>任务</span><input id="aTask" type="text" placeholder="必填，例如：手机号登录" autocomplete="off"></label>
-    <label class="add-task-field"><span>角色</span><input id="aRole" type="text" placeholder="选填" autocomplete="off"></label>
-    <label class="add-task-field add-task-field-num"><span>估点</span><input id="aPoint" type="number" step="0.01" min="0" placeholder="0"></label>
-    <label class="add-task-field add-task-field-date"><span>开始</span><input id="aStart" type="date"></label>
-    <label class="add-task-field add-task-field-date"><span>结束</span><input id="aEnd" type="date"></label>
+    <label class="add-task-field add-task-field-task"><span>Task</span><input id="aTask" type="text" placeholder="Required, e.g. mobile login" autocomplete="off"></label>
+    <label class="add-task-field"><span>Role</span><input id="aRole" type="text" placeholder="Optional" autocomplete="off"></label>
+    <label class="add-task-field add-task-field-num"><span>Points</span><input id="aPoint" type="number" step="0.01" min="0" placeholder="0"></label>
+    <label class="add-task-field add-task-field-date"><span>Start</span><input id="aStart" type="date"></label>
+    <label class="add-task-field add-task-field-date"><span>End</span><input id="aEnd" type="date"></label>
   </div>
   <div class="add-task-card-foot">
     <span id="addTaskStatus" class="status" aria-live="polite"></span>
-    <button id="addTaskCancel" class="add-task-cancel" type="button">取消</button>
-    <button id="addTaskSave" class="add-task-save" type="button">添加</button>
+    <button id="addTaskCancel" class="add-task-cancel" type="button">Cancel</button>
+    <button id="addTaskSave" class="add-task-save" type="button">Add</button>
   </div>
 </div>
 
@@ -231,37 +231,37 @@ __STYLE_CSS__</style>
 <div id="planEditOverlay" class="overlay hidden">
   <div class="panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planEditTitle">
     <div class="pl-head">
-      <h2 id="planEditTitle">编辑计划</h2>
+      <h2 id="planEditTitle">Edit plan</h2>
     </div>
     <div class="pl-form">
       <div class="fld full">
-        <label for="pMile">里程碑</label>
-        <input id="pMile" type="text" placeholder="选填">
+        <label for="pMile">Milestone</label>
+        <input id="pMile" type="text" placeholder="Optional">
       </div>
       <div class="fld full">
-        <label for="pTask">任务</label>
-        <input id="pTask" type="text" placeholder="必填，例如：手机号登录">
+        <label for="pTask">Task</label>
+        <input id="pTask" type="text" placeholder="Required, e.g. mobile login">
       </div>
       <div class="fld">
-        <label for="pRole">角色</label>
-        <input id="pRole" type="text" placeholder="选填">
+        <label for="pRole">Role</label>
+        <input id="pRole" type="text" placeholder="Optional">
       </div>
       <div class="fld">
-        <label for="pPoint">估点</label>
+        <label for="pPoint">Points</label>
         <input id="pPoint" type="number" step="0.01" min="0" placeholder="0">
       </div>
       <div class="fld">
-        <label for="pDayStart">第几天开始</label>
-        <input id="pDayStart" type="number" step="1" min="1" placeholder="留空表示未排期">
+        <label for="pDayStart">Start day</label>
+        <input id="pDayStart" type="number" step="1" min="1" placeholder="Leave blank for unscheduled">
       </div>
       <div class="fld">
-        <label for="pDayEnd">第几天结束</label>
-        <input id="pDayEnd" type="number" step="1" min="1" placeholder="留空表示未排期">
+        <label for="pDayEnd">End day</label>
+        <input id="pDayEnd" type="number" step="1" min="1" placeholder="Leave blank for unscheduled">
       </div>
     </div>
     <div class="pl-actions">
-      <button id="planEditCancel" class="pl-text" type="button">取消</button>
-      <button id="planEditSave" class="pl-primary" type="button">保存</button>
+      <button id="planEditCancel" class="pl-text" type="button">Cancel</button>
+      <button id="planEditSave" class="pl-primary" type="button">Save</button>
     </div>
   </div>
 </div>
@@ -269,20 +269,20 @@ __STYLE_CSS__</style>
 <!-- Batch import plan: upload CSV / TSV / JSON, preview and validate, then write to "Project Plan" table one by one -->
 <div id="batchOverlay" class="overlay hidden">
   <div class="panel wide">
-    <h2>批量导入计划</h2>
+    <h2>Bulk import plans</h2>
     <div class="batch-drop" id="batchDrop">
       <input id="batchFile" type="file" accept=".csv,.tsv,.txt,.json" hidden>
-      <button id="batchPick" class="ghost" type="button">选择文件</button>
-      <span class="name" id="batchFileName">未选择文件（也可拖入到这里）</span>
-      <button id="batchTpl" class="ghost" type="button">下载模板</button>
+      <button id="batchPick" class="ghost" type="button">Choose file</button>
+      <span class="name" id="batchFileName">No file selected (you can also drop one here)</span>
+      <button id="batchTpl" class="ghost" type="button">Download template</button>
     </div>
     <div class="batch-preview" id="batchPreview">
-      <div class="bp-empty">拖入或选择 CSV / TSV / JSON 文件，在此预览与校验<br>列：里程碑、任务、角色、估点、第几天开始、第几天结束（角色和后三列可留空）</div>
+      <div class="bp-empty">Drop or choose a CSV / TSV / JSON file to preview and validate<br>Columns: milestone, task, role, points, start day, end day (role and last three optional)</div>
     </div>
     <div class="batch-sum" id="batchSummary"></div>
     <div class="actions">
-      <button id="batchCancel" class="ghost" type="button">取消</button>
-      <button id="batchWrite" type="button" disabled>写入 0 条</button>
+      <button id="batchCancel" class="ghost" type="button">Cancel</button>
+      <button id="batchWrite" type="button" disabled>Write 0 rows</button>
     </div>
   </div>
 </div>

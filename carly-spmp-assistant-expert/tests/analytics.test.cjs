@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const html = require('./render_page.cjs')('analyze-business');
-const js=html.split('<script>')[1].split('</script>')[0];
+const js=html.split('<script>').pop().split('</script>')[0];
 function run(code){
   return vm.runInNewContext(js.slice(0,js.indexOf('$("drClose").onclick'))+code,
     {location:{protocol:'http:'},assert});

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Check UI copy i18n coverage: scan templates and front-end scripts for Chinese copy and compare with the dictionary.
+"""Check UI copy i18n coverage: scan templates and front-end scripts for English UI copy and compare with the zh dictionary.
 
+UI copy in source files is English; assets/i18n/en-zh.json supplies the Chinese rendering.
 Usage: python3 -S i18n_lint.py [--strict] [--missing N]
 Exit code: 1 when --strict is set and untranslated copy exists.
 """
@@ -15,12 +16,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SKILLS = HERE.parents[1]
-DICT = HERE.parent / "assets" / "i18n" / "zh-en.json"
+DICT = HERE.parent / "assets" / "i18n" / "en-zh.json"
 HAN = re.compile(r"[\u4e00-\u9fff]")
-EDGE = " ><\"'()+,;:、"
-IGNORED = re.compile(r"^(中文|English|sys\..*|里程碑|任务|估点|负责人|状态|备注|角色|项目ID|第几天开始|第几天结束|任务状态|开始时间|结束时间|共|第|行|条|天|个|名|位|次|项|名成员|的操作)$")
-CODE_MARK = re.compile(r"(esc\(|\.map\(|function|&&|\|\||=>|[\{\}\[\]\$\(]|==|!=|; |\?\s*[\"']|:\s*[\"']|\?\s*$)")
-ATTRS = ("placeholder", "title", "aria-label", "alt", "data-tip")
+ATTRS = ("placeholder", "title", "aria-label", "alt", "data-tip", "data-status-label")
+TECH = re.compile(
+    r"^(?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\b"
+    r"|^(?:Content|Accept|Authorization|Bearer|Cache-Control|Keep-Alive|User-Agent|Sec-|X-)"
+    r"|^(?:application|text|multipart)/|^charset=|^utf-8$|^no-cache$|^no-store$|^max-age=|^keep-alive$"
+    r"|^(?:SPMP|TIMUS|JSON|CSV|TSV|URL|HTTP|HTTPS|DOM|API|ID|OK|UTC|NaN|Infinity)$"
+    r"|^(?:Enter|Escape|Tab|Space|Spacebar|Backspace|Arrow(?:Up|Down|Left|Right)|Home|End|PageUp|PageDown)$"
+    r"|^(?:click|change|input|submit|blur|focus|keydown|keyup|error|load|scroll|resize|mouseover|mouseout)$"
+    r"|^(?:true|false|null|undefined|number|string|boolean|object|function|Text|SingleSelect|MultiSelect|DateTime|AutoNumber|User|Lookup|English|Chinese)$"
+)
+CODE = re.compile(r"[{};=]|=>|\bfunction\b|\breturn\b|\(\)|\$\(|\.test\(|throw Error|>]")
 
 
 class _Text(HTMLParser):
@@ -38,7 +46,7 @@ class _Text(HTMLParser):
 
 
 def strings_of(src: str) -> list[str]:
-    """Roughly extract visible copy from JS literals and HTML fragments."""
+    """Roughly extract string literals from JS source."""
     out: list[str] = []
     index, size = 0, len(src)
     while index < size:
@@ -50,15 +58,28 @@ def strings_of(src: str) -> list[str]:
             while index < size:
                 cell = src[index]
                 if cell == "\\":
-                    buffer.append(src[index:index + 2])
+                    nxt = src[index + 1:index + 2]
+                    if nxt in "\"'\\":
+                        buffer.append(nxt)
+                    elif nxt == "n":
+                        buffer.append("\n")
+                    elif nxt == "t":
+                        buffer.append("\t")
+                    else:
+                        buffer.append(cell + nxt)
                     index += 2
                     continue
                 if cell == quote:
                     index += 1
                     break
+                if cell == "\n" and quote != "`":
+                    buffer = []
+                    index += 1
+                    break
                 buffer.append(cell)
                 index += 1
-            out.append("".join(buffer))
+            if buffer:
+                out.append("".join(buffer))
         elif char == "/" and index + 1 < size and src[index + 1] == "/":
             stop = src.find("\n", index)
             index = size if stop < 0 else stop
@@ -70,41 +91,49 @@ def strings_of(src: str) -> list[str]:
     return out
 
 
+def is_copy(text: str) -> bool:
+    piece = text.strip()
+    if len(piece) < 2 or len(piece) > 140 or HAN.search(piece):
+        return False
+    if not re.search(r"[A-Za-z]", piece):
+        return False
+    if TECH.match(piece) or CODE.search(piece):
+        return False
+    if re.match(r"^[a-z0-9_./:#\[\]$@+-]+$", piece):
+        return False
+    if piece.startswith(("#", ".", "__", "/", "(", "-", "·")):
+        return False
+    if re.search(r"__[A-Z_]+__|^sys\.|^S\.|^https?://|^data:", piece):
+        return False
+    if " " in piece:
+        words = piece.split()
+        if len(words) >= 2 and any(re.match(r"^[A-Z][a-z]", word) or re.search(r"[.!?…]$", word) for word in words):
+            return True
+    if re.match(r"^[A-Z][a-z]+$", piece):
+        return True
+    if " " in piece and (piece.endswith(("…", "...", "?", "!", ":"))):
+        return True
+    return False
+
+
 def visible(pieces: list[str]) -> set[str]:
-    found = set()
+    found: set[str] = set()
     for piece in pieces:
-        if not HAN.search(piece):
+        if not re.search(r"[A-Za-z]", piece):
             continue
-        if "\uFEFF" in piece or "\\uFEFF" in piece:          # CSV / export templates are not UI copy
-            continue
-        # In JS literals \n and \t are escapes: treat them as real whitespace before normalizing
-        piece = piece.replace("\\r", " ").replace("\\n", " ").replace("\\t", " ")
-        if "<" in piece:
+        candidates = [piece]
+        if "<" in piece and ">" in piece:
             parser = _Text()
             try:
                 parser.feed(piece)
             except Exception:  # noqa: BLE001 - ignore incomplete fragments
                 continue
             candidates = parser.pieces
-        else:
-            candidates = [piece]
         for text in candidates:
-            text = re.sub(r"\s+", " ", text).strip().strip(EDGE)
-            if not text or not HAN.search(text) or len(text) >= 80:
-                continue
-            if text.startswith("sys."):
-                continue
-            if text.count("「") != text.count("」") or text.count("（") != text.count("）"):
-                continue
-            if text.startswith("·") or text.endswith("·") or text[0] in "，。：；）" or text[-1] in "「（，：":
-                continue
-            if IGNORED.match(text):
-                continue
-            if CODE_MARK.search(text):
-                continue
-            if not HAN.search(text.strip(EDGE)):
-                continue
-            found.add(text.strip(EDGE))
+            for part in str(text).split("\n"):
+                part = re.sub(r"\s+", " ", part).strip()
+                if is_copy(part):
+                    found.add(part)
     return found
 
 
@@ -119,22 +148,6 @@ def covered(sample: str, text: dict[str, str], patterns) -> bool:
     if sample in text:
         return True
     return any(regex.search(sample) for regex, _ in patterns)
-
-
-ATTR_PREFIX = re.compile(r"^[a-zA-Z-]+\s*=\s*[\"']")
-
-
-def missing_of(samples: set[str], text: dict[str, str], patterns) -> list[str]:
-    """HTML parsing may truncate attribute values and keep a placeholder=" prefix; strip it and re-check once."""
-    out = []
-    for sample in sorted(samples):
-        if covered(sample, text, patterns):
-            continue
-        stripped = ATTR_PREFIX.sub("", sample)
-        if stripped != sample and covered(stripped, text, patterns):
-            continue
-        out.append(sample)
-    return out
 
 
 def main() -> int:
@@ -152,13 +165,13 @@ def main() -> int:
                 continue
             source = file.read_text(encoding="utf-8", errors="ignore")
             if file.suffix == ".tpl":
-                source = re.sub(r"<script[\s\S]*?</script>", "", source)
+                stripped = re.sub(r"<script[\s\S]*?</script>", "", source)
                 parser_html = _Text()
-                parser_html.feed(source)
-                samples |= visible([source] + parser_html.pieces)
+                parser_html.feed(stripped)
+                samples |= visible([stripped] + parser_html.pieces)
             else:
                 samples |= visible(strings_of(source))
-        missing = missing_of(samples, text, patterns)
+        missing = sorted(s for s in samples if not covered(s, text, patterns))
         total += len(samples)
         misses += len(missing)
         rows.append((skill.name, len(samples), len(missing), missing))

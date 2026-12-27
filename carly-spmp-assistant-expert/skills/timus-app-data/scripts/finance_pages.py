@@ -16,10 +16,10 @@ PACK = HERE.parent / "references/timus-team.yaml"
 ASSETS = HERE.parent / "assets/finance"
 APP = "03.SPMP.TIMUS"
 PAGES = {
-    "pricing": ("manage-project-pricing", "项目定价"),
-    "receivable": ("manage-receivable-payable", "应收应付"),
-    "payment": ("manage-cash-flow", "实收实付"),
-    "analytics": ("analyze-business", "经营分析"),
+    "pricing": ("manage-project-pricing", "Pricing"),
+    "receivable": ("manage-receivable-payable", "Receivable / Payable"),
+    "payment": ("manage-cash-flow", "Cash In / Out"),
+    "analytics": ("analyze-business", "Business Analysis"),
 }
 PRICE, DUE, CASH, PROJECT = "sys.pricing", "sys.due", "sys.cash", "sys.project"
 
@@ -59,7 +59,7 @@ def render(page, pack):
     if app["team_code"] != "SPMP":
         raise ValueError("finance pages only support SPMP")
     payload = {"title": title, "view": page, "app_name": app["team_code"],
-               "subtitle": "按项目核对收付明细、未结余额和待认领流水"}
+               "subtitle": "Reconcile cash entries, outstanding balances and unclaimed transactions by project"}
     for name, table in (("prices", PRICE), ("ledger", DUE), ("cash", CASH), ("projects", PROJECT)):
         if table in tables(page):
             fields = app["roles"][table]

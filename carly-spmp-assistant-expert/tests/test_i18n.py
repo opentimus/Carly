@@ -1,4 +1,4 @@
-"""界面文案多语种：配置项、注入与字典一致性。"""
+"""UI copy i18n: config value, injection and dictionary consistency."""
 from __future__ import annotations
 
 import json
@@ -46,22 +46,28 @@ class LanguageConfigTest(unittest.TestCase):
 
 
 class InjectTest(unittest.TestCase):
-    PAGE = '<html lang="zh-CN"><head><title>配置</title></head><body>保存</body></html>'.encode()
+    PAGE = b'<html lang="zh-CN"><head><title>Config</title></head><body>Save</body></html>'
 
-    def test_zh_page_untouched(self):
-        self.assertEqual(page_i18n.inject(self.PAGE, pack_with("zh")), self.PAGE)
-        self.assertEqual(page_i18n.inject(self.PAGE, pack_with(None)), self.PAGE)
-
-    def test_en_page_gets_dictionary(self):
-        out = page_i18n.inject(self.PAGE, pack_with("en")).decode()
-        self.assertIn('<html lang="en" data-i18n-pending', out)
-        self.assertIn("window.__LANG__=\"en\"", out)
+    def test_zh_page_gets_en_zh_dictionary(self):
+        out = page_i18n.inject(self.PAGE, pack_with("zh")).decode()
+        self.assertIn('<html lang="zh-CN" data-i18n-pending', out)
+        self.assertIn('window.__LANG__="zh"', out)
         self.assertIn("window.__I18N__=", out)
         self.assertIn("data-i18n-pending] body{visibility:hidden}", out)
         payload = json.loads(out.split("window.__I18N__=", 1)[1].split(";</script>", 1)[0])
-        self.assertEqual(payload["text"]["保存"], "Save")
+        self.assertEqual(payload["text"]["Save"], "保存")
+        self.assertEqual(payload["lang"], "zh")
+        self.assertEqual(page_i18n.inject(self.PAGE, pack_with(None)), page_i18n.inject(self.PAGE, pack_with("zh")))
 
-    def test_metadata_labels_merged(self):
+    def test_en_page_gets_zh_en_dictionary(self):
+        out = page_i18n.inject(self.PAGE, pack_with("en")).decode()
+        self.assertIn('<html lang="en" data-i18n-pending', out)
+        self.assertIn('window.__LANG__="en"', out)
+        payload = json.loads(out.split("window.__I18N__=", 1)[1].split(";</script>", 1)[0])
+        self.assertEqual(payload["text"]["保存"], "Save")
+        self.assertEqual(payload["lang"], "en")
+
+    def test_metadata_labels_merged_for_en(self):
         payload = page_i18n.payload(pack_with("en"))
         self.assertEqual(payload["text"]["组织单元"].lower(), "organization unit")
         self.assertEqual(payload["text"]["负责人"], "Owner")
@@ -69,23 +75,28 @@ class InjectTest(unittest.TestCase):
 
 
 class DictionaryTest(unittest.TestCase):
-    def setUp(self):
-        self.data = json.loads(page_i18n.DICT_PATH.read_text(encoding="utf-8"))
+    def test_en_zh_shape_and_direction(self):
+        data = json.loads(page_i18n.DICT_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(data["lang"], "zh")
+        self.assertIsInstance(data["text"], dict)
+        self.assertTrue(data["text"])
+        self.assertIsInstance(data["patterns"], list)
+        for key, value in data["text"].items():
+            self.assertTrue(key.strip(), "empty copy key")
+            self.assertNotRegex(key, r"[\u4e00-\u9fff]", "source key must be English: " + key)
+            self.assertRegex(value, r"[\u4e00-\u9fff]", "translation must be Chinese: " + key)
+        for pattern, replacement in data["patterns"]:
+            re.compile(pattern)
+            self.assertRegex(replacement, r"[\u4e00-\u9fff]")
 
-    def test_shape(self):
-        self.assertEqual(self.data["lang"], "en")
-        self.assertIsInstance(self.data["text"], dict)
-        self.assertTrue(self.data["text"])
-        self.assertIsInstance(self.data["patterns"], list)
-
-    def test_entries_are_chinese_keys_with_english_values(self):
-        for key, value in self.data["text"].items():
-            self.assertTrue(key.strip(), "空文案键")
-            self.assertRegex(key, r"[\u4e00-\u9fff]")
-            self.assertNotRegex(value, r"[\u4e00-\u9fff]", "译文不应含中文：" + key)
-
-    def test_patterns_compile(self):
-        for pattern, replacement in self.data["patterns"]:
+    def test_legacy_dictionary_keeps_reverse_direction(self):
+        data = json.loads(page_i18n.LEGACY_DICT_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(data["lang"], "en")
+        self.assertTrue(data["text"])
+        for key, value in data["text"].items():
+            self.assertRegex(key, r"[\u4e00-\u9fff]", "legacy key must be Chinese: " + key)
+            self.assertNotRegex(value, r"[\u4e00-\u9fff]", "legacy translation must not contain Chinese: " + key)
+        for pattern, replacement in data["patterns"]:
             re.compile(pattern)
             self.assertNotRegex(replacement, r"[\u4e00-\u9fff]")
 

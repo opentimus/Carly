@@ -3,6 +3,7 @@ const A = D.ledger;
 const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
 const EDIT_PATH = "/internal/lowcode/normal/app/table/record/edit";
 const $ = id => document.getElementById(id);
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 let araps=new Map(), subjectNames=new Map(), childrenByRoot=new Map();
 let projectMeta=new Map();   /* cid → {customer, name, unit}, from the contracted projects table */
@@ -32,7 +33,7 @@ function pct(paid,total){return total>0?Math.max(0,Math.min(100,paid/total*100))
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function setConn(text, kind){
   const box=$("connText"), host=box.parentElement;
-  const quiet=!text||text.indexOf("已连接")===0;
+  const quiet=!text||text.indexOf("Connected")===0;
   host.classList.toggle("hidden",quiet);
   if(quiet)return;
   box.textContent=text;$("connDot").className="dot"+(kind?" "+kind:"");
@@ -77,7 +78,7 @@ async function addAllProjects(){
 async function loadAll(silent){
   if(!silent)$("skeleton").classList.remove("hidden");
   $("errBar").classList.add("hidden");
-  if(!silent)setConn("加载中…","");
+  if(!silent)setConn("Loading…","");
   try{
     const {catalog,records}=await loadAccounts();
     const subjectRows=catalog.subjects.sort((a,b)=>compare(a.code,b.code));
@@ -96,10 +97,10 @@ async function loadAll(silent){
       if(line.cid&&!araps.has(line.cid))araps.set(line.cid,[]);
     }
     await addAllProjects();
-    $("summary").textContent=araps.size+" 个项目 · "+records.filter(r=>r.cid).length+" 条收付明细";
-    render();setConn("已连接 · 可创建收付","");
+    $("summary").textContent=araps.size+" projects · "+records.filter(r=>r.cid).length+" cash entries";
+    render();setConn("Connected · ready to create entries","");
     return true;
-  }catch(e){showError("加载失败："+e.message);setConn("连接异常","err");return false;}
+  }catch(e){showError("Failed to load: "+e.message);setConn("Connection error","err");return false;}
   finally{$("skeleton").classList.add("hidden");}
 }
 function showError(msg){$("errBar").textContent=msg;$("errBar").classList.remove("hidden");}
@@ -112,20 +113,20 @@ function render(){
     const s=sumRows(rows), recPct=pct(s.recPaid,s.rec), payPct=pct(s.payPaid,s.pay);
     const metaHtml=(meta.customer||meta.name||meta.unit)
       ?'<div class="card-meta">'
-        +(meta.customer?'<span><i>客户</i>'+esc(meta.customer)+'</span>':'')
-        +(meta.name?'<span><i>项目</i>'+esc(meta.name)+'</span>':'')
-        +(meta.unit?'<span><i>交付单元</i>'+esc(meta.unit)+'</span>':'')
+        +(meta.customer?'<span><i>Customer</i>'+esc(meta.customer)+'</span>':'')
+        +(meta.name?'<span><i>Project</i>'+esc(meta.name)+'</span>':'')
+        +(meta.unit?'<span><i>Delivery unit</i>'+esc(meta.unit)+'</span>':'')
         +'</div>'
       :'';
     cards.push('<div class="card" role="button" tabindex="0" data-card="'+esc(cid)+'">'
-      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+rows.length+' 条明细</span></div>'
+      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+rows.length+' details</span></div>'
       +metaHtml
       +'<div class="amounts">'
-      +'<div class="cblock"><div class="crow"><span class="clabel">应收<small>'+s.recN+' 笔</small></span><b class="cval">'+cardMoney(s.rec)+'</b></div>'
-      +'<div class="crow sub"><span class="clabel">已到账</span><b class="cval">'+cardMoney(s.recPaid)+'</b></div>'
+      +'<div class="cblock"><div class="crow"><span class="clabel">Receivable<small>'+s.recN+' entries</small></span><b class="cval">'+cardMoney(s.rec)+'</b></div>'
+      +'<div class="crow sub"><span class="clabel">Received</span><b class="cval">'+cardMoney(s.recPaid)+'</b></div>'
       +'<div class="cbar"><i style="width:'+recPct.toFixed(1)+'%"></i></div></div>'
-      +'<div class="cblock pay"><div class="crow"><span class="clabel">应付<small>'+s.payN+' 笔</small></span><b class="cval">'+cardMoney(s.pay)+'</b></div>'
-      +'<div class="crow sub"><span class="clabel">已付款</span><b class="cval">'+cardMoney(s.payPaid)+'</b></div>'
+      +'<div class="cblock pay"><div class="crow"><span class="clabel">Payable<small>'+s.payN+' entries</small></span><b class="cval">'+cardMoney(s.pay)+'</b></div>'
+      +'<div class="crow sub"><span class="clabel">Paid</span><b class="cval">'+cardMoney(s.payPaid)+'</b></div>'
       +'<div class="cbar"><i style="width:'+payPct.toFixed(1)+'%"></i></div></div></div>'
       +'</div>');
   });
@@ -137,7 +138,7 @@ function rowCodeOf(r){return r.code||((billingByFid.get(r.bid)||{}).code)||"";}
 function rootNameOfRow(r){
   const code=rowCodeOf(r);
   const root=code.split("-")[0];
-  return subjectNames.get(root)||root||r.subject||"未归类";
+  return subjectNames.get(root)||root||r.subject||"Uncategorized";
 }
 function subjectNameOfRow(r){
   return r.subject||subjectNames.get(rowCodeOf(r))||"";
@@ -151,17 +152,19 @@ function openRecords(id){
   const row=araps.get(activeCid)?.find(r=>r.id===id);
   if(!row)return;
   const pg=progressOf(row), isRec=row.kind==="应收";
-  $("rcTitle").textContent=isRec?"收款记录":"付款记录";
+  $("rcTitle").textContent=isRec?"Receipt records":"Payment records";
   const parts=[row.subject,row.bill,row.item].filter(Boolean);
   $("rcSummary").innerHTML='<div class="rc-main">'+esc(parts.join(" · ")||"—")+'</div>'
-    +'<div class="rc-meta">'+(isRec?"应收":"应付")+' '+money(pg.total)+' · 已'+(isRec?"收":"付")+' '+money(pg.paid)+' · 进度 '+pg.label+'</div>';
+    +'<div class="rc-meta"><span>'+esc(isRec?"Receivable":"Payable")+'</span><span> '+money(pg.total)+'</span>'
+    +'<span> · </span><span>'+esc((isRec?"Received ":"Paid ")+money(pg.paid))+'</span>'
+    +'<span> · </span><span>'+esc("Progress "+pg.label)+'</span></div>';
   const list=row.cash.slice().sort((a,b)=>cmpStr(a.id,b.id));
   $("rcList").innerHTML=list.length?list.map(c=>{
     const neg=c.amount<0;
     return '<div class="rc-item"><div><span class="id">'+esc(c.no||"—")+'</span>'+(c.kind?'<span class="rc-kind">'+esc(c.kind)+'</span>':"")+'</div>'
       +'<span class="amt'+(neg?" neg":"")+'">'+(neg?"-":"+")+money(Math.abs(c.amount))+'</span>'
       +(c.note?'<div class="note">'+esc(c.note)+'</div>':"")+'</div>';
-  }).join(""):'<div class="rc-empty">暂无'+(isRec?"收款":"付款")+'记录</div>';
+  }).join(""):'<div class="rc-empty">'+(isRec?"No receipt records":"No payment records")+'</div>';
   openMask("maskRecords");
 }
 function pad2(n){return String(n).padStart(2,"0");}
@@ -190,11 +193,11 @@ function calendarHtml(rows){
     const dayAttr=list.length?' data-cal-day="'+key+'"':"";
     cells+='<div class="cal-day'+(list.length?" has":"")+(key===today?" today":"")+(key===selectedDate?" selected":"")+'"'+dayAttr+'><span class="num">'+d+'</span><div class="cal-dots">'+dots+'</div></div>';
   }
-  return '<section class="cal"><div class="cal-head"><span class="cal-title">'+(m+1)+'月<small>'+y+'</small></span>'
-    +'<div class="cal-nav"><button type="button" data-cal-nav="-1" aria-label="上个月">‹</button><button type="button" data-cal-nav="1" aria-label="下个月">›</button></div></div>'
-    +'<div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>'
+  return '<section class="cal"><div class="cal-head"><span class="cal-title">'+MONTHS[m]+'<small>'+y+'</small></span>'
+    +'<div class="cal-nav"><button type="button" data-cal-nav="-1" aria-label="Previous month">‹</button><button type="button" data-cal-nav="1" aria-label="Next month">›</button></div></div>'
+    +'<div class="cal-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>'
     +'<div class="cal-grid">'+cells+'</div>'
-    +'<div class="cal-legend"><span><i class="rec"></i>应收未完成</span><span><i class="pay"></i>应付未完成</span><span><i class="done"></i>已完成</span></div>'
+    +'<div class="cal-legend"><span><i class="rec"></i>Receivable open</span><span><i class="pay"></i>Payable open</span><span><i class="done"></i>Completed</span></div>'
     +'</section>';
 }
 function renderDetail(cid){
@@ -205,11 +208,11 @@ function renderDetail(cid){
   $("dpName").classList.toggle("is-code",!name);
   $("dpCid").textContent=name?cid:"";
   $("dpCid").classList.toggle("hidden",!name);
-  $("dpMeta").innerHTML=(meta.customer?'<span class="meta-grp"><span class="meta-lead">客户</span><span class="meta-cust">'+esc(meta.customer)+'</span></span><i class="meta-sep"></i>':"")
-    +'<span class="meta-grp"><span class="meta-lead">收入</span>'
+  $("dpMeta").innerHTML=(meta.customer?'<span class="meta-grp"><span class="meta-lead">Customer</span><span class="meta-cust">'+esc(meta.customer)+'</span></span><i class="meta-sep"></i>':"")
+    +'<span class="meta-grp"><span class="meta-lead">Income</span>'
     +'<span class="meta-pair"><b>'+cardMoney(s.rec)+'</b><i>/</i><b class="sub">'+cardMoney(s.recPaid)+'</b></span></span>'
     +'<i class="meta-sep"></i>'
-    +'<span class="meta-grp"><span class="meta-lead">支出</span>'
+    +'<span class="meta-grp"><span class="meta-lead">Expense</span>'
     +'<span class="meta-pair"><b>'+cardMoney(s.pay)+'</b><i>/</i><b class="sub">'+cardMoney(s.payPaid)+'</b></span></span>';
 
   activeL1="";activeSubj="";
@@ -219,7 +222,7 @@ function renderDetail(cid){
   const baseRows=sideRows.slice().sort((a,b)=>cmpStr(a.deadline,b.deadline)||cmpStr(a.kind,b.kind)||cmpStr(a.no,b.no));
   const shown=selectedDate?baseRows.filter(r=>r.deadline===selectedDate):baseRows;
 
-  const head='<div class="dhead"><span>计费子项</span><span>应收 / 应付</span><span class="r">单价 × 数量</span><span class="r">金额</span><span class="r">截止日</span><span class="r">进度</span></div>';
+  const head='<div class="dhead"><span>Billing sub-item</span><span>Receivable / Payable</span><span class="r">Unit price × Qty</span><span class="r">Amount</span><span class="r">Due date</span><span class="r">Progress</span></div>';
   const rowsHtml=shown.map(r=>{
     const pg=progressOf(r), kind=r.kind||"应收";
     return '<div class="drow" data-drow="'+esc(r.id)+'"><span class="dmain">'
@@ -227,14 +230,14 @@ function renderDetail(cid){
       +'<span class="dkind '+(kind==="应付"?"pay":"rec")+'">'+esc(kind)+'</span>'
       +'<span class="dcalc">'+money(r.price)+' <i>×</i> '+esc(r.qty)+'</span>'
       +'<span class="damt">'+money(r.amount)+'</span>'
-      +'<span class="ddue">'+(dueEditId===r.id?'<input type="date" class="due-input" data-due-input="'+esc(r.id)+'" value="'+esc(r.deadline||"")+'" aria-label="修改截止日">':'<button type="button" class="due-btn" data-due-edit="'+esc(r.id)+'" title="点击修改截止日">'+esc(r.deadline||"未填")+'</button>')+'</span>'
-      +'<span class="dprog" title="已收付 '+money(pg.paid)+' / 应收付 '+money(pg.total)+'"><span class="dbar"><i style="width:'+pg.pct.toFixed(1)+'%"></i></span><b>'+pg.label+'</b></span></div>';
+      +'<span class="ddue">'+(dueEditId===r.id?'<input type="date" class="due-input" data-due-input="'+esc(r.id)+'" value="'+esc(r.deadline||"")+'" aria-label="Change the due date">':'<button type="button" class="due-btn" data-due-edit="'+esc(r.id)+'" title="Click to change the due date">'+esc(r.deadline||"Not filled")+'</button>')+'</span>'
+      +'<span class="dprog" title="Collected '+money(pg.paid)+' / Receivable-payable '+money(pg.total)+'"><span class="dbar"><i style="width:'+pg.pct.toFixed(1)+'%"></i></span><b>'+pg.label+'</b></span></div>';
   }).join("");
-  const emptyMsg=selectedDate?"该日期下暂无明细。":"该筛选下暂无明细。";
+  const emptyMsg=selectedDate?"No details for this date.":"No details for this filter.";
   const listHtml=shown.length?(head+rowsHtml):'<div class="empty">'+emptyMsg+'</div>';
-  const tabsHtml='<div class="dtabs side-tabs" id="dpSideTabs" role="tablist" aria-label="收付类型">'
-    +'<button type="button" class="dtab'+(activeSide==="应收"?" on":"")+'" data-side="应收" role="tab" aria-selected="'+(activeSide==="应收")+'">应收<span class="n">'+recvRows.length+'</span></button>'
-    +'<button type="button" class="dtab'+(activeSide==="应付"?" on":"")+'" data-side="应付" role="tab" aria-selected="'+(activeSide==="应付")+'">应付<span class="n">'+payRows.length+'</span></button>'
+  const tabsHtml='<div class="dtabs side-tabs" id="dpSideTabs" role="tablist" aria-label="Cash type">'
+    +'<button type="button" class="dtab'+(activeSide==="应收"?" on":"")+'" data-side="应收" role="tab" aria-selected="'+(activeSide==="应收")+'">Receivable<span class="n">'+recvRows.length+'</span></button>'
+    +'<button type="button" class="dtab'+(activeSide==="应付"?" on":"")+'" data-side="应付" role="tab" aria-selected="'+(activeSide==="应付")+'">Payable<span class="n">'+payRows.length+'</span></button>'
     +'</div>';
   $("dGroups").innerHTML='<div class="dbody">'+calendarHtml(baseRows)
     +'<div class="dleft">'+tabsHtml
@@ -250,14 +253,14 @@ function dateMs(v){
 async function saveDue(id,val){
   const r=(araps.get(activeCid)||[]).find(x=>x.id===id);
   if(!r)return;
-  if(!val){toast("请选择截止日",true);return;}
+  if(!val){toast("Select a due date",true);return;}
   if(val===r.deadline){dueEditId="";renderDetail(activeCid);return;}
   const ms=dateMs(val);
-  if(ms==null){toast("截止日格式不正确",true);return;}
+  if(ms==null){toast("The due date format is invalid",true);return;}
   try{
     await api(EDIT_PATH,A,{record:{id:r.id,payloadFieldList:[{name:A.fields.deadline,value:ms}]}});
-    dueEditId="";toast("已保存截止日");await loadAll(true);
-  }catch(e){toast("保存失败："+e.message,true);}
+    dueEditId="";toast("Due date saved");await loadAll(true);
+  }catch(e){toast("Save failed: "+e.message,true);}
 }
 /* Add ledger entry: small popover next to button; pick type, billing sub-item, enter quantity to create */
 function updatePop(){
@@ -269,26 +272,26 @@ function updatePop(){
   $("cCalc").textContent=ok?cardMoney(line.price)+" × "+qty+" =":"—";
   $("cAmount").textContent=cardMoney(ok?line.price*qty:0);
   $("cSave").disabled=s.busy||!ok;
-  $("cSave").textContent=s.busy?"创建中…":"创建"+s.kind;
+  $("cSave").textContent=s.busy?"Creating…":"Create "+s.kind;
 }
 async function loadPopLines(s){
-  $("cHint").textContent="正在加载计费子项…";updatePop();
+  $("cHint").textContent="Loading billing sub-items…";updatePop();
   try{
     const catalog=await priceCatalog();
     if(createState!==s)return;
     const bills=new Map(catalog.bills);
     s.lines=catalog.lines.filter(p=>p.cid===s.cid&&p.bid&&Number.isFinite(p.price));
-    if(!s.lines.length){$("cLineList").innerHTML="";$("cHint").textContent="此项目暂无定价，请先到「项目定价」添加";updatePop();return;}
+    if(!s.lines.length){$("cLineList").innerHTML="";$("cHint").textContent="No pricing for this project yet; add it on the Project pricing page";updatePop();return;}
     s.idx=0;
     $("cLineList").innerHTML=s.lines.map((l,i)=>
       '<button type="button" class="pop-line'+(i===0?" on":"")+'" role="option" aria-selected="'+(i===0)+'" data-i="'+i+'">'
-      +'<span class="pl-main"><b>'+esc(l.unit||"缺少计费子项")+'</b></span>'
-      +'<span class="pl-price">'+(Number.isFinite(l.price)?cardMoney(l.price):"缺少单价")+'</span></button>'
+      +'<span class="pl-main"><b>'+esc(l.unit||"Missing billing sub-item")+'</b></span>'
+      +'<span class="pl-price">'+(Number.isFinite(l.price)?cardMoney(l.price):"Missing unit price")+'</span></button>'
     ).join("");
     $("cHint").textContent="";
     updatePop();$("cQty").focus();
   }catch(e){
-    if(createState===s){$("cHint").textContent="加载定价失败："+e.message;updatePop();}
+    if(createState===s){$("cHint").textContent="Failed to load pricing: "+e.message;updatePop();}
   }
 }
 function closeAddPop(){
@@ -331,7 +334,7 @@ async function saveCreatePay(){
   if(!s||s.busy||s.cid!==activeCid)return;
   const line=Number.isInteger(s.idx)?s.lines[s.idx]:null;
   const qty=Number($("cQty").value), due=$("cDue").value;
-  if(!line||!(qty>0)||!due||!$("cDue").validity.valid){toast("请填写计费子项、数量与截止日",true);return;}
+  if(!line||!(qty>0)||!due||!$("cDue").validity.valid){toast("Fill in the billing sub-item, quantity and due date",true);return;}
   const beforeIds=new Set((araps.get(s.cid)||[]).map(r=>r.id));
   s.busy=true;$("cHint").textContent="";updatePop();
   try{
@@ -339,12 +342,12 @@ async function saveCreatePay(){
     s.busy=false;
     activeL1=activeSubj=selectedDate="";activeSide=s.kind;
     closeAddPop();
-    toast("已创建"+s.kind+" · "+cardMoney(line.price*qty));
+    toast("Created "+s.kind+" · "+cardMoney(line.price*qty));
     const refreshed=await refreshAfterCreate(s.cid,beforeIds);
     if(!refreshed)location.reload();
   }catch(e){
     s.busy=false;
-    $("cHint").textContent=e.network?"网络异常，写入结果未知，请先核对明细":"创建失败："+e.message;
+    $("cHint").textContent=e.network?"Network interrupted — write result unknown, refresh to verify":"Create failed: "+e.message;
     updatePop();$("cSave").disabled=true;
     await loadAll(true);
   }

@@ -1,6 +1,6 @@
 ---
 name: decompose-requirement
-description: Break customer requirements down into business domains, professional subcontracts, system modules, module structures and step items.（ZH：按客户需求拆解业务领域、专业分包、系统模块、模块结构与工序细项。）
+description: Break customer requirements down into business domains, professional subcontracts, system modules, module structures and step items.
 
 ---
 

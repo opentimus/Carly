@@ -35,7 +35,7 @@ function resolveMember(name){
 
 function updateCount(){
   const count = drafts.manual.filter(row => row.selected).length;
-  $("selectedCount").textContent = "已选 " + count + " 条";
+  $("selectedCount").textContent = count + " selected";
   $("submitDrafts").disabled = !READY || !count || working;
 }
 
@@ -55,10 +55,10 @@ function drawRows(){
   drafts.manual.forEach((row,i) => {
     const box = document.createElement("div");
     box.className = "draft";
-    box.innerHTML = '<div class="spread"><label><input type="checkbox">待办 '+String(i+1).padStart(2,"0")+
-      '</label><button>移除</button></div><textarea aria-label="待办内容" rows="2" placeholder="输入待办，粘贴多行可拆分"></textarea>'+
-      '<div class="spread"><select aria-label="负责人"><option value="">请选择负责人</option>'+options+'</select>'+
-      (HAS_POINTS ? '<input inputmode="decimal" aria-label="估点" placeholder="估点（选填）">' : '')+
+    box.innerHTML = '<div class="spread"><label><input type="checkbox">Todo '+String(i+1).padStart(2,"0")+
+      '</label><button>Remove</button></div><textarea aria-label="Todo content" rows="2" placeholder="Type a todo; paste multiple lines to split"></textarea>'+
+      '<div class="spread"><select aria-label="Owner"><option value="">Select an owner</option>'+options+'</select>'+
+      (HAS_POINTS ? '<input inputmode="decimal" aria-label="Points" placeholder="Points (optional)">' : '')+
       '</div><div class="error" role="status"></div>';
     const check = box.querySelector("input");
     check.checked = row.selected;
@@ -90,8 +90,8 @@ function drawRows(){
 }
 
 function renderCreator(){
-  $("feedback").textContent = !UNITS.length ? "请先创建组织单元" :
-    !drafts.unit ? "请先选择组织单元" : !groupMembers().length ? "请先给该组织添加成员" : "";
+  $("feedback").textContent = !UNITS.length ? "Create an organization unit first" :
+    !drafts.unit ? "Select an organization unit first" : !groupMembers().length ? "Add members to this organization first" : "";
   drawRows();
 }
 
@@ -99,7 +99,7 @@ async function openCreator(who=""){
   await directoryReady;
   if(creator.open) return;
   drafts = {unit:unitNameOf(currentUnit) ? currentUnit : "", manual:[newRow()]};
-  $("draftUnit").innerHTML = '<option value="">请选择组织单元</option>'+UNITS.map(u =>
+  $("draftUnit").innerHTML = '<option value="">Select an organization unit</option>'+UNITS.map(u =>
     '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>').join("");
   $("draftUnit").value = drafts.unit;
   drafts.manual[0].who = resolveMember(who);
@@ -116,14 +116,14 @@ function dirty(rows){
 
 function dismissCreator(){
   if(working) return;
-  if(dirty(drafts.manual) && !confirm("放弃尚未提交的草稿？")) return;
+  if(dirty(drafts.manual) && !confirm("Discard the unsaved draft?")) return;
   creator.close();
 }
 
 function creationFields(row,unit,people){
   const task = row.task.trim();
-  if(!task || /[#"'<>]/.test(task)) throw Error("请填写待办，不能含 #、英文引号或尖括号");
-  if(!people.some(m => m.value === row.who)) throw Error("请选择该组织的负责人");
+  if(!task || /[#"'<>]/.test(task)) throw Error("Fill in the todo; no #, quotes or angle brackets");
+  if(!people.some(m => m.value === row.who)) throw Error("Select an owner from this organization");
   const list = [
     {name:F.task,value:[{text:task,type:"text"}]},
     {name:F.assignee,value:[{id:row.who}]},
@@ -136,9 +136,9 @@ function creationFields(row,unit,people){
   }
   const raw = row.points.trim();
   if(HAS_POINTS && raw){
-    if(!/^(?:\d+|\d*\.\d+)$/.test(raw)) throw Error("估点须为正数");
+    if(!/^(?:\d+|\d*\.\d+)$/.test(raw)) throw Error("Points must be a positive number");
     const cents = Math.round(Number(raw+"e2"));
-    if(!Number.isSafeInteger(cents) || cents < 1) throw Error("估点保留两位后须大于 0 且在有效范围内");
+    if(!Number.isSafeInteger(cents) || cents < 1) throw Error("Points must be greater than 0 and within range after rounding to two decimals");
     list.push({name:F.points,value:cents/100});
   }
   return list;
@@ -150,7 +150,7 @@ async function submitDrafts(){
   const feedback = $("feedback");
   const selected = drafts.manual.filter(r => r.selected);
   if(!unit || !selected.length || !groupMembers().length){
-    feedback.textContent = "请选择有成员的组织单元和至少一条待办";
+    feedback.textContent = "Select an organization unit with members and at least one todo";
     return;
   }
   const queue = [];
@@ -160,12 +160,12 @@ async function submitDrafts(){
     catch(err){ row.error = err.message; }
   }
   if(queue.length !== selected.length){
-    feedback.textContent = "请修正标出的待办，尚未提交";
+    feedback.textContent = "Fix the highlighted todos — nothing was submitted";
     drawRows();
     return;
   }
   lockCreator(true);
-  feedback.textContent = "正在创建…";
+  feedback.textContent = "Creating…";
   const done = new Map();
   let continueAdding = false;
   async function worker(){
@@ -176,14 +176,14 @@ async function submitDrafts(){
         done.set(row,recordIdOf(result));
       }catch(err){
         row.selected = false;
-        row.error = "提交异常，请核对看板后再勾选重试 · "+err.message;
+        row.error = "Submit failed — check the board, re-check and retry · "+err.message;
       }
     }
   }
   try{
     await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
     drafts.manual = drafts.manual.filter(row => !done.has(row));
-    const summary = unit+" · 已创建 "+done.size+" 条"+(done.size < selected.length ? "，异常 "+(selected.length-done.size)+" 条" : "");
+    const summary = unit+" · Created "+done.size+" items"+(done.size < selected.length ? ", "+(selected.length-done.size)+" failed" : "");
     const message = [summary,...Array.from(done.values()).filter(Boolean)].join(" · ");
     if(done.size){
       currentUnit = drafts.unit;
@@ -233,7 +233,7 @@ function openQuickCreate(btn){
   const who = btn.dataset.assignee || "";
   if(!who || !MEMBERS.some(m => m.unitId === currentUnit && m.value === who)) return;
   quickWho = who; quickBtn = btn;
-  $("qcWho").textContent = "负责人：" + (btn.dataset.label || MEMBER_NAME[who] || who) + " · 组织：" + (unitNameOf(currentUnit) || "");
+  $("qcWho").textContent = "Owner " + (btn.dataset.label || MEMBER_NAME[who] || who) + " · Organization: " + (unitNameOf(currentUnit) || "");
   $("qcTask").value = ""; $("qcError").textContent = "";
   const defaultPrio = document.querySelector('#qcPrio input[value="' + QC_PRIO_DEFAULT + '"]');
   if(defaultPrio) defaultPrio.checked = true;
@@ -252,9 +252,9 @@ async function submitQuickCreate(event){
   if(quickWorking) return;
   const taskEl = $("qcTask"), errEl = $("qcError");
   const task = taskEl.value.trim();
-  if(!task){ errEl.textContent = "请输入待办内容"; try{taskEl.focus()}catch(e){} return; }
+  if(!task){ errEl.textContent = "Please enter todo text"; try{taskEl.focus()}catch(e){} return; }
   const unitId = currentUnit, unit = unitNameOf(unitId);
-  if(!unit || !unitId || unitId === ORPHAN){ errEl.textContent = "请先在右上角选择组织单元"; return; }
+  if(!unit || !unitId || unitId === ORPHAN){ errEl.textContent = "Select an organization unit at top right first"; return; }
   const people = MEMBERS.filter(m => m.unitId === unitId);
   let fields;
   const picked = document.querySelector('#qcPrio input:checked');
@@ -264,21 +264,21 @@ async function submitQuickCreate(event){
   quickWorking = true;
   $("quickForm").inert = true;
   $("qcCancel").disabled = $("qcSubmit").disabled = true;
-  $("qcSubmit").textContent = "创建中…";
+  $("qcSubmit").textContent = "Creating…";
   try{
     await apiPost(ADD_PATH, {appName:B.app_name, tableName:B.table_name, record:{payloadFieldList:fields}});
     const pop = $("quickCreate");
     if(pop) pop.classList.add("hidden");
     quickBtn = null; quickWho = "";
-    toast("已创建 · " + task, "ok");
+    toast("Created · " + task, "ok");
     await loadAll();
   }catch(err){
-    errEl.textContent = "创建失败：" + err.message;
+    errEl.textContent = "Create failed: " + err.message;
   }finally{
     quickWorking = false;
     $("quickForm").inert = false;
     $("qcCancel").disabled = $("qcSubmit").disabled = false;
-    $("qcSubmit").textContent = "创建";
+    $("qcSubmit").textContent = "Create";
   }
 }
 function setupCreator(){
@@ -310,7 +310,7 @@ function setupCreator(){
   });
   $("draftUnit").onchange = event => {
     const rows = drafts.manual;
-    if(rows.some(r => r.who) && !confirm("切换组织将清空已选的负责人，继续吗？")){
+    if(rows.some(r => r.who) && !confirm("Switching organizations clears the selected owners. Continue?")){
       event.target.value = drafts.unit;
       return;
     }

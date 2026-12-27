@@ -1,4 +1,4 @@
-"""SPMP 财务页面的表范围和只读字段。"""
+"""Table scope and read-only fields of the SPMP finance pages."""
 import json
 import sys
 import unittest
@@ -34,11 +34,11 @@ class FinancePageTests(unittest.TestCase):
             ("sys.pricing", "edit"): {"sys.pricing.unit", "sys.pricing.price"},
         })
         ledger_add = {("sys.due", "add"): {"sys.due.pricing_id", "sys.due.kind", "sys.due.qty", "sys.due.deadline"}}
-        # 应收应付页支持就地改截止日（只有 deadline 一个可写字段）
+        # The receivable/payable page supports inline due-date edits (deadline is the only writable field)
         self.assertEqual(finance.writes("receivable", self.app), {
             **ledger_add, ("sys.due", "edit"): {"sys.due.deadline"},
         })
-        # 实收实付页不改应收应付，只写实收实付的挂账与新增
+        # The cash page does not touch receivables/payables; it only writes cash accruals and new entries
         self.assertEqual(finance.writes("payment", self.app), {
             **ledger_add, ("sys.cash", "edit"): {"sys.cash.ledger"},
             ("sys.cash", "add"): {"sys.cash.ledger", "sys.cash.kind", "sys.cash.amount", "sys.cash.note"},

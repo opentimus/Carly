@@ -1,4 +1,4 @@
-"""用真实配置渲染模板，JavaScript 测试不访问平台。"""
+"""Render the template with the real config; JavaScript tests never touch the platform."""
 import tempfile
 import shutil
 import subprocess
@@ -49,7 +49,7 @@ class BoardTests(unittest.TestCase):
         self.assertIn("&lt;/title&gt;", page)
         self.assertNotIn("<script>bad()</script>", page)
 
-    @unittest.skipUnless(shutil.which("node"), "看板交互测试需要 Node.js")
+    @unittest.skipUnless(shutil.which("node"), "board interaction tests need Node.js")
     def test_interactions(self):
         page = board.render_html(self.config, board.DEFAULT_TEMPLATE)
         script = page.split("<script>")[-1].split("</script>")[0].rsplit("\nboot();", 1)[0]

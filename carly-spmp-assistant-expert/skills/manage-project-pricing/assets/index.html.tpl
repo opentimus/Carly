@@ -13,39 +13,39 @@ __STYLE_CSS__</style>
     <div class="masthead-top">
       <div class="masthead-lead">
         <h1>__TITLE__</h1>
-        <p class="sub">按签约项目维护计费项、计费子项与单价</p>
+        <p class="sub">Maintain billing items, sub-items and unit prices per signed project</p>
       </div>
     </div>
     <div class="badges" id="stats"></div>
     <nav class="tabs">
-      <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="搜索项目" placeholder="搜索项目 ID、计费项或计费子项"></label>
+      <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="Search project" placeholder="Search project ID, billing item or sub item"></label>
     </nav>
-    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">加载中…</span></div>
+    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Loading…</span></div>
   </header>
 
   <div id="errBar" class="hint err hidden"></div>
   <div id="skeleton"><div class="skel"></div><div class="skel"></div></div>
   <div class="cust-grid" id="cards"></div>
-  <p class="empty-state hidden" id="empty">还没有签约项目 · 先到项目管理签约</p>
+  <p class="empty-state hidden" id="empty">No signed projects yet · sign projects in Project first</p>
 </div>
 
 <div class="wrap hidden" id="detailView">
   <header class="masthead">
-    <button class="ghost small" id="btnBack">← 返回项目定价</button>
+    <button class="ghost small" id="btnBack">← Back to pricing</button>
     <div class="masthead-top">
       <div class="masthead-lead">
-        <h1 id="dpCid">项目</h1>
+        <h1 id="dpCid">Project</h1>
         <p class="sub" id="dpMeta"></p>
       </div>
       <div class="add-wrap">
-        <button class="cta" id="btnAddLine" aria-expanded="false">+ 添加计价行</button>
-        <div class="add-pop hidden" id="addPop" role="dialog" aria-label="添加计价行">
-          <label class="pop-fld hidden" id="popBillWrap">计费项<select id="lineBill" aria-label="选择计费项"></select></label>
-          <label class="pop-fld">计费子项<input id="lineUnit" placeholder="如：前端开发" autocomplete="off"></label>
-          <label class="pop-fld">单价<input id="linePrice" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
+        <button class="cta" id="btnAddLine" aria-expanded="false">+ Pricing line</button>
+        <div class="add-pop hidden" id="addPop" role="dialog" aria-label="Add pricing row">
+          <label class="pop-fld hidden" id="popBillWrap">Billing item<select id="lineBill" aria-label="Billing item"></select></label>
+          <label class="pop-fld">Sub item<input id="lineUnit" placeholder="e.g. Front-end development" autocomplete="off"></label>
+          <label class="pop-fld">Unit price<input id="linePrice" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
           <div class="pop-foot">
             <span class="hint err" id="lineHint"></span>
-            <button type="button" class="btn primary" id="lineSubmit">添加</button>
+            <button type="button" class="btn primary" id="lineSubmit">Add</button>
           </div>
         </div>
       </div>
@@ -55,8 +55,8 @@ __STYLE_CSS__</style>
   <section class="detail-section">
     <div class="detail-head">
       <div>
-        <h2>定价标准明细</h2>
-        <p class="hint">逐行核对计费子项与单价</p>
+        <h2>Pricing standard details</h2>
+        <p class="hint">Check billing sub-items and unit prices row by row</p>
       </div>
     </div>
     <div id="dGroups"></div>

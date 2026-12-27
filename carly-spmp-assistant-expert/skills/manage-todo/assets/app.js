@@ -94,7 +94,7 @@ function parseRow(id, map){
   const unitText = HAS_UNIT ? textOf(map[F.unit]).trim() : "";
   return {
     id: String(id),
-    task: textOf(map[F.task]) || "（无标题）",
+    task: textOf(map[F.task]) || "(no title)",
     status: textOf(map[F.status]),
     assignee: assignee,
     points: HAS_POINTS ? numText(map[F.points]) : null,
@@ -136,10 +136,10 @@ function columns(rows){
   rows.forEach(r => {
     if(r.assignee && !seen.has(r.assignee)){
       seen.add(r.assignee);
-      cols.push({value: r.assignee, label: MEMBER_NAME[r.assignee] || "未知成员", unassigned: false});
+      cols.push({value: r.assignee, label: MEMBER_NAME[r.assignee] || "Unknown member", unassigned: false});
     }
   });
-  cols.push({value: "", label: "未分配", unassigned: true});
+  cols.push({value: "", label: "Unassigned", unassigned: true});
   return cols;
 }
 
@@ -159,13 +159,13 @@ function avatarHtml(label, unassigned){
 function cardHtml(r){
   const t = tx.get(r.id);
   const cls = "card-item" + (t ? " " + t.cls : "");
-  const pts = (HAS_POINTS && r.points !== null) ? Number(r.points).toFixed(2) + " 点" : "";
+  const pts = (HAS_POINTS && r.points !== null) ? Number(r.points).toFixed(2) + " pts" : "";
   const tag = (!currentUnit && HAS_UNIT && r.unitText) ?
     '<span class="unit-tag">' + esc(r.unitText) + '</span>' : "";
   const date = shortDate(r.created);
-  const foot = date ? '<span class="cdate">' + esc(date) + ' 创建</span>' : "";
+  const foot = date ? '<span class="cdate">' + esc(date) + ' created</span>' : "";
   return '<article class="' + cls + '" data-id="' + esc(r.id) + '" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
-    '<button class="del-btn" title="删除这条待办" aria-label="删除这条待办">×</button>' +
+    '<button class="del-btn" title="Delete this todo" aria-label="Delete this todo">×</button>' +
     '<div class="ct">' + esc(r.task) + '</div>' +
     '<div class="cmeta"><i class="dot" data-p="' + esc(r.priority || "") + '"></i>' + tag +
     '<span class="cright">' + pts + stateHtml(r.id) + '</span></div>' +
@@ -195,7 +195,7 @@ function render(){
     totals.set(r.status, (totals.get(r.status) || 0) + 1);
   }
   const canAdd = !HAS_UNIT || (!!currentUnit && currentUnit !== ORPHAN);
-  const parts = ['<div class="hcell corner">负责人</div>'];
+  const parts = ['<div class="hcell corner">Owner</div>'];
   BOARD_STATUSES.forEach(status => {
     const total = totals.get(status) || 0;
     parts.push('<div class="hcell st"><span class="nm">' + esc(status) +
@@ -203,10 +203,10 @@ function render(){
   });
   people.forEach(p => {
     const {count, points, cells} = lanes.get(p.value);
-    const meta = count + " 个任务" + (points === null ? "" : " · " + Math.round(points * 100) / 100 + " 点");
+    const meta = count + " tasks" + (points === null ? "" : " · " + Math.round(points * 100) / 100 + " pts");
     const addBtn = (p.unassigned || !canAdd) ? "" :
       '<button class="add-btn" data-assignee="' + esc(p.value) + '" data-label="' + esc(p.label) +
-      '" title="给' + esc(p.label) + '新增待办" aria-label="给' + esc(p.label) + '新增待办">' +
+      '" title="Add a todo for ' + esc(p.label) + '" aria-label="Add a todo for ' + esc(p.label) + '">' +
       '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">' +
       '<path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></button>';
     parts.push('<div class="rowhead' + (p.unassigned ? " unassigned" : "") + '">' +
@@ -221,8 +221,8 @@ function render(){
       const shown = many && !isOpen ? list.slice(-COLLAPSE_LIMIT) : list;
       const cards = shown.map(cardHtml).join("");
       const more = many ? (isOpen
-        ? '<button type="button" class="more-btn" data-collapse="' + esc(key) + '">收起</button>'
-        : '<button type="button" class="more-btn" data-expand="' + esc(key) + '">展开其余 ' + (list.length - COLLAPSE_LIMIT) + ' 条</button>') : "";
+        ? '<button type="button" class="more-btn" data-collapse="' + esc(key) + '">Collapse</button>'
+        : '<button type="button" class="more-btn" data-expand="' + esc(key) + '">Show ' + (list.length - COLLAPSE_LIMIT) + ' more</button>') : "";
       parts.push('<div class="cell' + (isOpen ? " scroll-y" : "") + '" data-status="' + esc(status) + '" data-status-label="' + esc(status) + '" data-assignee="' + esc(p.value) + '">' + cards + more + '</div>');
     });
   });
@@ -238,7 +238,7 @@ function renderUnknown(rows){
   $("unknownCount").textContent = String(unknown.length);
   $("unknownCells").innerHTML = unknown.map(r =>
     '<div class="cell" data-status="' + esc(r.status) + '" data-status-label="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
-    '<div class="u-status">' + esc(r.status || "空状态") + '</div>' + cardHtml(r) + '</div>'
+    '<div class="u-status">' + esc(r.status || "Empty status") + '</div>' + cardHtml(r) + '</div>'
   ).join("");
 }
 
@@ -282,7 +282,7 @@ function fillUnitFilter(){
   }
   for(const {id} of UNITS) if(!unitIds.has(id)) unitIds.set(id, id);
   const el = $("unitFilter");
-  const parts = ['<option value="">全部组织单元</option>'];
+  const parts = ['<option value="">All organization units</option>'];
   UNITS.forEach(u => parts.push('<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>'));
   el.innerHTML = parts.join("");
   if(!UNITS.length) return;
@@ -359,16 +359,16 @@ function applyRecords(fetched){
 
 async function loadAll(){
   if(!READY){
-    conn("只读 · 未找到 timus-cred.js", "warn");
+    conn("Read-only · timus-cred.js not found", "warn");
     render();
     return;
   }
   const seq = ++loadSeq;
   // Directory and tasks load concurrently; cache invalidation is centralized in local service.
-  if(!records.size)conn("加载中…","");
+  if(!records.size)conn("Loading…","");
   directoryReady = Promise.all([loadUnits(),loadMembers()]).then(()=>{
     if(seq===loadSeq && records.size)render();
-  },err=>{if(seq===loadSeq)toast("组织数据加载失败："+err.message)});
+  },err=>{if(seq===loadSeq)toast("Failed to load organization data: "+err.message)});
   try{
     const fetched = await loadTasks();
     if(seq !== loadSeq) return;
@@ -377,8 +377,8 @@ async function loadAll(){
     conn("", "");
   }catch(err){
     if(seq !== loadSeq) return;
-    conn("加载失败：" + err.message, "err");
-    toast("加载失败：" + err.message);
+    conn("Failed to load: " + err.message, "err");
+    toast("Failed to load: " + err.message);
     render();
   }
 }
@@ -460,7 +460,7 @@ async function flush(rec){
         patch.push({name: F.assignee, value: cur.assignee ? [{id: cur.assignee}] : []});
       }
       if(!patch.length) break;
-      tx.set(rec.id, {cls: "saving", text: "保存中…"});
+      tx.set(rec.id, {cls: "saving", text: "Saving…"});
       paintState(rec.id);
       try{
         await apiPost(EDIT_PATH, {
@@ -469,15 +469,15 @@ async function flush(rec){
           record: {id: rec.id, payloadFieldList: patch}
         });
         saved.set(rec.id, cur);
-        tx.set(rec.id, {cls: "ok", text: "已保存"});
+        tx.set(rec.id, {cls: "ok", text: "Saved"});
         paintState(rec.id);
         scheduleClear(rec.id);
       }catch(err){
         rec.status = last.status;
         rec.assignee = last.assignee;
-        tx.set(rec.id, {cls: "err", text: "失败：已回滚"});
+        tx.set(rec.id, {cls: "err", text: "Failed: reverted"});
         render();
-        toast("保存失败（" + rec.task + "）：" + err.message);
+        toast("Save failed (" + rec.task + "): " + err.message);
         break;
       }
     }
@@ -518,7 +518,7 @@ function onUp(event){
   endDrag();
   if(!active || !target || !rec) return;
   if(BOARD_STATUSES.indexOf(target.status) < 0){
-    toast("只能拖到状态列：" + BOARD_STATUSES.join(" / "));
+    toast("Can only drop into a status column: " + BOARD_STATUSES.join(" / "));
     return;
   }
   if(target.status === rec.status && (target.assignee || "") === (rec.assignee || "")) return;
@@ -529,7 +529,7 @@ function toggleUnknown(){
   const grid = $("unknownCells");
   const hide = !grid.classList.contains("hidden");
   grid.classList.toggle("hidden", hide);
-  $("btnToggleUnknown").textContent = hide ? "展开" : "收起";
+  $("btnToggleUnknown").textContent = hide ? "Expand" : "Collapse";
 }
 
 function recordIdOf(created){
@@ -553,7 +553,7 @@ function armDelete(btn){
     return;
   }
   btn.dataset.armed = "1";
-  btn.textContent = "确认删除";
+  btn.textContent = "Confirm delete";
   btn.classList.add("armed");
   clearTimeout(armTimer);
   armTimer = setTimeout(() => {
@@ -568,7 +568,7 @@ async function deleteTodo(id){
   const rec = records.get(id);
   if(!rec || busy.has(id)) return;
   busy.add(id);
-  tx.set(id, {cls: "saving", text: "删除中…"});
+  tx.set(id, {cls: "saving", text: "Deleting…"});
   paintState(id);
   try{
     await apiPost(DEL_PATH, {
@@ -580,11 +580,11 @@ async function deleteTodo(id){
     saved.delete(id);
     tx.delete(id);
     render();
-    toast("已删除 · " + rec.task, "ok");
+    toast("Deleted · " + rec.task, "ok");
   }catch(err){
-    tx.set(id, {cls: "err", text: "删除失败"});
+    tx.set(id, {cls: "err", text: "Delete failed"});
     paintState(id);
-    toast("删除失败（" + rec.task + "）：" + err.message);
+    toast("Delete failed (" + rec.task + "): " + err.message);
   }finally{
     busy.delete(id);
   }
@@ -592,7 +592,7 @@ async function deleteTodo(id){
 
 function init(){
   if(!READY){
-    conn("只读 · 未找到 timus-cred.js", "warn");
+    conn("Read-only · timus-cred.js not found", "warn");
   }
   fillUnitFilter();
 

@@ -176,7 +176,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(app["sources"], {"sys.t.id": "S.ID", "sys.t": "T"})
         self.assertEqual(app["pending"], [])
         self.assertEqual(config["init"]["billing_item"]["id"], "TJF-1")
-        # 远端新增未知字段：生成 unknown_ 占位并标待确认
+        # Unknown field added remotely: create an unknown_ placeholder and flag it pending
         config_page.merge_remote(config, "A", [{"id": "tbl1", "name": "T", "fieldConfigList": [
             {"name": "S.ID", "type": "Text"},
             {"name": "S.新增", "type": "Text"},

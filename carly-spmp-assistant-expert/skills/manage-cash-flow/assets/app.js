@@ -4,6 +4,7 @@ const ADD_PATH  = "/internal/lowcode/normal/app/table/record/add";
 const EDIT_PATH = "/internal/lowcode/normal/app/table/record/edit";
 const BAD = /[#"',}]/;
 const $ = id => document.getElementById(id);
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 let toastTimer = 0;
 let groups = new Map(), recs = [], cashes = [], contracts = new Map();
 let projectMeta = new Map();   /* cid → {customer, name, unit}, from the contracted projects table */
@@ -23,7 +24,7 @@ function cmpStr(a,b){const x=String(a||""),y=String(b||"");return x<y?-1:x>y?1:0
 function pad2(n){return String(n).padStart(2,"0");}
 function setConn(text, kind){
   const box=$("connText"), host=box.parentElement;
-  const quiet=!text||text.indexOf("已连接")===0;
+  const quiet=!text||text.indexOf("Connected")===0;
   host.classList.toggle("hidden",quiet);
   if(quiet)return;
   box.textContent=text;$("connDot").className="dot"+(kind?" "+kind:"");
@@ -67,7 +68,7 @@ async function loadProjectMeta(){
 async function loadAll(silent){
   if(!silent)$("skeleton").classList.remove("hidden");
   $("errBar").classList.add("hidden");
-  if(!silent)setConn("加载中…","");
+  if(!silent)setConn("Loading…","");
   try{
     const {catalog,records,payments}=await loadAccounts();
     recs=records;
@@ -86,8 +87,8 @@ async function loadAll(silent){
     recById = new Map(recs.map(r=>[r.id,r]));
     cashById = new Map(cashes.map(c=>[c.id,c]));
     render();renderAnomalies();
-    setConn("已连接 · 可创建与修正","");
-  }catch(e){showError("加载失败："+e.message);setConn("连接异常","err");}
+    setConn("Connected · ready to create and correct","");
+  }catch(e){showError("Failed to load: "+e.message);setConn("Connection error","err");}
   finally{$("skeleton").classList.add("hidden");}
 }
 function showError(msg){$("errBar").textContent=msg;$("errBar").classList.remove("hidden");}
@@ -95,7 +96,7 @@ function showError(msg){$("errBar").textContent=msg;$("errBar").classList.remove
 function groupByContract(){
   const map = new Map();
   recs.forEach(r=>{
-    const cid = r.cid || "未填项目";
+    const cid = r.cid || "No project";
     if(!map.has(cid)) map.set(cid, []);
     map.get(cid).push(r);
   });
@@ -106,7 +107,7 @@ function sumOf(list){return list.reduce((a,r)=>({amt:a.amt+r.amount, got:a.got+r
 function render(){
   searchText.clear();
   const cards=[];
-  $("subTitle").textContent=groups.size+" 个项目 · "+recs.length+" 条收付明细";
+  $("subTitle").textContent=groups.size+" projects · "+recs.length+" cash entries";
   groups.forEach((list,cid)=>{
     const meta=projectMeta.get(cid)||{};
     searchText.set(cid,[cid,meta.customer,meta.name,meta.unit].concat(list.flatMap(r=>[r.bid,r.code,r.subject,r.bill,r.item,r.no])).join(" ").toLowerCase());
@@ -116,21 +117,21 @@ function render(){
     const pb=b.amt>0?Math.max(0,Math.min(100,b.got/b.amt*100)):0;
     const metaHtml=(meta.customer||meta.name||meta.unit)
       ?'<div class="card-meta">'
-        +(meta.customer?'<span><i>客户</i>'+esc(meta.customer)+'</span>':'')
-        +(meta.name?'<span><i>项目</i>'+esc(meta.name)+'</span>':'')
-        +(meta.unit?'<span><i>交付单元</i>'+esc(meta.unit)+'</span>':'')
+        +(meta.customer?'<span><i>Customer</i>'+esc(meta.customer)+'</span>':'')
+        +(meta.name?'<span><i>Project</i>'+esc(meta.name)+'</span>':'')
+        +(meta.unit?'<span><i>Delivery unit</i>'+esc(meta.unit)+'</span>':'')
         +'</div>'
       :'';
     cards.push('<div class="card" data-card="'+esc(cid)+'">'
-      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+list.length+' 条明细</span>'
-      +'<button class="open-detail" aria-label="查看 '+esc(cid)+' 详情">查看详情<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4l4 4-4 4"/></svg></button></div>'
+      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+list.length+' details</span>'
+      +'<button class="open-detail" aria-label="View details for '+esc(cid)+'">View details<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4l4 4-4 4"/></svg></button></div>'
       +metaHtml
       +'<div class="amounts">'
-      +'<div class="cblock"><div class="amount-row"><span class="clabel">应收<small>'+rr.length+' 笔</small></span><b class="cval">'+money0(a.amt)+'</b></div>'
-      +'<div class="amount-row sub"><span class="clabel">实收</span><b class="cval">'+money0(a.got)+'</b></div>'
+      +'<div class="cblock"><div class="amount-row"><span class="clabel">Receivable<small>'+rr.length+' entries</small></span><b class="cval">'+money0(a.amt)+'</b></div>'
+      +'<div class="amount-row sub"><span class="clabel">Received</span><b class="cval">'+money0(a.got)+'</b></div>'
       +'<div class="cbar"><i style="width:'+pa.toFixed(1)+'%"></i></div></div>'
-      +'<div class="cblock pay"><div class="amount-row"><span class="clabel">应付<small>'+pp.length+' 笔</small></span><b class="cval">'+money0(b.amt)+'</b></div>'
-      +'<div class="amount-row sub"><span class="clabel">实付</span><b class="cval">'+money0(b.got)+'</b></div>'
+      +'<div class="cblock pay"><div class="amount-row"><span class="clabel">Payable<small>'+pp.length+' entries</small></span><b class="cval">'+money0(b.amt)+'</b></div>'
+      +'<div class="amount-row sub"><span class="clabel">Paid</span><b class="cval">'+money0(b.got)+'</b></div>'
       +'<div class="cbar"><i style="width:'+pb.toFixed(1)+'%"></i></div></div></div>'
       +'</div>');
   });
@@ -167,11 +168,11 @@ function calendarHtml(rows){
     cells+='<div class="cal-day'+(list.length?" has":"")+(key===td?" today":"")+(key===selectedDate?" selected":"")+'"'+dayAttr+
       '><span class="num">'+d+'</span><div class="cal-dots">'+dots+'</div></div>';
   }
-  return '<section class="cal"><div class="cal-head"><span class="cal-title">'+(m+1)+'月<small>'+y+'</small></span>'
-    +'<div class="cal-nav"><button type="button" data-cal-nav="-1" aria-label="上个月">‹</button><button type="button" data-cal-nav="1" aria-label="下个月">›</button></div></div>'
-    +'<div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>'
+  return '<section class="cal"><div class="cal-head"><span class="cal-title">'+MONTHS[m]+'<small>'+y+'</small></span>'
+    +'<div class="cal-nav"><button type="button" data-cal-nav="-1" aria-label="Previous month">‹</button><button type="button" data-cal-nav="1" aria-label="Next month">›</button></div></div>'
+    +'<div class="cal-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>'
     +'<div class="cal-grid">'+cells+'</div>'
-    +'<div class="cal-legend"><span><i class="rec"></i>应收未完成</span><span><i class="pay"></i>应付未完成</span><span><i class="done"></i>已完成</span></div>'
+    +'<div class="cal-legend"><span><i class="rec"></i>Receivable open</span><span><i class="pay"></i>Payable open</span><span><i class="done"></i>Completed</span></div>'
     +'</section>';
 }
 
@@ -189,7 +190,7 @@ function rowHtml(r){
   const kind='<span class="dkind '+(isPay?"pay":"rec")+'">'+esc(r.kind)+'</span>';
   const calc='<span class="dcalc">'+money(r.price)+' <i>×</i> '+esc(r.qty)+'</span>';
   const amt='<span class="damt">'+money0(r.amount)+'</span>';
-  const prog='<span class="dprog" title="已到账 '+money(r.paid)+' / 应收付 '+money(r.amount)+'">'
+  const prog='<span class="dprog" title="Received '+money(r.paid)+' / Receivable-payable '+money(r.amount)+'">'
     +'<span class="dbar"><i style="width:'+pg.pct.toFixed(1)+'%"></i></span><b>'+Math.round(pg.pct)+'%</b></span>';
 
   if(batchMode){
@@ -213,8 +214,8 @@ function buildSubjectIndex(){
 }
 function l1NameOf(r){
   const code=r.code||((billingByFid.get(r.bid)||{}).code)||"";
-  if(!code)return r.subject||"未归类";
-  return nameByCode.get(code.split("-")[0])||code.split("-")[0]||"未归类";
+  if(!code)return r.subject||"Uncategorized";
+  return nameByCode.get(code.split("-")[0])||code.split("-")[0]||"Uncategorized";
 }
 function l2NameOf(r){
   if(r.subject)return r.subject;
@@ -250,12 +251,12 @@ function renderDetail(cid){
   const sr=sumOf(recv), sp=sumOf(pay);
   const offR=Math.abs(sr.amt-sr.got)>0.01, offP=Math.abs(sp.amt-sp.got)>0.01;
   $("dpSum").innerHTML=
-     '<div class="vgrp"><span class="vlab">收入</span>'
-       +'<span class="vval'+(offR?" off":"")+'" title="应收 '+money0(sr.amt)+' / 实收 '+money0(sr.got)+'">'
-       +'<span class="vk">应收</span><span class="n">'+money0(sr.amt)+'</span><span class="s">/</span><span class="n b">'+money0(sr.got)+'</span></span></div>'
-    +'<div class="vgrp"><span class="vlab">支出</span>'
-       +'<span class="vval'+(offP?" off":"")+'" title="应付 '+money0(sp.amt)+' / 实付 '+money0(sp.got)+'">'
-       +'<span class="vk">应付</span><span class="n">'+money0(sp.amt)+'</span><span class="s">/</span><span class="n b">'+money0(sp.got)+'</span></span></div>';
+     '<div class="vgrp"><span class="vlab">Income</span>'
+       +'<span class="vval'+(offR?" off":"")+'" title="Receivable '+money0(sr.amt)+' / Received '+money0(sr.got)+'">'
+       +'<span class="vk">Receivable</span><span class="n">'+money0(sr.amt)+'</span><span class="s">/</span><span class="n b">'+money0(sr.got)+'</span></span></div>'
+    +'<div class="vgrp"><span class="vlab">Expense</span>'
+       +'<span class="vval'+(offP?" off":"")+'" title="Payable '+money0(sp.amt)+' / Paid '+money0(sp.got)+'">'
+       +'<span class="vk">Payable</span><span class="n">'+money0(sp.amt)+'</span><span class="s">/</span><span class="n b">'+money0(sp.got)+'</span></span></div>';
 
   renderSideTabs(recv,pay);
   renderFilters(mine);
@@ -267,13 +268,13 @@ function renderDetail(cid){
   $("dpCal").innerHTML=calendarHtml(base);
 
   const head=batchMode
-    ? '<div class="dhead batch"><span></span><span>计费项 · 计费子项</span><span>应收 / 应付</span>'
-      +'<span class="r">单价 × 数量</span><span class="r">金额</span><span class="r">截止日</span><span class="r">进度</span></div>'
-    : '<div class="dhead"><span>计费项 · 计费子项</span><span>应收 / 应付</span>'
-      +'<span class="r">单价 × 数量</span><span class="r">金额</span><span class="r">截止日</span><span class="r">进度</span></div>';
+    ? '<div class="dhead batch"><span></span><span>Billing item · Sub-item</span><span>Receivable / Payable</span>'
+      +'<span class="r">Unit price × Qty</span><span class="r">Amount</span><span class="r">Due date</span><span class="r">Progress</span></div>'
+    : '<div class="dhead"><span>Billing item · Sub-item</span><span>Receivable / Payable</span>'
+      +'<span class="r">Unit price × Qty</span><span class="r">Amount</span><span class="r">Due date</span><span class="r">Progress</span></div>';
   $("dpRows").innerHTML = shown.length
     ? head+shown.map(rowHtml).join("")
-    : '<div class="empty">'+(selectedDate?"该日期下暂无明细。":"该筛选下暂无明细。")+'</div>';
+    : '<div class="empty">'+(selectedDate?"No details for this date.":"No details for this filter.")+'</div>';
 }
 
 /* ── Batch: receivable/payable items (cart) ── */
@@ -312,7 +313,7 @@ function syncCart(){
     const val=cartMap.get(id);
     const bad=!(val>0)||val>left+0.01;
     return '<span class="chip'+(bad?" bad":"")+'">'
-      +'<span class="cn">'+esc((isPay?"付 · ":"收 · ")+([r.bill,r.item].filter(Boolean).join(" · ")||r.bid||"—"))+'</span>'
+      +'<span class="cn">'+esc((isPay?"Pay · ":"Receive · ")+([r.bill,r.item].filter(Boolean).join(" · ")||r.bid||"—"))+'</span>'
       +'<span class="cw"><i>¥</i><input data-cartamt="'+esc(id)+'" value="'+Number(val).toFixed(2)+'" inputmode="decimal"></span>'
       +'<button class="cx" data-cartdel="'+esc(id)+'">×</button></span>';
   }).join("");
@@ -321,7 +322,7 @@ function syncCart(){
   const hint=$("cartHint");
   if(sum.n){
     const pays=ids.filter(id=>{const r=recOf(id);return r&&sideOfRec(r.kind)==="应付";}).length;
-    hint.textContent="实收 "+(sum.n-pays)+" 笔 · 实付 "+pays+" 笔";
+    hint.textContent="Receipts "+(sum.n-pays)+" · Payments "+pays;
     hint.style.color="";
   }else{hint.textContent="";}
   $("cartConfirm").disabled=sum.n===0;
@@ -350,26 +351,26 @@ async function submitBatch(){
     if(!r)continue;
     const left=r.amount-r.paid;
     const amt=Number(cartMap.get(id));
-    if(!(amt>0)||amt>left+0.01){toast("金额不合法："+(r.bill||r.bid||"—"),"err");return;}
+    if(!(amt>0)||amt>left+0.01){toast("Invalid amount: "+(r.bill||r.bid||"—"),"err");return;}
     items.push({r,amt});
   }
-  $("cartConfirm").disabled=true;$("cartConfirm").textContent="提交中…";
+  $("cartConfirm").disabled=true;$("cartConfirm").textContent="Submitting…";
   let ok=0;
   try{
     for(const {r,amt} of items){
       await api(ADD_PATH,K,{record:{payloadFieldList:cashPayload(r,amt,"批量登记")}});
       ok++;
     }
-    toast("已创建 "+ok+" 笔实收实付");
+    toast("Created "+ok+" cash records");
     exitBatch();
     await loadAll(true);
   }catch(e){
-    toast("第 "+(ok+1)+" 笔失败："+e.message,"err");
-    $("cartHint").textContent="已成功 "+ok+" 笔，"+(e.network?"请核对下一笔状态":"余下未写入");
+    toast("Entry "+(ok+1)+" failed: "+e.message,"err");
+    $("cartHint").textContent="Succeeded "+ok+", "+(e.network?"check the next entry status":"the rest was not written");
     await loadAll(true);
     if(ok>0||e.network)exitBatch();
   }finally{
-    $("cartConfirm").disabled=false;$("cartConfirm").textContent="确认";
+    $("cartConfirm").disabled=false;$("cartConfirm").textContent="Confirm";
   }
 }
 
@@ -385,41 +386,41 @@ function openDrawer(id){
 
   const kEl=$("dwKind");
   kEl.textContent=r.kind;kEl.className="dh-kind"+(isPay?" pay":"");
-  $("dwTitle").textContent=[r.bill,r.item].filter(Boolean).join(" · ")||r.bid||"未命名";
-  $("dwSub").textContent=[r.cid||"未填项目",r.no||"无流水ID",r.deadline?("截止 "+r.deadline):"无截止日"]
-    .join(" · ");
+  $("dwTitle").textContent=[r.bill,r.item].filter(Boolean).join(" · ")||r.bid||"Untitled";
+  $("dwSub").innerHTML=[r.cid||"No project",r.no||"No entry ID",r.deadline?("Due "+r.deadline):"No due date"]
+    .map(x=>'<span>'+esc(x)+'</span>').join('<span> · </span>');
 
-  const paidLabel = isPay?"已付款":"已到账";
+  const paidLabel = isPay?"Paid":"Received";
   const amtCls = over?" od":"";
   $("dwStats").innerHTML=
-     '<div class="dstat'+(isPay?" payc":"")+'"><span class="l">'+(isPay?"应付":"应收")+'金额</span>'
+     '<div class="dstat'+(isPay?" payc":"")+'"><span class="l">'+(isPay?"Payable":"Receivable")+' amount</span>'
        +'<span class="v'+(isPay?" pay":"")+'">'+money0(r.amount)+'</span></div>'
     +'<div class="dstat payc"><span class="l">'+paidLabel+'</span><span class="v pay">'+money0(r.paid)+'</span>'
        +'<div class="dbar2"><i style="width:'+pg.pct.toFixed(1)+'%"></i></div></div>'
-    +'<div class="dstat"><span class="l">'+(done?"差额":(isPay?"待付":"待收"))+'</span>'
-       +'<span class="v'+amtCls+'">'+(done?"已平":money0(Math.abs(diff)))+'</span>'
+    +'<div class="dstat"><span class="l">'+(done?"Difference":(isPay?"To pay":"To receive"))+'</span>'
+       +'<span class="v'+amtCls+'">'+(done?"Settled":money0(Math.abs(diff)))+'</span>'
        +'<div class="dbar2" style="visibility:hidden"></div></div>';
 
-  $("dwListTitle").textContent=isPay?"付款明细":"到账明细";
-  $("dwListSum").textContent=list.length+" 笔 · 合计 "+money(r.paid);
+  $("dwListTitle").textContent=isPay?"Payment details":"Receipt details";
+  $("dwListSum").textContent=list.length+" payments · total "+money(r.paid);
   $("dwList").innerHTML=list.length?list.map(c=>{
     const cp=sideOfCash(c.kind)==="应付";
     const neg=c.amount<0;
     return '<div class="crow'+(cp?' pay':'')+'">'
-      +'<div class="cwrap"><span class="ck">'+esc(cp?"付款":"到账")+'</span>'
-      +'<span class="cno">'+esc(c.no||"无流水号")+'</span>'
+      +'<div class="cwrap"><span class="ck">'+esc(cp?"Payment":"Receipt")+'</span>'
+      +'<span class="cno">'+esc(c.no||"No reference no.")+'</span>'
       +(c.note?'<span class="cnote">'+esc(c.note)+'</span>':'')
       +'</div>'
       +'<span class="cam'+(neg?" neg":"")+'">'+(neg?"":"+")+money(c.amount)+'</span>'
-      +(neg?'<span class="mini ph">冲正</span>':'<button class="mini" data-rev="'+esc(c.id)+'">冲正</button>')
+      +(neg?'<span class="mini ph">Reverse</span>':'<button class="mini" data-rev="'+esc(c.id)+'">Reverse</button>')
       +'</div>';
-  }).join(""):'<div class="quiet">暂无'+(isPay?"付款":"到账")+'记录，可在下方登记第一笔。</div>';
+  }).join(""):'<div class="quiet">'+(isPay?"No payment records yet; register the first one below.":"No receipt records yet; register the first one below.")+'</div>';
 
-  $("dwState").innerHTML = done ? "已结清，无可登记余额"
-    : over ? ('已超'+(isPay?"付":"收")+' <span class="od">'+money0(-diff)+'</span>，需先冲正')
-    : (isPay?"待付 ":"待收 ")+'<b>'+money0(diff)+'</b>';
+  $("dwState").innerHTML = done ? "Settled — no balance to register"
+    : over ? ((isPay?"Overpaid ":"Overreceived ")+'<span class="od">'+money0(-diff)+'</span>, reverse it first')
+    : (isPay?"To pay ":"To receive ")+'<b>'+money0(diff)+'</b>';
   $("dwAction").innerHTML = done ? ""
-    : '<button class="btn primary" data-drawerfill="'+esc(r.id)+'">登记'+(isPay?"实付":"实收")+'</button>';
+    : '<button class="btn primary" data-drawerfill="'+esc(r.id)+'">Register '+(isPay?"payment":"receipt")+'</button>';
 
   $("maskDrawer").classList.remove("hidden");
 }
@@ -461,21 +462,21 @@ window.addEventListener("popstate",syncFromHash);
 function renderAnomalies(){
   const loose=cashes.filter(c=>!c.matched);
   $("anomBlock").classList.toggle("hidden",loose.length===0);
-  $("anomCount").textContent=loose.length?loose.length+" 条":"";
+  $("anomCount").textContent=loose.length?loose.length+" items":"";
   $("anomList").innerHTML=loose.map(c=>
-    '<div class="arow"><span class="an">'+esc(c.ledger||"无记账ID")+'</span>'+
+    '<div class="arow"><span class="an">'+esc(c.ledger||"No ledger ID")+'</span>'+
     '<span class="ak">'+esc(c.kind)+'</span>'+
     '<span class="aa">'+money(c.amount)+'</span>'+
-    '<button class="btn sm" data-claim="'+esc(c.id)+'">认领</button></div>').join("");
+    '<button class="btn sm" data-claim="'+esc(c.id)+'">Claim</button></div>').join("");
 }
 
 function openClaim(id){
   const c=cashOf(id); if(!c) return;
   claimTarget=c;
   const candidates=recs.filter(r=>r.no && ((c.kind==="实收" && r.kind==="应收") || (c.kind==="实付" && r.kind==="应付")));
-  $("kInfo").textContent=c.kind+" "+money(c.amount)+" · 原记账 ID "+(c.ledger||"未填");
-  $("kTarget").innerHTML='<option value="">'+(candidates.length?"请选择同方向的记账记录":"无同方向的记账记录")+'</option>'+candidates.map(r=>
-    '<option value="'+esc(r.no)+'">'+esc(r.no)+' · '+esc(r.cid||"未填项目")+' · '+esc(r.item||r.bill||"")+' · '+money(r.amount)+' · '+esc(r.deadline||"无截止日")+'</option>'
+  $("kInfo").innerHTML='<span>'+esc(c.kind)+' '+money(c.amount)+'</span><span> · </span><span>Original ledger ID '+esc(c.ledger||"Not filled")+'</span>';
+  $("kTarget").innerHTML='<option value="">'+(candidates.length?"Select a matching-direction entry":"No matching-direction entries")+'</option>'+candidates.map(r=>
+    '<option value="'+esc(r.no)+'">'+[r.no,r.cid,r.item||r.bill,money(r.amount),r.deadline].filter(Boolean).map(esc).join(" · ")+'</option>'
   ).join("");
   $("kHint").textContent="";$("kHint").className="hint";
   $("maskClaim").classList.remove("hidden");
@@ -483,17 +484,17 @@ function openClaim(id){
 async function saveClaim(){
   if(!claimTarget) return;
   const target=$("kTarget").value;
-  if(!target){$("kHint").textContent="请选择要挂的应收应付行";$("kHint").className="hint err";return;}
+  if(!target){$("kHint").textContent="Select the receivable/payable line to link";$("kHint").className="hint err";return;}
   $("kSave").disabled=true;
   try{
     await api(EDIT_PATH,K,{record:{id:claimTarget.id,payloadFieldList:[
       {name:KF.ledger,value:[{text:target,type:"text"}]}
     ]}});
     $("maskClaim").classList.add("hidden");
-    toast("已挂到 "+target);
+    toast("Linked to "+target);
     claimTarget=null;
     await loadAll(true);
-  }catch(e){$("kHint").textContent="认领失败："+e.message;$("kHint").className="hint err";}
+  }catch(e){$("kHint").textContent="Claim failed: "+e.message;$("kHint").className="hint err";}
   finally{$("kSave").disabled=false;}
 }
 
@@ -510,7 +511,7 @@ async function runConfirm(){
 }
 
 function cashPayload(r,amount,note){
-  if(!r.no) throw new Error("缺少记账 ID，不能登记收付");
+  if(!r.no) throw new Error("Missing ledger ID; cash entries cannot be registered");
   const list=[
     {name:KF.ledger,value:[{text:r.no,type:"text"}]},
     {name:KF.kind,value:sideOfRec(r.kind)==="应付"?"实付":"实收"},
@@ -523,14 +524,15 @@ let fillRec=null;
 function openFill(id){
   const r=recOf(id); if(!r) return;
   const diff=r.amount-r.paid;
-  if(Math.abs(diff)<=0.01){toast("该条已平，无需再登记","err");return;}
-  if(diff<0){toast("该条已超收，先冲正再登记","err");return;}
+  if(Math.abs(diff)<=0.01){toast("This entry is settled; nothing to register","err");return;}
+  if(diff<0){toast("This entry is over-received; reverse it first","err");return;}
   fillRec=r;
   const isPay=sideOfRec(r.kind)==="应付";
-  $("fTitle").textContent=isPay?"登记实付":"登记实收";
-  $("fSub").textContent=(r.cid||"")+" · "+(r.no||"无流水ID");
-  $("fMeta").textContent=[r.code,r.subject,r.bill,r.item].filter(Boolean).join("-")+
-    (r.deadline?" · 到期 "+r.deadline:" · 无到期日")+" · 剩余 "+money(diff);
+  $("fTitle").textContent=isPay?"Register payment":"Register receipt";
+  $("fSub").innerHTML=[r.cid||"No project",r.no||"No entry ID"].map(x=>'<span>'+esc(x)+'</span>').join('<span> · </span>');
+  $("fMeta").innerHTML='<span>'+esc([r.code,r.subject,r.bill,r.item].filter(Boolean).join("-"))+'</span>'
+    +'<span> · </span><span>'+esc(r.deadline?("Due "+r.deadline):"No due date")+'</span>'
+    +'<span> · </span><span>Remaining '+money(diff)+'</span>';
   $("fAmt").value=diff.toFixed(2);$("fNote").value="";
   updateFill();openMask("maskFill");
   setTimeout(()=>{$("fAmt").focus();$("fAmt").select();},40);
@@ -541,40 +543,41 @@ function updateFill(){
   const diff=fillRec.amount-fillRec.paid;
   const v=fillAmount();
   const h=$("fHint"), btn=$("fSave");
-  if(!(v>0)){h.textContent="金额必须大于 0";h.className="fhint err";btn.disabled=true;btn.textContent="确认登记";return;}
-  if(v>diff+0.01){h.textContent="超出剩余 "+money(diff)+"，最多 "+money(diff);h.className="fhint err";btn.disabled=true;btn.textContent="金额超额";return;}
+  if(!(v>0)){h.textContent="Amount must be greater than 0";h.className="fhint err";btn.disabled=true;btn.textContent="Confirm registration";return;}
+  if(v>diff+0.01){h.textContent="Exceeds remaining "+money(diff)+", max "+money(diff);h.className="fhint err";btn.disabled=true;btn.textContent="Amount exceeds";return;}
   const left=diff-v;
-  h.textContent="登记后剩余 "+money(Math.max(0,left))+(Math.abs(left)<=0.01?" · 结清后该行锁定":"");
+  h.innerHTML="Remaining after registration "+money(Math.max(0,left))
+    +(Math.abs(left)<=0.01?'<span> · </span><span>line locked once settled</span>':"");
   h.className="fhint";btn.disabled=false;
-  btn.textContent="确认登记 "+money(v);
+  btn.textContent="Confirm registration "+money(v);
 }
 async function submitFill(){
   if(!fillRec)return;
   const r=fillRec, diff=r.amount-r.paid, v=fillAmount();
   if(!(v>0)||v>diff+0.01){updateFill();return;}
   const isPay=sideOfRec(r.kind)==="应付", note=$("fNote").value.trim();
-  if(!r.no){toast("缺少记账 ID，不能登记收付","err");return;}
+  if(!r.no){toast("Missing ledger ID; cash entries cannot be registered","err");return;}
   const list=cashPayload(r,v,note);
   $("fSave").disabled=true;
   try{
     await api(ADD_PATH,K,{record:{payloadFieldList:list}});
     closeMask("maskFill");fillRec=null;closeDrawer();
-    toast("已登记"+(isPay?"实付 ":"实收 ")+money(v));
+    toast("Registered "+money(v)+(isPay?" payment":" receipt"));
     await loadAll(true);
   }catch(e){
-    $("fHint").textContent="写入失败："+e.message;$("fHint").className="fhint err";
+    $("fHint").textContent="Save failed: "+e.message;$("fHint").className="fhint err";
   }finally{$("fSave").disabled=false;}
 }
 function askReverse(id){
   const c=cashOf(id); if(!c) return;
   const r=c.matched;
-  if(!r){toast("找不到对应应收应付行，无法冲正","err");return;}
-  askConfirm("冲正这笔"+c.kind,
-    "将新增一笔 "+money(-c.amount)+" 的"+c.kind+"，备注「冲正 "+c.no+"」。原记录保留不删除，冲正后该条待收付额会回升。",
+  if(!r){toast("No matching receivable/payable line; cannot reverse","err");return;}
+  askConfirm("Reverse this "+c.kind,
+    "This adds a "+money(-c.amount)+" "+c.kind+" entry, note \"Reverse "+c.no+"\". The original record is kept; the outstanding amount goes back up after the reversal.",
     ()=>reverseCash(c,r));
 }
 async function reverseCash(c,r){
-  if(!r.no) throw new Error("缺少记账 ID，不能登记收付");
+  if(!r.no) throw new Error("Missing ledger ID; cash entries cannot be registered");
   const list=[
     {name:KF.ledger,value:[{text:r.no,type:"text"}]},
     {name:KF.kind,value:c.kind},
@@ -582,7 +585,7 @@ async function reverseCash(c,r){
   ];
   if(KF.note) list.push({name:KF.note,value:[{text:"冲正 "+c.no,type:"text"}]});
   await api(ADD_PATH,K,{record:{payloadFieldList:list}});
-  closeMask("maskConfirm");closeDrawer();toast("已冲正 "+c.no);
+  closeMask("maskConfirm");closeDrawer();toast("Reversed "+c.no);
   await loadAll(true);
 }
 
@@ -590,7 +593,7 @@ let createPrices=[];
 function fillCreateOptions(){
   createPrices=[];
   const sorted=[...contracts.entries()].sort((a,b)=>compare(a[0],b[0]));
-  const opts=['<option value="">选择一条定价标准</option>'];
+  const opts=['<option value="">Select a pricing line</option>'];
   sorted.forEach(([cid,rows])=>{
     rows.slice().sort((a,b)=>(a.bill+a.unit).localeCompare(b.bill+b.unit,"zh")).forEach(r=>{
       const index=createPrices.push({...r,cid})-1;
@@ -619,21 +622,21 @@ function renderKinds(){
 async function submitCreate(){
   const p=pickedPrice();
   const qty=Number($("cQty").value), deadline=$("cDeadline").value;
-  if(!p||!p.bid){$("cHint").textContent="必须关联一条定价标准";$("cHint").className="hint err";return;}
+  if(!p||!p.bid){$("cHint").textContent="Link a pricing line first";$("cHint").className="hint err";return;}
   const cid=p.cid.trim();
-  if(!cid){$("cHint").textContent="所选定价缺少项目ID";$("cHint").className="hint err";return;}
-  if(BAD.test(cid)){$("cHint").textContent="项目ID 含不支持的字符";$("cHint").className="hint err";return;}
-  if(!isFinite(p.price)||p.price<0){$("cHint").textContent="该定价单价异常";$("cHint").className="hint err";return;}
-  if(!(qty>0)){$("cHint").textContent="数量需大于 0";$("cHint").className="hint err";return;}
-  if(!deadline){$("cHint").textContent="到期日必填";$("cHint").className="hint err";return;}
+  if(!cid){$("cHint").textContent="The selected pricing has no project ID";$("cHint").className="hint err";return;}
+  if(BAD.test(cid)){$("cHint").textContent="Project ID contains unsupported characters";$("cHint").className="hint err";return;}
+  if(!isFinite(p.price)||p.price<0){$("cHint").textContent="The pricing unit price is invalid";$("cHint").className="hint err";return;}
+  if(!(qty>0)){$("cHint").textContent="Quantity must be greater than 0";$("cHint").className="hint err";return;}
+  if(!deadline){$("cHint").textContent="Due date is required";$("cHint").className="hint err";return;}
   $("cSubmit").disabled=true;
   try{
     await api(ADD_PATH,R,{record:{payloadFieldList:ledgerFields(p.bid,newKind,qty,deadline+" 00:00:00")}});
     $("maskCreate").classList.add("hidden");
-    toast("已创建"+newKind+" · "+cid);
+    toast("Created "+newKind+" · "+cid);
     await loadAll(true);
     openDetail(cid);
-  }catch(e){$("cHint").textContent="写入失败："+e.message;$("cHint").className="hint err";}
+  }catch(e){$("cHint").textContent="Save failed: "+e.message;$("cHint").className="hint err";}
   finally{$("cSubmit").disabled=false;}
 }
 

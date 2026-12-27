@@ -11,6 +11,7 @@ const PJ_STATUS = Array.isArray(ST.project) ? ST.project : [];
 const DEFAULT_PJ_STATUS = (C.defaults && C.defaults.project_status) || PJ_STATUS[0] || "";
 const PAGE_SIZE = Number(C.page_size) || 100;
 const ORPHAN = "__none__";
+const STATUS_UI = {"待启动":"Not started","进行中":"In progress","已结束":"Closed"};
 
 const PAGE_PATH = "/internal/lowcode/normal/app/table/record/page";
 const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
@@ -121,7 +122,7 @@ function fArea(id, value, placeholder){
   return '<textarea class="f-ta" id="' + id + '" rows="2" placeholder="' + esc(placeholder || "") + '">' + esc(value || "") + '</textarea>';
 }
 function fSel(id, list, current, placeholder){
-  const opts = ['<option value="">' + esc(placeholder || "请选择") + '</option>'].concat(
+  const opts = ['<option value="">' + esc(placeholder || "Please select") + '</option>'].concat(
     list.map(o => '<option value="' + esc(o.v) + '"' + (o.v === current ? " selected" : "") + '>' + esc(o.t) + '</option>'));
   return '<span class="f-sel"><select class="f-in" id="' + id + '">' + opts.join("") + '</select></span>';
 }
@@ -136,9 +137,9 @@ function openModal(cfg){
   MODAL_OK = cfg.onOk || null;
   $("modalRoot").innerHTML = '<div class="mask" id="modalMask"><div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(cfg.title) + '">' +
     '<div class="m-head"><h2 class="m-title">' + esc(cfg.title) + '</h2>' + (cfg.context ? '<span class="m-context">'+esc(cfg.context)+'</span>' : '') +
-    '<button class="m-x" data-act="modal-close" aria-label="关闭"><svg viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg></button></div>' +
-    '<div class="m-body">' + (cfg.body || "") + '</div><div class="m-foot"><button class="m-cancel" data-act="modal-close">' + esc(cfg.cancelLabel || "取消") + '</button>' +
-    '<button class="m-ok" data-act="modal-ok">' + esc(cfg.okLabel || "保存") + '</button></div></div></div>';
+    '<button class="m-x" data-act="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg></button></div>' +
+    '<div class="m-body">' + (cfg.body || "") + '</div><div class="m-foot"><button class="m-cancel" data-act="modal-close">' + esc(cfg.cancelLabel || "Cancel") + '</button>' +
+    '<button class="m-ok" data-act="modal-ok">' + esc(cfg.okLabel || "Save") + '</button></div></div></div>';
   document.body.style.overflow = "hidden";
   const root = $("modalRoot"), first = root.querySelector(".f-in:enabled, .f-ta:enabled") || root.querySelector(".m-ok");
   root.querySelectorAll(".f-label i").forEach(label => label.closest(".f").querySelector("input,select,textarea")?.setAttribute("aria-required","true"));
@@ -157,12 +158,12 @@ async function runModalOk(){
   for(const field of modal.querySelectorAll(".f")){
     const input = field.querySelector("input,select,textarea"); if(!input || input.disabled || !field.querySelector(".f-label i")) continue;
     const name = field.querySelector(".f-label").textContent.replace("*","").trim();
-    const error = !input.value.trim() ? (input.tagName==="SELECT" ? "请选择" : "请填写")+name : input.type==="number" && !(Number(input.value)>0) ? "单价必须大于 0" : "";
+    const error = !input.value.trim() ? (input.tagName==="SELECT" ? "Select " : "Fill in ")+name : input.type==="number" && !(Number(input.value)>0) ? "Unit price must be greater than 0" : "";
     if(error){ field.querySelector(".field-error").textContent = error; input.setAttribute("aria-invalid","true"); input.focus(); return; }
   }
   const previous = document.activeElement; modal.setAttribute("aria-busy","true"); modal.inert = true; ok.disabled = true;
   let keep = false;
-  try{ keep = (await MODAL_OK()) === false; } catch(err){ toast("提交失败：" + err.message, true); keep = true; }
+  try{ keep = (await MODAL_OK()) === false; } catch(err){ toast("Submit failed: " + err.message, true); keep = true; }
   finally{ modal.inert = false; modal.removeAttribute("aria-busy"); ok.disabled = false; if(keep && previous?.isConnected) previous.focus({preventScroll:true}); }
   if(!keep && ok.isConnected) closeModal();
 }
@@ -177,13 +178,13 @@ function projectCardHtml(p){
   const list = pricesOf(p.pid);
   return '<article class="cust-card project-card" tabindex="0" data-pid="' + esc(p.pid) + '" data-status="' + esc(p.status) + '">' +
     '<div class="cust-head"><h3>' + esc(p.name) + '</h3>' +
-      '<span class="project-status-control"><button type="button" class="chip project-status-chip" data-act="toggle-status" data-pid="' + esc(p.pid) + '" data-v="' + esc(p.status) + '" aria-expanded="false" aria-label="切换项目状态，当前 ' + esc(p.status || "未设置") + '">' + (p.status ? esc(p.status) : "未设置") + '</button>' +
-      '<span class="project-status-menu" hidden>' + ['待启动','进行中','已结束'].map(status => '<button type="button" class="' + (status===p.status ? 'selected' : '') + '" data-act="set-status" data-pid="' + esc(p.pid) + '" data-status="' + esc(status) + '">' + esc(status) + '</button>').join("") + '</span></span></div>' +
-    '<p class="cust-meta">' + esc(p.pid || "未编号") + (customer ? ' · ' + esc(customer) : ' · 客户未知') + '</p>' +
-    '<p class="cust-meta">' + esc(unit || "未分配交付单元") + ' · ' + list.length + ' 条定价明细</p>' +
+      '<span class="project-status-control"><button type="button" class="chip project-status-chip" data-act="toggle-status" data-pid="' + esc(p.pid) + '" data-v="' + esc(p.status) + '" aria-expanded="false" aria-label="Change project status; current ' + esc(p.status || "Not set") + '">' + (p.status ? esc(STATUS_UI[p.status] || p.status) : "Not set") + '</button>' +
+      '<span class="project-status-menu" hidden>' + ['待启动','进行中','已结束'].map(status => '<button type="button" class="' + (status===p.status ? 'selected' : '') + '" data-act="set-status" data-pid="' + esc(p.pid) + '" data-status="' + esc(status) + '">' + esc(STATUS_UI[status] || status) + '</button>').join("") + '</span></span></div>' +
+    '<p class="cust-meta"><span>' + esc(p.pid || "No ID") + '</span><span> · </span><span>' + esc(customer || "Customer unknown") + '</span></p>' +
+    '<p class="cust-meta"><span>' + esc(unit || "No delivery unit assigned") + '</span><span> · </span><span>' + list.length + ' pricing details</span></p>' +
     (p.note ? '<p class="cust-names" title="' + esc(p.note) + '">' + esc(p.note) + '</p>' : '') +
     '<div class="cust-foot"><span class="cust-ops"><button class="icon-btn" data-act="edit-project" data-pid="' + esc(p.pid) + '">' +
-      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>编辑</button></span></div></article>';
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit</button></span></div></article>';
 }
 let selectedProjectStatus = "";
 const projectStatusFilters = $("projectStatusFilters");
@@ -206,7 +207,7 @@ function renderProjects(){
   const query = ($("filterCards").value || "").trim().toLowerCase();
   const all = projects.filter(p => p.pid);
   const list = all.filter(p => (!selectedProjectStatus || p.status === selectedProjectStatus) && (!query || [p.name, p.pid, customerName(p.customerId), p.unit || unitName(p.unitId), p.status, p.note].some(v => String(v || "").toLowerCase().includes(query)))).sort(pidDesc);
-  $("projectGrid").innerHTML = list.length ? list.map(projectCardHtml).join("") : '<p class="empty-state">' + (all.length ? "没有匹配的项目" : "还没有签约项目 · 点右上角「+ 签约项目」开始") + '</p>';
+  $("projectGrid").innerHTML = list.length ? list.map(projectCardHtml).join("") : '<p class="empty-state">' + (all.length ? "No matching projects" : "No signed projects yet · click \"+ Signed project\" at top right to start") + '</p>';
 }
 function currentPid(){ return new URLSearchParams(location.hash.slice(1)).get("project") || ""; }
 function renderDetail(){
@@ -214,15 +215,15 @@ function renderDetail(){
   if(!p) return false;
   const unit = p.unit || unitName(p.unitId);
   $("pageTitle").textContent = p.name;
-  $("pageSub").textContent = [p.pid, p.status, customerName(p.customerId) || "客户未知", unit || "未分配交付单元"].filter(Boolean).join(" · ");
+  $("pageSub").innerHTML = [p.pid, p.status, customerName(p.customerId) || "Customer unknown", unit || "No delivery unit assigned"].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('<span> · </span>');
   $("pageSub").classList.remove("hidden");
   const list = pricesOf(p.pid);
-  $("pricingHint").textContent = "计费项 · " + (PR.itemName || "") + " · " + (PR.itemId || "");
+  $("pricingHint").textContent = "Billing item · " + (PR.itemName || "") + " · " + (PR.itemId || "");
   $("pricingList").innerHTML = list.length ? list.map(price => '<div class="pricing-row" data-rid="'+esc(price.rid)+'">' +
-    '<div class="p-main"><strong>'+esc(price.unit || "未命名子项")+'</strong><span>'+esc(price.item || PR.itemName || "计费项")+' · '+esc(price.itemId || PR.itemId || "")+'</span></div>' +
-    '<div class="p-price"><b>'+esc(formatMoney(price.price))+'</b><small>单价</small></div>' +
+    '<div class="p-main"><strong>'+esc(price.unit || "Unnamed sub-item")+'</strong><span>'+esc(price.item || PR.itemName || "Billing item")+' · '+esc(price.itemId || PR.itemId || "")+'</span></div>' +
+    '<div class="p-price"><b>'+esc(formatMoney(price.price))+'</b><small>Unit price</small></div>' +
     '</div>').join("") :
-    '<div class="pricing-empty">该项目还没有定价明细，点击右上角「+ 添加明细」录入计费子项和单价。</div>';
+    '<div class="pricing-empty">No pricing details yet — use "+ Add detail" at top right to enter sub items and unit prices.</div>';
   return true;
 }
 function formatMoney(v){
@@ -240,7 +241,7 @@ function route(){
   if(detail){
     renderDetail();
   } else {
-    $("pageTitle").textContent = "项目管理";
+    $("pageTitle").textContent = "Project management";
     $("pageSub").classList.add("hidden");
     $("statProjects").textContent = projects.filter(p => p.pid).length;
     $("statActive").textContent = projects.filter(p => p.status === "进行中").length;
@@ -250,18 +251,18 @@ function route(){
 }
 
 function steps(step){
-  return '<div class="steps" aria-label="签约进度">' + ["基本信息","定价标准"].map((label,i) => {
+  return '<div class="steps" aria-label="Signing progress">' + ["Basic info","Pricing standard"].map((label,i) => {
     const done=i+1<step, active=i+1===step;
     return '<span class="'+(done?"done":active?"current":"")+'"'+(active?' aria-current="step"':'')+'><b>'+(done?"✓":i+1)+'</b>'+label+'</span>';
   }).join('<i></i>')+'</div>';
 }
 function openNewProject(){
-  openModal({title:"签约项目", okLabel:"保存并下一步", body:
-    fField("项目名称", fInput("newProjName", "", "请输入项目名称"), true) +
-    fField("客户", fSel("newProjCustomer", customerOpts(), "", customers.length ? "请选择客户" : "暂无客户"), true) +
-    fField("交付单元", fSel("newProjUnit", unitOpts(), "", units.length ? "请选择交付单元" : "暂无交付单元"), true) +
-    fField("状态", fSel("newProjStatus", projectStatusOpts(), DEFAULT_PJ_STATUS, "请选择状态"), true) +
-    (PF.note ? fField("备注", fArea("newProjNote", "", "选填")) : ""),
+  openModal({title:"Signed project", okLabel:"Save and continue", body:
+    fField("Project name", fInput("newProjName", "", "Enter the project name"), true) +
+    fField("Customer", fSel("newProjCustomer", customerOpts(), "", customers.length ? "Select a customer" : "No customers"), true) +
+    fField("Delivery unit", fSel("newProjUnit", unitOpts(), "", units.length ? "Select a delivery unit" : "No delivery units"), true) +
+    fField("Status", fSel("newProjStatus", projectStatusOpts(), DEFAULT_PJ_STATUS, "Select a status"), true) +
+    (PF.note ? fField("Note", fArea("newProjNote", "", "Optional")) : ""),
     onOk: () => createProject()
   });
 }
@@ -280,16 +281,16 @@ function openEditProject(pid, anchor){
   const wrap = document.createElement("div");
   wrap.className = "add-pop proj-edit-pop";
   wrap.setAttribute("role", "dialog");
-  wrap.setAttribute("aria-label", "编辑项目");
+  wrap.setAttribute("aria-label", "Edit project");
   wrap.innerHTML =
-    '<label class="pop-fld">项目名称<i class="req">*</i><input id="epName" value="' + esc(p.name) + '" placeholder="必填" autocomplete="off"></label>' +
-    '<label class="pop-fld">客户<i class="req">*</i><select id="epCustomer">' + opts(customerOpts(), p.customerId, customers.length ? "请选择客户" : "暂无客户") + '</select></label>' +
-    '<label class="pop-fld">交付单元<i class="req">*</i><select id="epUnit">' + opts(unitOpts(), p.unitId, units.length ? "请选择交付单元" : "暂无交付单元") + '</select></label>' +
-    (PF.note ? '<label class="pop-fld">备注<input id="epNote" value="' + esc(p.note || "") + '" placeholder="选填" autocomplete="off"></label>' : "") +
+    '<label class="pop-fld">Project name<i class="req">*</i><input id="epName" value="' + esc(p.name) + '" placeholder="Required" autocomplete="off"></label>' +
+    '<label class="pop-fld">Customer<i class="req">*</i><select id="epCustomer">' + opts(customerOpts(), p.customerId, customers.length ? "Select a customer" : "No customers") + '</select></label>' +
+    '<label class="pop-fld">Delivery unit<i class="req">*</i><select id="epUnit">' + opts(unitOpts(), p.unitId, units.length ? "Select a delivery unit" : "No delivery units") + '</select></label>' +
+    (PF.note ? '<label class="pop-fld">Note<input id="epNote" value="' + esc(p.note || "") + '" placeholder="Optional" autocomplete="off"></label>' : "") +
     '<div class="pop-foot">' +
       '<span class="hint" id="epHint" role="status"></span>' +
-      '<button type="button" class="pop-cancel" id="epCancel">取消</button>' +
-      '<button type="button" class="pop-submit" id="epSave">保存</button>' +
+      '<button type="button" class="pop-cancel" id="epCancel">Cancel</button>' +
+      '<button type="button" class="pop-submit" id="epSave">Save</button>' +
     '</div>';
   card.appendChild(wrap);
   const hint = $("epHint");
@@ -299,24 +300,24 @@ function openEditProject(pid, anchor){
     const name = $("epName").value.trim(), customerId = $("epCustomer").value, unitId = $("epUnit").value;
     const note = PF.note ? $("epNote").value.trim() : "";
     hint.textContent = "";
-    if(!name){ hint.textContent = "请填写项目名称"; $("epName").focus(); return; }
-    if(!customerId){ hint.textContent = "请选择客户"; $("epCustomer").focus(); return; }
-    if(!unitId){ hint.textContent = "请选择交付单元"; $("epUnit").focus(); return; }
-    if(projects.some(x => x.pid !== pid && x.customerId === customerId && x.name === name)){ hint.textContent = "该客户下已存在同名项目"; $("epName").focus(); return; }
+    if(!name){ hint.textContent = "Enter the project name"; $("epName").focus(); return; }
+    if(!customerId){ hint.textContent = "Select a customer"; $("epCustomer").focus(); return; }
+    if(!unitId){ hint.textContent = "Select a delivery unit"; $("epUnit").focus(); return; }
+    if(projects.some(x => x.pid !== pid && x.customerId === customerId && x.name === name)){ hint.textContent = "A project with the same name already exists for this customer"; $("epName").focus(); return; }
     const patch = [];
     if(name !== p.name) patch.push({name: PF.project, value: textVal(name)});
     if(customerId !== p.customerId) patch.push({name: PF.customer_id, value: textVal(customerId)});
     if(unitId !== p.unitId) patch.push({name: PF.unit_id, value: textVal(unitId)});
     if(PF.note && note !== (p.note || "")) patch.push({name: PF.note, value: textVal(note)});
-    if(!patch.length){ toast("没有改动"); close(); return; }
+    if(!patch.length){ toast("No changes"); close(); return; }
     const btn = $("epSave");
-    btn.disabled = true; btn.textContent = "保存中…";
+    btn.disabled = true; btn.textContent = "Saving…";
     try{
       await submitProjectEdit(pid, patch);
       closeEditProjPop();
     }catch(err){
-      hint.textContent = "保存失败：" + err.message;
-      btn.disabled = false; btn.textContent = "保存";
+      hint.textContent = "Save failed: " + err.message;
+      btn.disabled = false; btn.textContent = "Save";
     }
   };
   wrap.addEventListener("keydown", ev => {
@@ -327,11 +328,11 @@ function openEditProject(pid, anchor){
 }
 async function createProject(){
   const name=val("newProjName").trim(), customerId=val("newProjCustomer"), unitId=val("newProjUnit"), status=val("newProjStatus");
-  if(!name){ toast("项目名称不能为空", true); return false; }
-  if(!customerId || !customerById.has(customerId)){ toast("请选择客户", true); return false; }
-  if(!unitId || !unitById.has(unitId)){ toast("请选择交付单元", true); return false; }
-  if(!status){ toast("请选择状态", true); return false; }
-  if(projects.some(p => p.customerId===customerId && p.name===name)){ toast("该客户下已存在同名项目", true); return false; }
+  if(!name){ toast("Project name is required", true); return false; }
+  if(!customerId || !customerById.has(customerId)){ toast("Select a customer", true); return false; }
+  if(!unitId || !unitById.has(unitId)){ toast("Select a delivery unit", true); return false; }
+  if(!status){ toast("Select a status", true); return false; }
+  if(projects.some(p => p.customerId===customerId && p.name===name)){ toast("A project with the same name already exists for this customer", true); return false; }
   const list=[{name:PF.customer_id,value:textVal(customerId)},{name:PF.project,value:textVal(name)},{name:PF.unit_id,value:textVal(unitId)},{name:PF.status,value:status}];
   if(PF.note && val("newProjNote").trim()) list.push({name:PF.note,value:textVal(val("newProjNote").trim())});
   const before = new Set(projects.map(p=>p.rid));
@@ -339,18 +340,18 @@ async function createProject(){
   try{
     result = await apiPost(ADD_PATH, {appName:APP, tableName:PJ.table, record:{payloadFieldList:list}});
   }catch(err){
-    if(!err.message.includes("未知")){ toast(err.message, true); return false; }
-    openModal({title:"签约项目", body:"项目写入结果未知，请核对项目列表后再操作。", okLabel:"重新加载项目", onOk:()=>reloadAll()});
+    if(!err.message.includes("result unknown")){ toast(err.message, true); return false; }
+    openModal({title:"Signed project", body:"The project write result is unknown; check the project list before retrying.", okLabel:"Reload projects", onOk:()=>reloadAll()});
     return false;
   }
   async function lookup(){
     try{ projects=await loadProjects(); prices=await loadPrices(); renderOk(); }
-    catch(err){ toast("项目已保存，列表回查失败："+err.message, true); return false; }
+    catch(err){ toast("Project saved, but reloading the list failed: "+err.message, true); return false; }
     const rid=result.recordId || result.id;
     const matches=projects.filter(p=>p.customerId===customerId && p.name===name && !before.has(p.rid) && (!rid || String(p.rid)===String(rid)));
-    if(matches.length!==1 || !matches[0].pid){ toast("未能确认唯一的项目编号，请稍后重新查询", true); return false; }
+    if(matches.length!==1 || !matches[0].pid){ toast("Could not confirm a unique project ID; try again later", true); return false; }
     const p=matches[0];
-    openModal({title:"定价标准", context:p.name, okLabel:"稍后定价", body:steps(2) + priceInfoHtml(p), onOk:()=>openProject(p.pid)});
+    openModal({title:"Pricing standard", context:p.name, okLabel:"Price later", body:steps(2) + priceInfoHtml(p), onOk:()=>openProject(p.pid)});
     return true;
   }
   await lookup();
@@ -358,8 +359,8 @@ async function createProject(){
 }
 function priceInfoHtml(p){
   return '<div class="price-context">' +
-    '<div class="pc-item"><span class="pc-label">项目</span><strong>' + esc(p.name) + '</strong>' + (p.pid ? '<span class="pc-id">' + esc(p.pid) + '</span>' : '') + '</div>' +
-    '<div class="pc-item"><span class="pc-label">关联计费项</span><strong>' + esc(PR.itemName || "未设置") + '</strong>' + (PR.itemId ? '<span class="pc-id">' + esc(PR.itemId) + '</span>' : '') + '</div>' +
+    '<div class="pc-item"><span class="pc-label">Project</span><strong>' + esc(p.name) + '</strong>' + (p.pid ? '<span class="pc-id">' + esc(p.pid) + '</span>' : '') + '</div>' +
+    '<div class="pc-item"><span class="pc-label">Linked billing item</span><strong>' + esc(PR.itemName || "Not set") + '</strong>' + (PR.itemId ? '<span class="pc-id">' + esc(PR.itemId) + '</span>' : '') + '</div>' +
   '</div>';
 }
 function openProject(pid){
@@ -370,15 +371,15 @@ function openProject(pid){
 async function saveProject(pid){
   const p=projectOf(pid); if(!p) return false;
   const name=val("editProjName").trim(), customerId=val("editProjCustomer"), unitId=val("editProjUnit");
-  if(!name || !customerId || !unitId){ toast("请完整填写项目信息", true); return false; }
-  if(projects.some(x=>x.pid!==pid && x.customerId===customerId && x.name===name)){ toast("该客户下已存在同名项目", true); return false; }
+  if(!name || !customerId || !unitId){ toast("Fill in all project details", true); return false; }
+  if(projects.some(x=>x.pid!==pid && x.customerId===customerId && x.name===name)){ toast("A project with the same name already exists for this customer", true); return false; }
   const patch=[];
   if(name!==p.name) patch.push({name:PF.project,value:textVal(name)});
   if(customerId!==p.customerId) patch.push({name:PF.customer_id,value:textVal(customerId)});
   if(unitId!==p.unitId) patch.push({name:PF.unit_id,value:textVal(unitId)});
   const note=PF.note?val("editProjNote").trim():"";
   if(PF.note && note!==(p.note||"")) patch.push({name:PF.note,value:textVal(note)});
-  if(!patch.length){ toast("没有改动"); return true; }
+  if(!patch.length){ toast("No changes"); return true; }
   await submitProjectEdit(pid, patch);
   return true;
 }
@@ -386,10 +387,10 @@ async function submitProjectEdit(pid, patch){
   const p = projectOf(pid); if(!p || !p.rid) return;
   try{
     await apiPost(EDIT_PATH, {appName:APP, tableName:PJ.table, record:{id:p.rid, payloadFieldList:patch}});
-    toast("已保存项目");
+    toast("Project saved");
   }catch(err){
-    if(err.message.includes("未知")){
-      toast("项目修改结果未知，正在重新加载", true);
+    if(err.message.includes("result unknown")){
+      toast("Project update result unknown; reloading", true);
       await reloadAll(false);
     } else throw err;
     return;
@@ -398,9 +399,9 @@ async function submitProjectEdit(pid, patch){
 }
 function priceRow(n){
   return '<section class="price-line">' +
-    '<div class="f"><input class="f-in" placeholder="计费子项" aria-label="计费子项" enterkeyhint="next"><span class="field-error" role="alert"></span></div>' +
-    '<div class="f"><input class="f-in" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="单价" enterkeyhint="next"><span class="field-error" role="alert"></span></div>' +
-    (n>1 ? '<button class="remove-price" data-act="remove-price" aria-label="移除此行" title="移除此行">×</button>' : '') +
+    '<div class="f"><input class="f-in" placeholder="Sub item" aria-label="Sub item" enterkeyhint="next"><span class="field-error" role="alert"></span></div>' +
+    '<div class="f"><input class="f-in" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Unit price" enterkeyhint="next"><span class="field-error" role="alert"></span></div>' +
+    (n>1 ? '<button class="remove-price" data-act="remove-price" aria-label="Remove this row" title="Remove this row">×</button>' : '') +
     '</section>';
 }
 function addPriceRow(){
@@ -417,18 +418,18 @@ function advancePrice(row, target){
 }
 function openEditPricing(rid){
   const price=prices.find(x=>x.rid===rid); if(!price) return;
-  openModal({title:"编辑定价明细", context:price.unit, okLabel:"保存", body:
-    fField("计费项", '<div class="readonly-value">'+esc(price.item || PR.itemName || "计费项")+' · '+esc(price.itemId || PR.itemId || "")+'</div>') +
-    fField("计费子项", fInput("editPriceUnit", price.unit, "请输入计费子项"), true) +
-    fField("单价", '<input class="f-in" id="editPriceValue" type="number" min="0" step="any" inputmode="decimal" value="'+esc(price.price)+'" placeholder="0.00">', true),
+  openModal({title:"Edit pricing details", context:price.unit, okLabel:"Save", body:
+    fField("Billing item", '<div class="readonly-value">'+esc(price.item || PR.itemName || "Billing item")+' · '+esc(price.itemId || PR.itemId || "")+'</div>') +
+    fField("Sub item", fInput("editPriceUnit", price.unit, "Enter the sub-item"), true) +
+    fField("Unit price", '<input class="f-in" id="editPriceValue" type="number" min="0" step="any" inputmode="decimal" value="'+esc(price.price)+'" placeholder="0.00">', true),
     onOk:()=>savePriceEdit(price.rid, price.unit, price.price)
   });
 }
 function papRowHtml(){
   return '<div class="pap-line">' +
-    '<input class="pap-in" placeholder="计费子项" aria-label="计费子项" autocomplete="off">' +
-    '<input class="pap-in pap-num" type="number" min="0" step="any" inputmode="decimal" placeholder="单价" aria-label="单价">' +
-    '<button type="button" class="pap-del" aria-label="移除该行" title="移除该行">×</button>' +
+    '<input class="pap-in" placeholder="Sub item" aria-label="Sub item" autocomplete="off">' +
+    '<input class="pap-in pap-num" type="number" min="0" step="any" inputmode="decimal" placeholder="Unit price" aria-label="Unit price">' +
+    '<button type="button" class="pap-del" aria-label="Remove this row" title="Remove this row">×</button>' +
   '</div>';
 }
 function closePricingAddPop(){
@@ -440,7 +441,7 @@ function openAddPricing(){
   if(!pop.classList.contains("hidden")){ closePricingAddPop(); return; }
   const p = projectOf(currentPid()); if(!p) return;
   closeEditProjPop();
-  $("papInfo").innerHTML = '项目 <b>' + esc(p.name) + '</b> · 计费项 ' + esc(PR.itemName || "") + ' · ' + esc(PR.itemId || "");
+  $("papInfo").innerHTML = 'Project <b>' + esc(p.name) + '</b> · Billing item ' + esc(PR.itemName || "") + ' · ' + esc(PR.itemId || "");
   $("papRows").innerHTML = papRowHtml();
   $("papHint").textContent = "";
   pop.classList.remove("hidden");
@@ -455,18 +456,18 @@ async function saveNewPrices(pid){
     const [nameInput, priceInput] = row.querySelectorAll("input");
     const unit = nameInput.value.trim(), priceRaw = priceInput.value.trim(), price = Number(priceRaw);
     if(!unit && !priceRaw) continue;
-    if(!unit){ hint.textContent = "请填写计费子项"; nameInput.focus(); return; }
-    if(names.has(unit) || existing.has(unit)){ hint.textContent = "计费子项「" + unit + "」已存在"; nameInput.focus(); return; }
-    if(!Number.isFinite(price) || price <= 0){ hint.textContent = "单价必须大于 0"; priceInput.focus(); return; }
+    if(!unit){ hint.textContent = "Fill in the sub-item"; nameInput.focus(); return; }
+    if(names.has(unit) || existing.has(unit)){ hint.textContent = "Sub-item \"" + unit + "\" already exists"; nameInput.focus(); return; }
+    if(!Number.isFinite(price) || price <= 0){ hint.textContent = "Unit price must be greater than 0"; priceInput.focus(); return; }
     names.add(unit);
     lines.push({row, unit, price});
   }
   if(!lines.length){
-    hint.textContent = "请至少填写一条计费子项与单价";
+    hint.textContent = "Add at least one sub-item and unit price";
     const el = $("papRows").querySelector("input"); if(el) el.focus();
     return;
   }
-  btn.disabled = true; btn.textContent = "保存中…";
+  btn.disabled = true; btn.textContent = "Saving…";
   let saved = 0;
   try{
     for(const line of lines){
@@ -477,39 +478,39 @@ async function saveNewPrices(pid){
         {name: PRF.price, value: line.price}];
       try{ await apiPost(ADD_PATH, {appName: APP, tableName: PR.table, record: {payloadFieldList: payload}}); }
       catch(err){
-        hint.textContent = "已保存 " + saved + " 条，停止于「" + line.unit + "」。" +
-          (err.message.includes("未知") ? "写入结果未知，请刷新核对，避免重复提交。" : err.message);
+        hint.textContent = "Saved " + saved + " entries, stopped at \"" + line.unit + "\". " +
+          (err.message.includes("result unknown") ? "Write result unknown; refresh to verify and avoid duplicates." : err.message);
         if(saved > 0){ try{ prices = await loadPrices(); renderOk(); }catch{} }
         return;
       }
       saved++;
     }
-    toast("已添加 " + lines.length + " 条定价明细");
+    toast("Pricing details added: " + lines.length);
     closePricingAddPop();
     prices = await loadPrices();
     renderOk();
   }catch(err){
-    hint.textContent = "保存后刷新失败：" + err.message;
+    hint.textContent = "Reload after save failed: " + err.message;
   }finally{
-    btn.disabled = false; btn.textContent = "保存明细";
+    btn.disabled = false; btn.textContent = "Save details";
   }
 }
 async function savePriceEdit(rid, oldUnit, oldPrice){
   const unit=val("editPriceUnit").trim(), price=Number(val("editPriceValue"));
-  if(!unit){ toast("计费子项不能为空", true); return false; }
-  if(!(price>0)){ toast("单价必须大于 0", true); return false; }
+  if(!unit){ toast("Sub-item cannot be empty", true); return false; }
+  if(!(price>0)){ toast("Unit price must be greater than 0", true); return false; }
   const p=projectOf(currentPid()); if(!p) return false;
-  if(prices.some(x=>x.projectId===p.pid && x.rid!==rid && x.unit===unit)){ toast("该计费子项已存在", true); return false; }
+  if(prices.some(x=>x.projectId===p.pid && x.rid!==rid && x.unit===unit)){ toast("This sub-item already exists", true); return false; }
   const patch=[];
   if(unit!==oldUnit) patch.push({name:PRF.unit,value:textVal(unit)});
   if(Number(oldPrice)!==price) patch.push({name:PRF.price,value:price});
-  if(!patch.length){ toast("没有改动"); return true; }
-  try{ await apiPost(EDIT_PATH,{appName:APP,tableName:PR.table,record:{id:rid,payloadFieldList:patch}}); toast("已保存定价明细"); }
+  if(!patch.length){ toast("No changes"); return true; }
+  try{ await apiPost(EDIT_PATH,{appName:APP,tableName:PR.table,record:{id:rid,payloadFieldList:patch}}); toast("Pricing details saved"); }
   catch(err){
-    if(err.message.includes("未知")){ toast("修改结果未知，正在重新加载", true); await reloadAll(false); return false; }
+    if(err.message.includes("result unknown")){ toast("Update result unknown; reloading", true); await reloadAll(false); return false; }
     toast(err.message, true); return false;
   }
-  try{ prices=await loadPrices(); renderDetail(); }catch(err){ toast("保存成功，刷新失败："+err.message, true); }
+  try{ prices=await loadPrices(); renderDetail(); }catch(err){ toast("Saved, but reloading failed: "+err.message, true); }
   return true;
 }
 function closeStatusMenus(except){
@@ -539,8 +540,8 @@ async function setProjectStatus(pid, status){
     await apiPost(EDIT_PATH, {appName:APP, tableName:PJ.table, record:{id:p.rid, payloadFieldList:[{name:PF.status, value:status}]}});
   }catch(err){
     if(btn) btn.disabled = false;
-    if(err.message.includes("未知")){
-      toast("项目状态修改结果未知，正在重新加载核对", true);
+    if(err.message.includes("result unknown")){
+      toast("Project status update result unknown; reloading to verify", true);
       await reloadAll(false);
     }else toast(err.message, true);
     return;
@@ -549,22 +550,22 @@ async function setProjectStatus(pid, status){
     projects = await loadProjects();
     updateIndexes();
     route();
-    toast("项目状态已切换为「" + status + "」");
+    toast("Project status changed to \"" + status + "\"");
   }catch(err){
-    toast("状态已保存，刷新失败：" + err.message, true);
+    toast("Status saved, but reloading failed: " + err.message, true);
     await reloadAll(false);
   }
 }
 
 async function reloadAll(showError=true){
-  conn("加载中…", "");
+  conn("Loading…", "");
   try{
     [customers,projects,units,prices]=await Promise.all([loadCustomers(),loadProjects(),loadUnits(),loadPrices()]);
     conn("", "ok"); renderOk();
-  }catch(err){ conn((showError?"加载失败：":"刷新失败：")+err.message, "err"); toast((showError?"加载失败：":"刷新失败：")+err.message, true); }
+  }catch(err){ conn((showError?"Failed to load: ":"Failed to refresh: ")+err.message, "err"); toast((showError?"Failed to load: ":"Failed to refresh: ")+err.message, true); }
 }
 async function reloadPrices(){
-  try{ prices=await loadPrices(); renderDetail(); }catch(err){ toast("刷新失败："+err.message, true); }
+  try{ prices=await loadPrices(); renderDetail(); }catch(err){ toast("Failed to refresh: "+err.message, true); }
 }
 
 document.addEventListener("click", ev => {

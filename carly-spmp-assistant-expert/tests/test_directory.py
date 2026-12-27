@@ -1,4 +1,4 @@
-"""使用模拟目录验证两个页面的权限和跨表约束。"""
+"""Validate permissions and cross-table constraints of both pages with a mock directory."""
 import json
 import sys
 import unittest
