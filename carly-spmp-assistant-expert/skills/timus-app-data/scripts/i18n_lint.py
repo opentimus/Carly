@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""界面文案多语种覆盖率检查：扫描模板与前端脚本中的中文文案，核对字典。
+"""Check UI copy i18n coverage: scan templates and front-end scripts for Chinese copy and compare with the dictionary.
 
-用法：python3 -S i18n_lint.py [--strict] [--missing N]
-退出码：--strict 且存在缺失文案时为 1。
+Usage: python3 -S i18n_lint.py [--strict] [--missing N]
+Exit code: 1 when --strict is set and untranslated copy exists.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class _Text(HTMLParser):
 
 
 def strings_of(src: str) -> list[str]:
-    """粗略取出 JS 字面量与 HTML 片段中的可见文案。"""
+    """Roughly extract visible copy from JS literals and HTML fragments."""
     out: list[str] = []
     index, size = 0, len(src)
     while index < size:
@@ -75,15 +75,15 @@ def visible(pieces: list[str]) -> set[str]:
     for piece in pieces:
         if not HAN.search(piece):
             continue
-        if "\uFEFF" in piece or "\\uFEFF" in piece:          # CSV/导出模板，非界面文案
+        if "\uFEFF" in piece or "\\uFEFF" in piece:          # CSV / export templates are not UI copy
             continue
-        # JS 字面量里的 \n \t 是转义，按真实空白处理再归一化
+        # In JS literals \n and \t are escapes: treat them as real whitespace before normalizing
         piece = piece.replace("\\r", " ").replace("\\n", " ").replace("\\t", " ")
         if "<" in piece:
             parser = _Text()
             try:
                 parser.feed(piece)
-            except Exception:  # noqa: BLE001 - 片段不完整时忽略
+            except Exception:  # noqa: BLE001 - ignore incomplete fragments
                 continue
             candidates = parser.pieces
         else:
@@ -125,7 +125,7 @@ ATTR_PREFIX = re.compile(r"^[a-zA-Z-]+\s*=\s*[\"']")
 
 
 def missing_of(samples: set[str], text: dict[str, str], patterns) -> list[str]:
-    """属性值被 HTML 解析截断时会带上 placeholder=" 之类前缀，剥掉再兜底核对一次。"""
+    """HTML parsing may truncate attribute values and keep a placeholder=" prefix; strip it and re-check once."""
     out = []
     for sample in sorted(samples):
         if covered(sample, text, patterns):
@@ -138,9 +138,9 @@ def missing_of(samples: set[str], text: dict[str, str], patterns) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="界面文案多语种覆盖率检查")
-    parser.add_argument("--strict", action="store_true", help="存在缺失文案时返回非零")
-    parser.add_argument("--missing", type=int, default=0, help="每个技能列出缺失条数上限")
+    parser = argparse.ArgumentParser(description="check multilingual coverage of UI copy")
+    parser.add_argument("--strict", action="store_true", help="exit non-zero when copy is missing")
+    parser.add_argument("--missing", type=int, default=0, help="max missing entries listed per skill")
     args = parser.parse_args()
     text, patterns = load_dict()
     rows = []
@@ -162,17 +162,17 @@ def main() -> int:
         total += len(samples)
         misses += len(missing)
         rows.append((skill.name, len(samples), len(missing), missing))
-    print("技能\t文案\t已译\t缺失\t覆盖率")
+    print("skill\tcopy\ttranslated\tmissing\tcoverage")
     for name, count, missing_count, _ in rows:
         rate = 0.0 if not count else (count - missing_count) / count * 100
         print("{}\t{}\t{}\t{}\t{:.1f}%".format(name, count, count - missing_count, missing_count, rate))
     rate = 0.0 if not total else (total - misses) / total * 100
-    print("合计\t{}\t{}\t{}\t{:.1f}%".format(total, total - misses, misses, rate))
+    print("total\t{}\t{}\t{}\t{:.1f}%".format(total, total - misses, misses, rate))
     if args.missing:
         for name, _, missing_count, missing in rows:
             if not missing_count:
                 continue
-            print("\n[{}] 缺失 {} 条：".format(name, missing_count))
+            print("\n[{}] {} missing:".format(name, missing_count))
             for sample in missing[: args.missing]:
                 print("  -", sample)
     if args.strict and misses:

@@ -1,9 +1,9 @@
 ---
 name: analyze-business
-description: 经营分析、收付总览、回款率、账龄、逾期、收支预测与计费结构。（EN：business analytics, cash overview, collection rate, aging, overdue, forecast）
+description: Business analysis, receipts/payments overview, collection rate, aging, overdue, cash-flow forecast and billing structure.（ZH：经营分析、收付总览、回款率、账龄、逾期、收支预测与计费结构。）
 
 ---
 
-`python3 -S runtime/open.py analysis`，仅用 iab 打开，复用同地址页。
+`python3 -S runtime/open.py analysis`, open with the built-in browser (iab) only, reusing the page at the same address.
 
-只读 SPMP 定价、应收应付和实收实付。按截止日归集，金额取平台公式。实收实付按记账 ID 和同方向匹配，冲正为负。逐笔算未结，超额不跨笔抵销。预测从今天起累计 7、30、90 天，逾期单列。计费项按横线分层。
+Read-only over SPMP project Pricing (项目定价), receivables/payables and actual cash in/out. Amounts are grouped by due date and taken from platform formulas. Actual cash in/out is matched by ledger ID and the same direction, with reversals counted as negative. Unsettled amounts are calculated entry by entry, and overpayment is not offset across entries. Forecasts accumulate 7, 30 and 90 days from today, and overdue items are listed separately. Billing items are layered by horizontal separator lines.

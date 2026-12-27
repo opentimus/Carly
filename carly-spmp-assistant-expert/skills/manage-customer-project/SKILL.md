@@ -1,11 +1,11 @@
 ---
 name: manage-customer-project
-description: 维护客户关系及签约项目，支持为同一客户连续建项目。（EN：customer relations and contracted projects）
+description: Maintain customer relations and contracted projects, and create several projects in a row for the same customer.（ZH：维护客户关系及签约项目，支持为同一客户连续建项目。）
 
 ---
 
-`python3 -S runtime/open.py customer`，仅用 iab 打开，复用同地址页。
+`python3 -S runtime/open.py customer`, open with the built-in browser (iab) only, reusing the page at the same address.
 
-新增客户必须选择已有渠道，渠道维护用渠道管理。可编辑客户，在客户详情连续添加签约项目。渠道、交付单元写 ID，自动编号保存后回查。只提交变更字段。客户和项目均无删除入口。
-签约项目分四步：基本信息 → 定价标准 → 应收款项 → 应付款项。前端分步录入，最后一步才一次性提交（不是每步写库）：点「确认签约」时依次创建项目并回查唯一项目 ID、逐条写定价标准（计费项取全局配置 `timus-team.yaml` 的 `init.billing_item`，当前 TJF-400 产品开发-开发服务，子项必填且单价大于零）、再按定价子项匹配定价 ID 后写「应收应付」（收支类型 应收/应付，截止日写 DateTime）。第 3/4 步在下拉里选计费子项、填数量与截止日，支持新增/删除行、可跳过空步骤，每步底部有「上一步」可返回修改已填内容。提交中途失败会提示已保存到哪一步，请到项目定价页/应收应付页核对补齐；结果未知先核对，禁止自动补写。
-仅在明确要求无页面单条录入，或页面不可用且获授权时，才用 `apaas_add_record` 并说明。
+A new customer must select an existing channel; use Channel (渠道管理) for channel maintenance. Customers can be edited, and contracted projects can be added one after another in the customer detail. Channels and delivery units are written as IDs, and auto-numbered saves are read back. Only changed fields are submitted. Neither customers nor projects have a delete entry.
+A contracted project has four steps: Basic Information → Pricing Standard → Receivables → Payables. The frontend collects data step by step and submits only once at the last step (it does not write to the database at every step): clicking 「确认签约」 (Confirm signing) creates the project and reads back the unique project ID, writes the pricing standards one by one (the billing item comes from `init.billing_item` in the global config `timus-team.yaml`, currently TJF-400 产品开发-开发服务 (product development - development service); sub-items are required and the unit price must be greater than zero), then matches the pricing ID by pricing sub-item and writes Receivables/Payables (receipt/payment type 应收/应付 (receivable/payable), due date written as DateTime). In steps 3/4 pick the billing sub-item from the dropdown, fill in quantity and due date; rows can be added/deleted and empty steps skipped, and every step has 「上一步」 (Previous step) at the bottom to go back and change what was filled in. A mid-way failure reports which step has been saved; check and complete it on the project Pricing page / Receivables-Payables page; when the result is unknown verify first, and never write automatically.
+Only when a single record without a page is explicitly required, or the page is unavailable and authorization has been granted, use `apaas_add_record` and explain why.

@@ -27,7 +27,7 @@
   .badge b{grid-column:1/-1;color:var(--text);font:600 24px/1.25 system-ui;font-variant-numeric:tabular-nums}
   .glyph{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #btnBack{margin:0 0 12px -8px}
-  /* 右上角主操作：胶囊按钮，随 Tab 切换文案与动作 */
+  /* Top-right primary action: pill button, label and action switch with the tab */
   .cta{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;
     background:var(--ink);color:var(--on-ink);font-size:13px;font-weight:600;line-height:1;
     padding:11px 19px;white-space:nowrap;transition:opacity .16s,transform .16s,background .16s}
@@ -138,7 +138,7 @@
   input::placeholder{color:var(--hint)}
   select option{background:var(--surface);color:var(--text)}
 
-  /* ── 弹框表单 ── */
+  /* ── Modal form ── */
   .mask{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;
     background:light-dark(#1113,#0008);backdrop-filter:blur(5px);animation:maskIn .15s ease-out}
   @keyframes maskIn{from{opacity:0}}
@@ -261,7 +261,7 @@
 
   }
 
-  /* 项目管理 */
+  /* Project management */
   .badges{grid-template-columns:repeat(3,1fr)}
   .project-search{margin-left:auto;width:min(100%,330px)}
   .project-search input{width:100%;min-width:0}
@@ -323,7 +323,7 @@
     .price-line input.f-in{padding-inline:8px}
   }
 
-  /* 卡片状态快捷切换 */
+  /* Quick card status switch */
   .project-status-control{position:relative;flex:none}
   .project-status-chip{border:0;padding:2px 9px;min-height:24px;cursor:pointer}
   .project-status-chip[data-v="待启动"]{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);font-weight:600}
@@ -340,7 +340,7 @@
   .project-status-menu button.selected{background:var(--surface2);font-weight:600}
   .project-status-menu button.selected::after{content:"✓";float:right;margin-left:14px;color:var(--ok)}
 
-  /* ── 编辑项目：卡片旁浮层 ── */
+  /* ── Edit project: popover next to card ── */
   .add-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:45;width:min(320px,calc(100vw - 36px));
     display:grid;gap:10px;padding:14px;background:light-dark(#fff,#292929);border:1px solid var(--line);border-radius:14px;
     box-shadow:0 18px 48px #0003,0 4px 12px #0001;text-align:left;animation:popIn .14s ease-out;cursor:default}
@@ -361,7 +361,7 @@
   .add-pop .pop-submit:disabled{opacity:.5}
   @media(prefers-reduced-motion:reduce){.add-pop{animation:none}}
 
-  /* ── 添加定价明细：按钮旁浮层 ── */
+  /* ── Add pricing detail: popover next to button ── */
   .add-wrap{position:relative;flex:none}
   .detail-head>.add-wrap{flex:none;margin-left:auto}
   .add-pop.pricing-add-pop{width:min(368px,calc(100vw - 36px))}

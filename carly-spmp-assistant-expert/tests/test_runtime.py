@@ -289,16 +289,16 @@ class MockServiceTests(unittest.TestCase):
                 conn.close()
 
         with patch.object(self.service.pages, "bootstrap",
-                          side_effect=RuntimeError("查询失败 签约项目：无法连接平台（refused）")):
+                          side_effect=RuntimeError("query failed 签约项目: cannot reach the platform (refused)")):
             status, body = fetch(url + "bootstrap")
         self.assertEqual(status, 502)
-        self.assertIn("无法连接平台", body["errorMessage"])
+        self.assertIn("cannot reach the platform", body["errorMessage"])
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(server, "state_dir", return_value=tmp), \
                 patch.object(self.service.pages, "bootstrap", side_effect=KeyError("boom")):
             status, body = fetch(url + "bootstrap")
             self.assertEqual(status, 500)
-            self.assertIn("本机服务内部错误", body["errorMessage"])
+            self.assertIn("internal service error", body["errorMessage"])
             self.assertIn("KeyError", (Path(tmp) / "server.log").read_text(encoding="utf-8"))
 
     def test_config_page_read_write(self):

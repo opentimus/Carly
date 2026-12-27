@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""渲染 SPMP 五列级联看板页面（纯标准库，不拉数据、不写平台）。
+"""Render the SPMP five-column cascade board page (stdlib only; reads no data, writes no platform state).
 
-读 references/config.yaml → 归一化列定义 → 替换 assets/index.html.tpl 占位符
-→ 写页面；--cred 时同目录生成 timus-cred.js（600）。页面自己直连网关读写。
+Reads references/config.yaml -> normalizes column definitions -> fills assets/index.html.tpl placeholders
+-> writes the page; --cred also writes timus-cred.js (mode 600) next to it. The page itself calls the gateway.
 
-用法：
-  build.py --output <页面路径> [--cred] [--force]
-  build.py --check            # 只校验配置并打印归一化结果
+Usage:
+  build.py --output <page path> [--cred] [--force]
+  build.py --check            # validate config only and print the normalized result
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class BoardError(Exception):
     pass
 
 
-# ---------- 极简 YAML（映射 / 列表 / 行内列表 / 标量） ----------
+# ---------- Minimal YAML (maps / lists / inline lists / scalars) ----------
 
 def _scalar(token: str) -> Any:
     token = token.strip()
@@ -88,7 +88,7 @@ def _block(rows: list[tuple[int, str]], i: int, indent: int) -> tuple[Any, int]:
                 if i < len(rows) and rows[i][0] > indent:
                     more, i = _block(rows, i, rows[i][0])
                     if not isinstance(more, dict):
-                        raise BoardError("第 {} 行：列表项结构不一致".format(i + 1))
+                        raise BoardError("line {}: inconsistent list item shape".format(i + 1))
                     item.update(more)
                 items.append(item)
             else:
@@ -102,7 +102,7 @@ def _block(rows: list[tuple[int, str]], i: int, indent: int) -> tuple[Any, int]:
             break
         key, sep, val = line.partition(":")
         if not sep:
-            raise BoardError("第 {} 行：缺少冒号分隔：{}".format(i + 1, line))
+            raise BoardError("line {}: missing colon separator: {}".format(i + 1, line))
         key = key.strip()
         i += 1
         if val.strip():
@@ -117,19 +117,19 @@ def _block(rows: list[tuple[int, str]], i: int, indent: int) -> tuple[Any, int]:
 def parse_yaml(text: str) -> dict[str, Any]:
     rows = _rows(text)
     if not rows:
-        raise BoardError("配置文件为空")
+        raise BoardError("config file is empty")
     data, _ = _block(rows, 0, rows[0][0])
     if not isinstance(data, dict):
-        raise BoardError("配置文件顶层须为映射")
+        raise BoardError("config file top level must be a mapping")
     return data
 
 
-# ---------- 归一化 ----------
+# ---------- Normalization ----------
 
 def _need(mapping: dict[str, Any], key: str, where: str) -> Any:
     value = mapping.get(key)
     if value in (None, "", {}):
-        raise BoardError("{} 缺少 {} 配置".format(where, key))
+        raise BoardError("{} is missing the {} setting".format(where, key))
     return value
 
 
@@ -137,7 +137,7 @@ def _fields(raw_fields: Any, where: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for f in raw_fields or []:
         if not isinstance(f, dict):
-            raise BoardError("{} 的 fields 项不是映射".format(where))
+            raise BoardError("{} fields item is not a mapping".format(where))
         field = {
             "name": str(_need(f, "name", where + " fields")),
             "label": str(f.get("label") or f.get("name")),
@@ -146,12 +146,12 @@ def _fields(raw_fields: Any, where: str) -> list[dict[str, Any]]:
             "options": [str(x) for x in (f.get("options") or [])],
         }
         if field["type"] not in ("text", "textarea", "number", "select", "ref"):
-            raise BoardError("{} 字段 {} 的类型不支持：{}".format(where, field["name"], field["type"]))
+            raise BoardError("{} field {} has an unsupported type: {}".format(where, field["name"], field["type"]))
         if field["type"] == "select" and not field["options"]:
-            raise BoardError("{} 字段 {} 是下拉，但没有 options".format(where, field["name"]))
+            raise BoardError("{} field {} is a select but has no options".format(where, field["name"]))
         if field["type"] == "ref":
-            field["table"] = str(_need(f, "table", where + " fields（ref 需要来源表）"))
-            field["value"] = str(_need(f, "value", where + " fields（ref 需要取值字段）"))
+            field["table"] = str(_need(f, "table", where + " fields (ref needs a source table)"))
+            field["value"] = str(_need(f, "value", where + " fields (ref needs a value field)"))
             field["title"] = str(f.get("title") or field["value"])
             field["project_field"] = str(f.get("project_field") or "")
         out.append(field)
@@ -162,10 +162,10 @@ def _badges(raw_badges: Any, where: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for b in raw_badges or []:
         if not isinstance(b, dict):
-            raise BoardError("{} 的 badges 项不是映射".format(where))
+            raise BoardError("{} badges item is not a mapping".format(where))
         kind = str(b.get("kind") or "")
         if kind not in ("toggle", "point", "role"):
-            raise BoardError("{} 徽标类型不支持：{}".format(where, kind))
+            raise BoardError("{} has an unsupported badge type: {}".format(where, kind))
         badge = {
             "field": str(_need(b, "field", where + " badges")),
             "kind": kind,
@@ -173,7 +173,7 @@ def _badges(raw_badges: Any, where: str) -> list[dict[str, Any]]:
             "options": [str(x) for x in (b.get("options") or [])],
         }
         if kind == "toggle" and len(badge["options"]) < 2:
-            raise BoardError("{} 的 toggle 徽标需要至少两个 options".format(where))
+            raise BoardError("{} toggle badge needs at least two options".format(where))
         out.append(badge)
     return out
 
@@ -182,29 +182,29 @@ def _inherits(raw_rules: Any, where: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for r in raw_rules or []:
         if not isinstance(r, dict):
-            raise BoardError("{} 的 inherit 项不是映射".format(where))
+            raise BoardError("{} inherit item is not a mapping".format(where))
         out.append({
             "field": str(_need(r, "field", where + " inherit")),
             "label": str(r.get("label") or r.get("field")),
-            "ancestor": str(_need(r, "ancestor", where + " inherit（要向上取值的列 key）")),
-            "source": str(_need(r, "source", where + " inherit（取值字段）")),
+            "ancestor": str(_need(r, "ancestor", where + " inherit (column key to inherit from above)")),
+            "source": str(_need(r, "source", where + " inherit (value field)")),
             "display_only": bool(r.get("display_only")),
         })
     return out
 
 
 def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
-    app = str(_need(cfg, "app", "顶层"))
-    columns_raw = _need(cfg, "columns", "顶层")
+    app = str(_need(cfg, "app", "top level"))
+    columns_raw = _need(cfg, "columns", "top level")
     if not isinstance(columns_raw, list) or len(columns_raw) < 2:
-        raise BoardError("columns 须为至少两列的列表")
+        raise BoardError("columns must be a list of at least two columns")
 
     columns: list[dict[str, Any]] = []
     for idx, raw in enumerate(columns_raw):
         if not isinstance(raw, dict):
-            raise BoardError("第 {} 列不是映射".format(idx + 1))
-        key = str(_need(raw, "key", "第 {} 列".format(idx + 1)))
-        where = "列 {}".format(key)
+            raise BoardError("column {} is not a mapping".format(idx + 1))
+        key = str(_need(raw, "key", "column {}".format(idx + 1)))
+        where = "column {}".format(key)
         col = {
             "key": key,
             "label": str(_need(raw, "label", where)),
@@ -224,7 +224,7 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
         }
         if idx:
             col["parent"] = columns[-1]["key"]
-            col["fk"] = str(_need(raw, "fk", where + "（非首列必须给 fk）"))
+            col["fk"] = str(_need(raw, "fk", where + " (fk is required for non-first columns)"))
 
         col["fields"] = _fields(raw.get("fields"), where)
 
@@ -237,7 +237,7 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
     for idx, col in enumerate(columns):
         for rule in col["inherit"]:
             if rule["ancestor"] not in keys[:idx]:
-                raise BoardError("列 {} 的 inherit.ancestor 必须是它左侧的列：{}".format(col["key"], rule["ancestor"]))
+                raise BoardError("column {} inherit.ancestor must be a column to its left: {}".format(col["key"], rule["ancestor"]))
 
     project = cfg.get("project") or {}
     req = cfg.get("requirements") or {}
@@ -278,7 +278,7 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_board(path: Path = DEFAULT_CONFIG, pack=None):
-    """校验 SPMP 读写字段，同时生成服务端写入白名单。"""
+    """Validate SPMP read/write fields and build the server-side write whitelist."""
     if pack is None:
         from pack_lib import load_pack
         pack = load_pack(str(DATA_SCRIPTS.parent / "references/timus-team.yaml"))
@@ -286,19 +286,19 @@ def load_board(path: Path = DEFAULT_CONFIG, pack=None):
     cfg = normalize(parse_yaml(path.read_text(encoding="utf-8")))
     project, req = cfg["project"], cfg["requirements"]
     if not req or {app["team_code"], cfg["app"], project["source_app"], req["app"]} != {"SPMP"}:
-        raise BoardError("需求拆解、项目来源与客户需求必须使用 SPMP")
+        raise BoardError("requirement breakdown, project source and customer needs must use SPMP")
     columns = cfg["columns"]
     if ([c["table"] for c in columns] != ["sys.domain", "sys.subcontract", "sys.module", "sys.structure", "sys.step"]
             or project["source_table"] != project["contract_table"] or req["table"] != "sys.need"
             or project["contract_table"] != "sys.project"):
-        raise BoardError("请核对 SPMP 的签约项目、客户需求与五列顺序")
+        raise BoardError("check the SPMP signed projects, customer needs and five-column order")
     types = app["field_types"]
     writes = {}
 
     def check(table, names):
         for name in names:
             if name and name not in types.get(table, {}):
-                raise BoardError(f"{table} 未登记字段 {name}")
+                raise BoardError(f"{table} does not register field {name}")
 
     check(project["contract_table"], [project["id_field"], project["name_field"]])
     check(req["table"], [req["project_field"], req["project_name_field"]])
@@ -320,22 +320,22 @@ def load_board(path: Path = DEFAULT_CONFIG, pack=None):
             names.update([project["form_id_field"], project["form_name_field"]])
             check(table, [project["filter_field"]])
         elif item["fk"]:
-            # 关联字段可与上级主键不同名（系统模块.分包ID 存专业分包.专业ID），此时显式声明 parent_pk
+            # The FK may differ from the parent PK name (module.subcontract_id stores subcontract.subcontract_id); declare parent_pk explicitly.
             if item["parent_pk"]:
                 check(by_key[item["parent"]]["table"], [item["parent_pk"]])
             elif item["fk"].rsplit(".", 1)[-1] != by_key[item["parent"]]["pk"].rsplit(".", 1)[-1]:
-                raise BoardError(f"{table} 上级 ID 字段不匹配")
+                raise BoardError(f"{table} parent ID field mismatch")
             names.add(item["fk"])
         check(table, names)
         for name in names:
             if types[table][name] not in ("Text", "Number", "SingleSelect"):
-                raise BoardError(f"{table} 不可写入 {name}")
+                raise BoardError(f"{table} is not writable: {name}")
         writes[table, "add"] = names
         writes[table, "edit"] = {f["name"] for f in item["fields"]}
     return cfg, writes
 
 
-# ---------- 渲染 ----------
+# ---------- Rendering ----------
 
 def _inside(path: Path, root: Path) -> bool:
     try:
@@ -349,7 +349,7 @@ def render_html(page_cfg: dict[str, Any], template: Path) -> str:
     text = read_template(template)
     for token in ("__PAGE_TITLE__", "__BOARD_CONFIG__", "__PAGE_STAMP__"):
         if token not in text:
-            raise BoardError("模板缺少占位符：" + token)
+            raise BoardError("template is missing placeholder: " + token)
 
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     data = (json.dumps(page_cfg, ensure_ascii=False)
@@ -359,7 +359,7 @@ def render_html(page_cfg: dict[str, Any], template: Path) -> str:
                 .replace("__BOARD_CONFIG__", data))
 
     if "__BOARD_CONFIG__" in page:
-        raise BoardError("占位符替换失败")
+        raise BoardError("placeholder replacement failed")
 
     return page
 
@@ -370,9 +370,9 @@ def render(page_cfg: dict[str, Any], template: Path, output: Path, force: bool) 
     import tempfile
     roots = (Path.cwd().resolve(), Path(tempfile.gettempdir()).resolve())
     if not any(_inside(target, root) for root in roots):
-        raise BoardError("输出路径须在临时目录或当前目录内：{}".format(target))
+        raise BoardError("output path must stay inside the temp or current directory: {}".format(target))
     if target.exists() and not force:
-        raise BoardError("页面已存在，如需覆盖请加 --force：{}".format(target))
+        raise BoardError("page already exists; pass --force to overwrite: {}".format(target))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(page, encoding="utf-8")
     return {"page": str(target), "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "bytes": len(page.encode("utf-8"))}
@@ -385,13 +385,13 @@ def generate_cred(out_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="生成 SPMP 五列级联看板页面")
-    parser.add_argument("--output", help="输出 HTML 路径（工作区内）")
-    parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="列定义 YAML")
-    parser.add_argument("--template", default=str(DEFAULT_TEMPLATE), help="页面模板")
-    parser.add_argument("--cred", action="store_true", help="在页面同目录生成 timus-cred.js（600）")
-    parser.add_argument("--force", action="store_true", help="允许覆盖已存在的页面")
-    parser.add_argument("--check", action="store_true", help="只校验配置并打印归一化结果")
+    parser = argparse.ArgumentParser(description="generate the SPMP five-column cascade board page")
+    parser.add_argument("--output", help="output HTML path (inside the workspace)")
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="column definition YAML")
+    parser.add_argument("--template", default=str(DEFAULT_TEMPLATE), help="page template")
+    parser.add_argument("--cred", action="store_true", help="generate timus-cred.js (600) next to the page")
+    parser.add_argument("--force", action="store_true", help="overwrite an existing page")
+    parser.add_argument("--check", action="store_true", help="validate the config and print the normalized result only")
     args = parser.parse_args()
 
     try:
@@ -400,7 +400,7 @@ def main() -> int:
             print(json.dumps(page_cfg, ensure_ascii=False, indent=1))
             return 0
         if not args.output:
-            raise BoardError("缺少 --output")
+            raise BoardError("missing --output")
         result = render(page_cfg, Path(args.template), Path(args.output), args.force)
         if args.cred:
             result["cred"] = generate_cred(Path(result["page"]).parent)

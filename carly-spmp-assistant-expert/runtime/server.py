@@ -29,8 +29,8 @@ from pack_lib import key_of_source, source_of
 
 HOST = "127.0.0.1"
 API_PREFIX = "api/internal/lowcode/normal/app/table/record/"
-# 页面内每 4 分钟心跳一次（见 HEARTBEAT），打开的标签页会持续续活本机服务；
-# 全部标签页关闭后再空闲一天才退出，避免页面放久后 fetch 直接 Failed to fetch。
+# The page pings every 4 minutes (see HEARTBEAT) so open tabs keep the local service alive;
+# it exits only after a full idle day once every tab is closed, so stale tabs never hit Failed to fetch.
 IDLE = 86400
 HEARTBEAT = (b"<script>setInterval(function(){"
              b"fetch('./alive',{cache:'no-store'}).catch(function(){})"
@@ -38,7 +38,7 @@ HEARTBEAT = (b"<script>setInterval(function(){"
 
 
 def platform_payload(app, data):
-    """把前端提交的 sys.* 表/字段键翻译为平台中文名，返回 (平台 body, 原始表键)。"""
+    """Translate sys.* table/field keys from the front end into platform names; return (platform body, table key)."""
     table_key = str(data.get("tableName") or "")
     out = dict(data)
     out["tableName"] = source_of(app, table_key) or table_key
@@ -63,7 +63,7 @@ def platform_payload(app, data):
 
 
 def sys_payload(app, table_key, payload):
-    """把平台响应里的 payloadFieldList 字段名翻译回 sys.*。"""
+    """Translate payloadFieldList field names in a platform response back to sys.*."""
     try:
         doc = json.loads(payload.decode("utf-8"))
     except Exception:
@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def log_error(self, error):
-        """把未预期的异常写入本机服务日志，便于定位根因。"""
+        """Log unexpected exceptions to the local service log for root-cause analysis."""
         try:
             log = Path(state_dir()) / "server.log"
             if log.exists() and log.stat().st_size > 512 * 1024:
@@ -165,23 +165,23 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(403)
             return
         if settings_stamp() != self.server.settings:
-            self.reply(409, {"errorMessage": "连接配置已变化，请重新打开页面"})
+            self.reply(409, {"errorMessage": "connection settings changed; reopen the page"})
             return
         try:
             found = self.server.pages.locate(urlsplit(self.path).path)
         except Exception:
-            self.reply(503, {"errorMessage":"页面配置异常，请运行诊断"})
+            self.reply(503, {"errorMessage":"page configuration error; run diagnostics"})
             return
         if not found:
             self.reply(404)
         return found
 
     def redirect_go(self, query):
-        """左侧导航统一入口：按路由 key 生成（或复用）当前会话地址后跳转。"""
+        """Single entry for left-nav links: create (or reuse) the session URL for a route key and redirect."""
         if self.headers.get("Host") != self.server.host:
             return self.reply(403)
         if settings_stamp() != self.server.settings:
-            return self.reply(409, {"errorMessage": "连接配置已变化，请重新打开页面"})
+            return self.reply(409, {"errorMessage": "connection settings changed; reopen the page"})
         route = (parse_qs(query).get("route") or [""])[0].strip()
         row = registry()[0].get(route)
         if not row or "view" not in row:
@@ -228,10 +228,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, {"errorMessage":str(error)})
             except RuntimeError as error:
                 self.log_error(error)
-                return self.reply(502, {"errorMessage":"读取项目失败：" + str(error)})
+                return self.reply(502, {"errorMessage":"failed to load project: " + str(error)})
             except Exception as error:
                 self.log_error(error)
-                return self.reply(500, {"errorMessage":"读取项目失败：本机服务内部错误，请查看服务日志或重新打开页面"})
+                return self.reply(500, {"errorMessage":"failed to load project: internal service error; check the service log or reopen the page"})
             return self.reply(200, payload)
         self.reply(404)
 
@@ -252,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400)
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
-                    return self.reply(400, {"errorMessage": "请求格式错误"})
+                    return self.reply(400, {"errorMessage": "invalid request format"})
                 if suffix == "config/sync":
                     result = config_page.sync(data.get("version"), str(data.get("app") or ""))
                 else:
@@ -261,11 +261,11 @@ class Handler(BaseHTTPRequestHandler):
             except config_page.ConflictError as error:
                 return self.reply(409, {"errorMessage": str(error)})
             except config_page.RemoteError as error:
-                return self.reply(502, {"errorMessage": str(error) or "同步远端失败"})
+                return self.reply(502, {"errorMessage": str(error) or "remote sync failed"})
             except (config_page.PackError, ValueError, TypeError, KeyError) as error:
-                return self.reply(400, {"errorMessage": str(error) or "配置校验失败"})
+                return self.reply(400, {"errorMessage": str(error) or "configuration validation failed"})
             except OSError:
-                return self.reply(500, {"errorMessage": "保存配置失败，请检查文件权限后重试"})
+                return self.reply(500, {"errorMessage": "failed to save configuration; check file permissions and retry"})
             return self.reply(200, result)
         if not suffix.startswith(API_PREFIX):
             return self.reply(404)
@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self.rfile.read(size)
             data = json.loads(body)
             if not page.allowed(op, data):
-                return self.reply(403, {"errorMessage":"该页面没有此操作权限"})
+                return self.reply(403, {"errorMessage":"this page has no permission for that action"})
         except directory_policy.DirectoryError as err:
             return self.reply(403, {"errorMessage":str(err)})
         except (TypeError, AttributeError, KeyError, ValueError):
@@ -290,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
                 except directory_policy.DirectoryError as err:
                     return self.reply(409, {"errorMessage":str(err)})
                 except Exception:
-                    return self.reply(409, {"errorMessage":"目录校验失败，未提交修改，请刷新核对"})
+                    return self.reply(409, {"errorMessage":"directory validation failed; changes not submitted, refresh and verify"})
             target = suffix[3:]
             query = urlsplit(self.path).query
             if query:
@@ -319,7 +319,7 @@ class Handler(BaseHTTPRequestHandler):
                     finally:
                         cache.invalidate(delay=3)
             except Exception:
-                return self.reply(502, {"errorMessage":"网关连接中断"})
+                return self.reply(502, {"errorMessage":"gateway connection interrupted"})
             self.reply(*result)
 
 
@@ -349,7 +349,7 @@ class Control(socketserver.StreamRequestHandler):
         except ValueError as e:
             result = {"error":str(e)}
         except Exception:
-            result = {"error":"页面初始化失败，请运行 python3 runtime/doctor.py"}
+            result = {"error":"page initialization failed; run python3 runtime/doctor.py"}
         self.wfile.write(json.dumps(result).encode()+b"\n")
 
 
@@ -357,7 +357,7 @@ def main():
     registry()
     config = read_connector()
     if not config["token"]:
-        raise SystemExit("缺少连接器令牌")
+        raise SystemExit("missing connector token")
     addr = Path(state_dir()) / "ctl"
     addr.unlink(missing_ok=True)
     with LocalServer((HOST,0), Handler) as web, socketserver.UnixStreamServer(str(addr),Control) as ctrl:

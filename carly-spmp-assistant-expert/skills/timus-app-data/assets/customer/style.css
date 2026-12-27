@@ -27,7 +27,7 @@
   .badge b{grid-column:1/-1;color:var(--text);font:600 24px/1.25 system-ui;font-variant-numeric:tabular-nums}
   .glyph{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #btnBack{margin:0 0 12px -8px}
-  /* 右上角主操作：胶囊按钮，随 Tab 切换文案与动作 */
+  /* Top-right primary action: pill button, label and action switch with the tab */
   .cta{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;
     background:var(--ink);color:var(--on-ink);font-size:13px;font-weight:600;line-height:1;
     padding:11px 19px;white-space:nowrap;transition:opacity .16s,transform .16s,background .16s}
@@ -129,7 +129,7 @@
   input::placeholder{color:var(--hint)}
   select option{background:var(--surface);color:var(--text)}
 
-  /* ── 弹框表单 ── */
+  /* ── Modal form ── */
   .mask{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;
     background:light-dark(#1113,#0008);backdrop-filter:blur(5px);animation:maskIn .15s ease-out}
   @keyframes maskIn{from{opacity:0}}
@@ -255,7 +255,7 @@
   }
 
 
-  /* 客户卡片状态快捷切换 */
+  /* Quick customer card status switch */
   .cust-status-control{position:relative;flex:none}
   .cust-status-chip{border:0;padding:2px 9px;min-height:24px;cursor:pointer}
   .cust-status-chip:hover:not(:disabled){border:0;background:color-mix(in srgb,currentColor 14%,transparent)}
@@ -269,7 +269,7 @@
   .cust-status-menu button.selected{background:var(--surface2);font-weight:600}
   .cust-status-menu button.selected::after{content:"✓";float:right;margin-left:14px;color:var(--ok)}
 
-  /* ── 新建渠道：按钮旁小浮层，创建后不关闭可连续录入 ── */
+  /* ── New channel: small popover next to button, stays open after creation for consecutive entry ── */
   .add-wrap{position:relative;flex:none}
   .add-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:min(300px,calc(100vw - 36px));
     display:grid;gap:12px;padding:16px;background:light-dark(#fff,#292929);border:1px solid var(--line);
@@ -298,7 +298,7 @@
   .pop-submit:disabled{opacity:.5}
   @media(prefers-reduced-motion:reduce){.add-pop{animation:none}}
 
-  /* ── 签约项目：按钮旁分步浮层 ── */
+  /* ── Contracted project: step-by-step popover next to button ── */
   .add-pop.xl{width:min(384px,calc(100vw - 36px))}
   .add-pop .pp-head{display:flex;align-items:baseline;gap:8px}
   .add-pop .pp-title{font-size:13px;font-weight:600;color:var(--text)}

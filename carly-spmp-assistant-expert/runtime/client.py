@@ -26,7 +26,7 @@ def state_dir():
     os.makedirs(folder, mode=0o700, exist_ok=True)
     info = os.lstat(folder)
     if os.path.islink(folder) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise ValueError("本机服务目录权限异常")
+        raise ValueError("unsafe permissions on the local service directory")
     return folder
 
 
@@ -40,7 +40,7 @@ def exclusive(folder):
 def exchange(folder, message):
     data = json.dumps(message, ensure_ascii=False).encode() + b"\n"
     if len(data) > MAX_REQUEST:
-        raise ValueError("本地启动参数过大，请拆分导入文件")
+        raise ValueError("local launch payload too large; split the import file")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(10)
         try:
@@ -60,7 +60,7 @@ def launch(folder, message):
             return result, True
         import subprocess
         from select import select
-        # 常驻服务不继承启动终端的临时代理，避免代理退出后平台请求全部失败。
+        # The long-lived service never inherits shell proxy env vars; otherwise all platform calls fail once the proxy exits.
         env = {key: value for key, value in os.environ.items()
                if key.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
         proc = subprocess.Popen([sys.executable, "-BS", os.path.join(ROOT, "runtime/server.py")],
@@ -69,10 +69,10 @@ def launch(folder, message):
         with proc.stdout as ready:
             if not select([ready], [], [], 10)[0]:
                 proc.terminate()
-                raise ValueError("Carly 服务启动超时")
+                raise ValueError("Carly service start timed out")
             if ready.readline() != b"ready\n":
-                raise ValueError("Carly 服务启动失败，请运行 python3 runtime/doctor.py")
+                raise ValueError("Carly service failed to start; run python3 runtime/doctor.py")
         result = exchange(folder, message)
         if not result or result.get("stale"):
-            raise ValueError("本机服务未就绪")
+            raise ValueError("local service not ready")
         return result, False

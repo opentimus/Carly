@@ -1,4 +1,4 @@
-/* 组织管理与成员管理共用的主题样式（浅色默认，深色由 html[data-theme] 驱动） */
+/* Shared theme styles for organization and member management (light default, dark driven by html[data-theme]) */
 :root{
   color-scheme:light;
   --bg:#f7f7f8;

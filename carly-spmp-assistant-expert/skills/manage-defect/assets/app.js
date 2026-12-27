@@ -54,7 +54,7 @@ function personOf(value){
   return {id: "", name: ""};
 }
 
-/* Lookup 关联（项目等）：取记录 id 与展示文本 */
+/* Lookup relation (project etc.): take record id and display text */
 function linkOf(value){
   const arr = Array.isArray(value) ? value : (value && Array.isArray(value.value) ? value.value : []);
   for(const item of arr){
@@ -409,7 +409,7 @@ function toggleUnknown(){
   $("btnToggleUnknown").textContent = hide ? "展开" : "收起";
 }
 
-/* ---------- 创建缺陷：左侧任务泳道，点选即追加一条缺陷，一轮可跨多条任务 ---------- */
+/* ---------- Create defect: task lanes on the left; click to append a defect, one round can span multiple tasks ---------- */
 let createTask = "";
 let createRows = [];
 let creating = false;
@@ -424,8 +424,8 @@ function createCandidates(){
 function setCreateHint(text){
   $("createHint").textContent = text || "";
 }
-/* 任务名按「客户需求-专业分包-系统模块-模块结构-工序细项-版本」用 - 分段。
-   段数不足时从右往左补位，标题取「工序细项：版本」；四级结构做折叠分组，勾选任务即加一条缺陷。 */
+/* Task name is split by - as "customer requirement-specialty subcontract-system module-module structure-process detail-version".
+   When segments are insufficient, pad from right to left; title is "process detail: version"; four-level structure collapses into groups, checking a task adds one defect. */
 const TASK_LEVELS = [
   {key: "need", label: "客户需求"},
   {key: "sub", label: "专业分包"},
@@ -469,7 +469,7 @@ function taskGroups(items){
     let node = root;
     TASK_LEVELS.forEach((lv, level) => {
       const label = item.vm[lv.key];
-      if(!label) return; /* 缺这一级就跳过，不生成「未分类」空壳 */
+      if(!label) return; /* Skip a level that is missing instead of creating an "Uncategorized" shell */
       let child = node.children.find(c => c.label === label);
       if(!child){
         child = {key: node.key + "|" + label, level, label, children: [], items: []};
@@ -570,7 +570,7 @@ function clearCreateRows(){
   renderCreateTasks();
   setCreateHint("");
 }
-/* 多选：每个任务对应右侧一条缺陷，勾选即追加一行，再次点击该任务撤掉它那一行 */
+/* Multi-select: each task maps to one defect on the right; checking appends a row, clicking the task again removes that row */
 function pickCreateTask(id){
   if(!id) return;
   const index = createRows.findIndex(r => r.task === id);
@@ -586,7 +586,7 @@ function createPageOpen(){
   return createOpen;
 }
 
-/* 创建页整屏工作区：隐藏顶部项目栏，让内容贴顶 */
+/* Create page full-screen workspace: hide top project bar so content sits at the top */
 function setCreateMode(on){
   const body = typeof document !== "undefined" ? document.body : null;
   if(body && body.classList) body.classList.toggle("create-mode", !!on);
@@ -657,7 +657,7 @@ async function createDefects(){
   $("btnCreateDefect").disabled = false;
   creating = false;
   if(failed.length){
-    /* 失败的行留在弹框里方便重试，成功的从列表移除 */
+    /* Failed rows stay in the dialog for retry; successful ones are removed from the list */
     createRows = createRows.filter((_, i) => !done.has(i));
     renderCreateTasks();
     $("createHint").textContent = "已创建 " + ok + " 条；失败 " + failed.join("；");
@@ -798,7 +798,7 @@ async function saveDetail(){
   }
 }
 
-/* ---------- 项目卡片首页 ⇄ 质量管理详情（与任务进度页同构） ---------- */
+/* ---------- Project card home ⇄ quality management detail (same structure as task progress page) ---------- */
 function projectKey(p){ return p.id || p.name; }
 function projectNo(p){
   const m = String((p && p.id) || "").match(/\d+/g);
@@ -969,7 +969,7 @@ function init(){
   $("btnSaveDetail").onclick = saveDetail;
   $("btnSubmitCreate").onclick = createDefects;
   $("btnClearRows").onclick = clearCreateRows;
-  /* 任务树用事件委托：折叠分组与勾选任务，重渲染后无需重新绑定 */
+  /* Task tree uses event delegation: collapsing groups and checking tasks need no rebind after re-render */
   $("createTaskList").addEventListener("click", event => {
     const target = event.target && event.target.closest ? event.target : null;
     if(!target) return;
@@ -1005,7 +1005,7 @@ function init(){
   document.addEventListener("pointermove", onMove, {passive: false});
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", endDrag);
-  /* 项目卡列表 ⇄ 详情：hash 驱动 */
+  /* Project card list ⇄ detail: hash driven */
   $("backBtn").addEventListener("click", event => {
     event.preventDefault();
     if(location.hash) location.hash = "";

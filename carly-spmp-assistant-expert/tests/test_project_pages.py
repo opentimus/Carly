@@ -106,7 +106,7 @@ class ProjectPageTests(unittest.TestCase):
             preview("plan", "B", {"project_id": "A"}, False)
         mock.side_effect = None
         mock.return_value = []
-        with self.assertRaisesRegex(ValueError, "没有签约项目"):
+        with self.assertRaisesRegex(ValueError, "no signed projects"):
             preview("progress", "", {}, False)
 
     @patch("timus_api.fetch_all", side_effect=fetch)

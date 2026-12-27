@@ -265,7 +265,7 @@ function openNewProject(){
     onOk: () => createProject()
   });
 }
-/* 编辑项目：卡片旁浮层，不弹出对话框 */
+/* Edit project: popover next to the card, no dialog */
 function closeEditProjPop(){
   document.querySelectorAll(".proj-edit-pop").forEach(el => el.remove());
 }

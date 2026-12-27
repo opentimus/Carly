@@ -6,7 +6,7 @@ const BAD = /[#"',}]/;
 const $ = id => document.getElementById(id);
 let toastTimer = 0;
 let groups = new Map(), recs = [], cashes = [], contracts = new Map();
-let projectMeta = new Map();   /* cid → {customer, name, unit}，来自签约项目表 */
+let projectMeta = new Map();   /* cid → {customer, name, unit}, from the contracted projects table */
 let subjectRows = [], billingByFid = new Map(), recById = new Map(), cashById = new Map();
 let nameByCode = new Map(), l1Codes = [];
 let activeCid = "", claimTarget = null, newKind = "应收";
@@ -43,7 +43,7 @@ function recOf(id){return recById.get(id);}
 function cashOf(id){return cashById.get(id);}
 function progressOf(r){return {paid:r.paid,total:r.amount,pct:r.amount>0?Math.max(0,Math.min(100,r.paid/r.amount*100)):0};}
 
-/* 读取签约项目表，给卡片补客户/项目/交付单元（缺配置时跳过） */
+/* Read contracted projects table to fill customer/project/delivery unit on cards (skip when config is missing) */
 async function loadProjectMeta(){
   const cfg=D.projects;
   if(!cfg||!cfg.table_name)return;
@@ -62,7 +62,7 @@ async function loadProjectMeta(){
         unit:textOf(map[f.unit]).trim()
       });
     });
-  }catch(e){/* 签约项目元信息读取失败时卡片不显示该行，不阻断页面 */}
+  }catch(e){/* If contracted project metadata fails to load, cards omit that row; page is not blocked */}
 }
 async function loadAll(silent){
   if(!silent)$("skeleton").classList.remove("hidden");
@@ -139,7 +139,7 @@ function render(){
   if(activeCid && groups.has(activeCid)) renderDetail(activeCid);
 }
 
-/* ── 日历 ── */
+/* ── Calendar ── */
 function calendarHtml(rows){
   if(!calCursor)calCursor=new Date();
   const y=calCursor.getFullYear(), m=calCursor.getMonth();
@@ -175,7 +175,7 @@ function calendarHtml(rows){
     +'</section>';
 }
 
-/* ── 明细行 + 右侧抽屉 ── */
+/* ── Detail rows + right drawer ── */
 function rowHtml(r){
   const isPay=sideOfRec(r.kind)==="应付";
   const diff=r.amount-r.paid;
@@ -276,7 +276,7 @@ function renderDetail(cid){
     : '<div class="empty">'+(selectedDate?"该日期下暂无明细。":"该筛选下暂无明细。")+'</div>';
 }
 
-/* ── 批量：收付款项（购物车） ── */
+/* ── Batch: receivable/payable items (cart) ── */
 function enterBatch(){
   if(!activeCid)return;
   batchMode=true;cartMap.clear();
@@ -373,7 +373,7 @@ async function submitBatch(){
   }
 }
 
-/* ── 右侧抽屉：单条到账 / 付款明细 ── */
+/* ── Right drawer: single receipt / payment detail ── */
 function openDrawer(id){
   const r=recOf(id);
   if(!r)return;

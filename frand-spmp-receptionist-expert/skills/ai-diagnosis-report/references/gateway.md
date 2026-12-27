@@ -1,13 +1,13 @@
-# 一次性页面：提交、回写与报告
+# One-time page: submission, write-back and report
 
-十轮答完按同一份完整输入 JSON 启动本机网关（在项目根目录执行，标准输入传 JSON）：
+After the ten rounds, start the local gateway with the same complete input JSON (run in the project root, pass the JSON on standard input):
 
 ```sh
 python3 skills/ai-diagnosis-report/scripts/serve_gateway.py < input.json
 ```
 
-命令输出 `http://127.0.0.1:<port>/` 并持续运行；把该 URL 发给客户，不在 `outputs/` 生成 HTML 文件。网关只监听 127.0.0.1，页面初始只有联系信息表单（企业名称 + 联系方式），不含报告内容；提交时把 `POST /submit` 转发到 `data/crm.json` 配置的低代码表：企业名称写入 `S.客户`，联系方式写入 `contactField`。上传成功后由服务端用客户填写的企业名称重渲染报告，随响应返回，同页切换为报告视图；失败显示 HTTP 状态与原始报错，不退回占位报告。报告视图右上角有“导出”按钮，点击后在客户本机下载单文件 HTML。
+The command prints `http://127.0.0.1:<port>/` and keeps running; send that URL to the customer and do not generate an HTML file in `outputs/`. The gateway only listens on 127.0.0.1, and the page initially contains only the contact form (company name + contact details), with no report content; on submission `POST /submit` is forwarded to the low-code table configured in `data/crm.json`: the company name is written to `S.客户` (S.Customer) and the contact details to `contactField`. After a successful upload the server re-renders the report with the company name the customer entered and returns it with the response, switching the same page to the report view; on failure it shows the HTTP status and the original error and never falls back to a placeholder report. The report view has an “Export” (导出) button at the top right; clicking it downloads a single-file HTML on the customer's machine.
 
-**提交前不出报告**：报告 HTML 只能来自 `/submit` 成功响应里的 `report` 字段，页面不再内嵌任何一版报告。因此十轮答完到提交之间，不得运行 `generate_report.py` 出 HTML、不得截图或口述分数、档位、ROI 与净收益；`generate_report.py` 只保留 `--check` 做结构校验。等客户告知已提交，再进入下一步；客户明确表示不提交时按对话约定处理，不阻塞。
+**No report before submission**: the report HTML can only come from the `report` field of a successful `/submit` response, and the page no longer embeds any version of the report. So between finishing the ten rounds and the submission you must not run `generate_report.py` to produce HTML, and must not screenshot or dictate scores, tiers, ROI or net benefit; `generate_report.py` keeps only `--check` for structural validation. Wait until the customer says the submission is done, then take the next step; when the customer clearly does not want to submit, follow the conversation agreement and do not block.
 
-`data/crm.json` 含凭证，只存本地且已 gitignore，不要发给客户或提交仓库；网关只读取它并注入 `Authorization`，页面与导出的 HTML 均不含凭证。字段：`url`、`appName`、`tableName`、`channel`（渠道ID）、`contactField`（存联系方式的字段名，当前为 `S.联系人`，须与低代码表一致，否则该值会被静默丢弃）、`token`（不含 `Bearer ` 前缀）。缺文件或字段时报错即停，不要改用其他通道写入，也不要替客户编造企业名称或联系方式。
+`data/crm.json` contains credentials, is stored locally only and is already gitignored—never send it to the customer or commit it to the repository; the gateway only reads it and injects `Authorization`, and neither the page nor the exported HTML contains credentials. Fields: `url`, `appName`, `tableName`, `channel` (channel ID), `contactField` (the field name holding the contact details, currently `S.联系人` (S.Contact), which must match the low-code table or the value is silently dropped), `token` (without the `Bearer ` prefix). When the file or a field is missing, stop with an error—do not switch to another channel and do not invent a company name or contact details for the customer.

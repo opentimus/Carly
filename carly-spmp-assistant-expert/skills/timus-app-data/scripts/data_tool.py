@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把应用 / 表 / 字段解析成平台参数；只读语义包，不写任何东西。"""
+"""Resolve app / table / field names into platform parameters; reads the pack only."""
 from __future__ import annotations
 
 import argparse
@@ -19,13 +19,13 @@ DEFAULT_PACK = Path(__file__).resolve().parents[1] / "references" / "timus-team.
 def resolve(pack_path: str, app: str, table: str, name: str, kind: str) -> dict:
     token = table or name
     if not token:
-        raise PackError("resolve 需要 --table 或 --name")
+        raise PackError("resolve needs --table or --name")
     pack = load_pack(pack_path, app)
     a = resolve_app(pack, app)
     t = resolve_table(pack, a, token)
     app_name = str(pack["apps"][a]["team_code"])
     if is_placeholder(app_name):
-        raise PackError("team_code 仍为占位符：{}".format(app_name))
+        raise PackError("team_code is still a placeholder: {}".format(app_name))
     app_cfg = pack["apps"][a]
     if kind == "table":
         return {"app_name": app_name, "table_name": source_of(app_cfg, t) or t,
@@ -36,19 +36,19 @@ def resolve(pack_path: str, app: str, table: str, name: str, kind: str) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="解析名称到平台参数")
+    parser = argparse.ArgumentParser(description="resolve names to platform parameters")
     parser.add_argument("--pack", default=str(DEFAULT_PACK))
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("resolve", help="解析名称到平台参数")
+    p = sub.add_parser("resolve", help="resolve names to platform parameters")
     p.add_argument("kind", choices=("table", "field"))
     p.add_argument("--app", required=True)
-    p.add_argument("--table", default="", help="表名；kind=field 时必填")
-    p.add_argument("--name", default="", help="字段名；kind=table 时作为表名备用写法")
+    p.add_argument("--table", default="", help="table name; required when kind=field")
+    p.add_argument("--name", default="", help="field name; for kind=table acts as a fallback table name")
     args = parser.parse_args()
 
     try:
         if args.kind == "field" and not args.table:
-            raise PackError("resolve field 需要 --table")
+            raise PackError("resolve field needs --table")
         print(json.dumps(resolve(args.pack, args.app, args.table, args.name, args.kind),
                          ensure_ascii=False, indent=2))
     except (ToolError, OSError) as err:

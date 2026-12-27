@@ -32,7 +32,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .hidden{display:none!important}
 ::selection{background:var(--line2)}
 
-/* ── 顶栏 ── */
+/* ── Top bar ── */
 .top{position:sticky;top:0;z-index:20;background:var(--bg)}
 .top-in{max-width:1120px;margin:0 auto;padding:32px 40px 20px;display:flex;align-items:center;gap:16px}
 .top-title{min-width:0}
@@ -53,7 +53,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .btn.danger{border-color:var(--red-bd);color:var(--red)}
 .btn.danger:hover:not(:disabled){background:var(--red-bg);border-color:var(--red);color:var(--red)}
 
-/* ── 内容区 ── */
+/* ── Content area ── */
 #detailView{padding-top:32px}
 .top-in,.top-actions{flex-wrap:wrap}
 .top-actions .btn.primary{padding:9px 16px;border-radius:999px;font-size:12.5px}
@@ -97,7 +97,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .empty{border:1px dashed var(--line2);border-radius:var(--r);padding:64px 20px;text-align:center;color:var(--fg3);font-size:12.5px;letter-spacing:.4px}
 
-/* ── 待认领 ── */
+/* ── Pending claim ── */
 .block{margin-top:36px}
 .block-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .block-head h2{font-size:12px;font-weight:500;letter-spacing:1.4px;color:var(--fg2);margin:0}
@@ -111,7 +111,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .arow .ak{font-size:10.5px;color:var(--fg3);letter-spacing:.4px}
 .arow .aa{font:12px/1.5 var(--mono);color:var(--fg);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* ── 详情页 ── */
+/* ── Detail page ── */
 .viewhead{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:0 0 18px;margin-bottom:14px}
 .viewhead .vh-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
 .back{background:transparent;border:0;color:var(--fg3);border-radius:6px;
@@ -133,7 +133,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .viewhead .vh-cid{font:500 21px/1.1 var(--mono);letter-spacing:.3px;color:var(--fg)}
 
 
-/* ── 日历 + 明细 两栏 ── */
+/* ── Calendar + details, two columns ── */
 .dbody{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .dleft{min-width:0}
 .dmain-col{min-width:0}
@@ -167,7 +167,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .cal-legend .done{background:var(--fg4)}
 
 
-/* ── 批量选择（购物车） ── */
+/* ── Batch selection (cart) ── */
 .dhead.batch,.drow.batch{grid-template-columns:20px minmax(110px,1fr) 68px minmax(80px,.75fr) minmax(74px,.65fr) minmax(88px,.8fr) minmax(110px,1.1fr)}
 .chk{width:14px;height:14px;border-radius:4px;border:1px solid var(--line2);
   display:inline-flex;align-items:center;justify-content:center;font-size:9px;line-height:1;
@@ -205,7 +205,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .cart-btns{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
 .cart-empty{padding:4px 0 14px;font-size:11.5px;color:var(--fg4);letter-spacing:.3px}
 
-/* ── 明细表（与应收页同构） ── */
+/* ── Detail table (same structure as receivables page) ── */
 .dhead,.drow{display:grid;grid-template-columns:minmax(110px,1fr) 68px minmax(86px,.8fr) minmax(78px,.7fr) minmax(94px,.85fr) minmax(120px,1.2fr);
   column-gap:14px;align-items:center}
 .dhead{font-size:12px;color:var(--fg3);letter-spacing:.3px;padding:11px 0 13px;
@@ -236,7 +236,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .drow.done .dbar i{opacity:.45}
 .drow.done .dprog b{color:var(--fg4)}
 
-/* ── 右侧抽屉：到账明细 ── */
+/* ── Right drawer: receipt details ── */
 .mask.drawer-mask{align-items:stretch;justify-content:flex-end;padding:0;overflow:hidden;background:rgba(0,0,0,.6)}
 .drawer{width:min(460px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line2);
   box-shadow:-24px 0 70px rgba(0,0,0,.45);display:flex;flex-direction:column;
@@ -290,7 +290,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .exp-f .sp{margin-left:auto}
 .quiet{padding:10px 0;font-size:11.5px;color:var(--fg4);letter-spacing:.3px}
 
-/* ── 弹层 ── */
+/* ── Modal layer ── */
 .mask{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.76);display:flex;align-items:flex-start;
   justify-content:center;padding:56px 20px;overflow:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .dlg{width:min(620px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:14px;
@@ -316,13 +316,13 @@ label.fld select option{background:var(--panel2);color:var(--fg)}
 .hint{font-size:11px;color:var(--fg3);min-height:16px;margin-top:8px;letter-spacing:.2px}
 .hint.err{color:var(--red)}
 
-/* ── 收支类型分段选择 ── */
+/* ── Cash flow type segmented control ── */
 .kinds{display:inline-flex;gap:4px;margin-top:8px;background:var(--accent-bg);border:1px solid var(--line);border-radius:8px;padding:3px}
 .kinds button{padding:7px 22px;border-radius:6px;font-size:12.5px;color:var(--fg3);letter-spacing:.4px;transition:.16s var(--ease)}
 .kinds button:hover{color:var(--fg)}
 .kinds button.on{background:var(--accent);color:var(--inverse);font-weight:500}
 
-/* ── 登记金额 ── */
+/* ── Register amount ── */
 .fmeta{font-size:11.5px;color:var(--fg3);line-height:1.7;margin-bottom:18px;letter-spacing:.2px}
 .fbig{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid var(--line2);
   padding-bottom:10px;margin-bottom:10px;transition:border-color .2s var(--ease)}
@@ -334,7 +334,7 @@ label.fld select option{background:var(--panel2);color:var(--fg)}
 .fhint{font-size:11px;color:var(--fg4);min-height:16px;margin-bottom:14px;letter-spacing:.2px}
 .fhint.err{color:var(--red)}
 
-/* ── 反馈 ── */
+/* ── Feedback ── */
 .toast{position:fixed;right:24px;bottom:24px;z-index:200;background:var(--panel2);
   border:1px solid var(--line2);border-left:2px solid var(--accent);color:var(--fg);
   padding:10px 14px;border-radius:8px;font-size:11.5px;letter-spacing:.3px;
@@ -355,7 +355,7 @@ label.fld select option{background:var(--panel2);color:var(--fg)}
 button:focus-visible,.card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 ::selection{background:var(--blue-bg);color:var(--fg)}
 
-/* 弹层：遮罩加深；抽屉跟随主题配色（避免深底深字） */
+/* Modal layer: darker overlay; drawer follows theme colors (avoid dark text on dark background) */
 .mask.drawer-mask,.dr-mask{background:rgba(0,0,0,.72);backdrop-filter:none}
 .dr-head{border-color:var(--line)}
 .drawer-head h2,.drawer .dh-title,.drawer .dr-t{font-size:16px;font-weight:600;color:var(--fg)}
@@ -386,7 +386,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--blue);outline-o
 .mask :is(.dlg-foot,.dlgfoot) button:not(.primary,.danger,:hover){background:transparent;border:1px solid var(--line2);color:var(--fg)}
 .mask :is(.dlg-foot,.dlgfoot) button.primary:not(:hover){background:var(--accent);border-color:var(--accent);color:var(--inverse);font-weight:600}
 
-/* 收付款项购物车：每行一张大卡片，放大金额输入区 */
+/* Receivable/payable cart: one large card per row, enlarged amount input area */
 .cart{display:flex;max-height:78vh}
 .cart-in{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 40px 18px}
 .cart-chips{display:flex;flex-direction:column;gap:8px;overflow-y:auto;overflow-x:hidden;
@@ -418,7 +418,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--blue);outline-o
   .chip .cw input{width:84px}
 }
 
-/* 明细表上方：应收 / 应付类型标签 */
+/* Above detail table: receivable / payable type tabs */
 .side-tabs{display:flex;align-items:flex-end;gap:28px;border-bottom:1px solid var(--line);margin-bottom:14px;padding:0 2px}
 .side-tabs .dtab{position:relative;background:none;border:0;color:var(--fg3);font-size:13px;letter-spacing:.4px;
   padding:2px 0 12px;transition:color .18s var(--ease);white-space:nowrap;cursor:pointer;flex:none}

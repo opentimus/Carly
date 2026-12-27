@@ -19,7 +19,7 @@ article[data-rid]{cursor:pointer}
 .foot .edit-org svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .foot .edit-org:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
 
-/* 新建组织：按钮文字不加粗，点击后在下方展开内联表单 */
+/* New organization: button text not bold; expands inline form below on click */
 #add{font-weight:400}
 .inline-panel{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .inline-panel .inline-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -33,7 +33,7 @@ article[data-rid]{cursor:pointer}
 .inline-panel .buttons{justify-content:flex-end;margin-top:14px}
 @media(max-width:560px){.inline-panel .fields{grid-template-columns:1fr}}
 
-/* 新建组织内联表单：默认隐藏，点击按钮展开；单列紧凑卡片 */
+/* New organization inline form: hidden by default, expands on button click; single-column compact card */
 .inline-panel{max-width:440px;margin-top:14px;padding:16px 18px 14px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
 .inline-panel.hidden{display:none}
 .inline-panel .inline-head{flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}
@@ -49,7 +49,7 @@ article[data-rid]{cursor:pointer}
 #add,#createSubmit,#createCancel{font-weight:400}
 @media(max-width:560px){.inline-panel{max-width:none}}
 
-/* 新建组织：不占页面布局的悬浮卡片 */
+/* New organization: floating card that does not take page layout space */
 .inline-panel{position:fixed;z-index:70;max-width:none;margin:0;padding:16px 16px 14px;
   border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:var(--shadow);
   animation:createPop .16s ease-out}

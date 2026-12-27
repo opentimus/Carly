@@ -1,4 +1,4 @@
-"""共享页面资源装配和按技能路径加载的独立构建器。"""
+"""Shared page asset assembly and per-skill builders loaded by path."""
 from functools import lru_cache
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -7,7 +7,7 @@ SKILLS = Path(__file__).resolve().parents[2]
 
 
 def read_template(path):
-    """将同目录的样式与交互嵌入模板，导出页无需额外请求资源。"""
+    """Inline sibling CSS and JS into the template so exported pages need no extra requests."""
     path = Path(path)
     text = path.read_text(encoding="utf-8")
     for marker, filename in (("__STYLE_CSS__", "style.css"), ("__APP_JS__", "app.js")):
@@ -18,7 +18,7 @@ def read_template(path):
 
 @lru_cache(maxsize=None)
 def load_builder(skill):
-    """避免不同技能的 scripts/build.py 在同一进程内重名。"""
+    """Avoid module name clashes between different skills' scripts/build.py in one process."""
     path = SKILLS / skill / "scripts" / "build.py"
     spec = spec_from_file_location(skill.replace("-", "_") + "_build", path)
     module = module_from_spec(spec)

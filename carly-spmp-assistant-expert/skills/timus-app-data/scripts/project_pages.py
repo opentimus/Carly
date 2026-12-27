@@ -1,4 +1,4 @@
-"""项目计划和任务进度共用的本机预览、导出与写入范围。"""
+"""Shared local preview, export and write-scope helpers for project plan and task progress."""
 from __future__ import annotations
 
 import math
@@ -67,10 +67,10 @@ def render_template(path: Path, dynamic=False) -> str:
 def export_html(page: str, target: Path, relay_port: int) -> dict:
     config = read_connector()
     if any(v and v in page for v in (config["token"], config["base"])):
-        raise ValueError("导出内容含连接器凭据或网关地址")
+        raise ValueError("export content contains connector credentials or a gateway URL")
     target = target.expanduser().resolve()
     if target.name == "timus-cred.js":
-        raise ValueError("输出文件不能使用凭据文件名")
+        raise ValueError("output file cannot use the credential file name")
     target.parent.mkdir(parents=True, exist_ok=True)
     cred = write_cred(target.parent, relay_port, False)
     target.write_text(page, encoding="utf-8")
@@ -96,7 +96,7 @@ def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
         fetch = timus_api.fetch_all
     input_id = str(data.get("project_id") or data.get("sys.project.project_id") or "")
     if project and input_id and project != input_id:
-        raise ValueError("输入数据与指定的项目 ID 不一致")
+        raise ValueError("input data does not match the specified project ID")
     selected = project or input_id
     pack = pack or load_pack(str(PACK), target_app=DEFAULT_APP)
     app = resolve_app(pack, DEFAULT_APP)
@@ -123,7 +123,7 @@ def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
     if not selected and len(projects) == 1:
         selected = projects[0]["id"]
     if selected and selected not in seen:
-        raise ValueError("指定的项目不在签约项目列表")
+        raise ValueError("the given project is not in the signed project list")
     name = next((p["name"] for p in projects if p["id"] == selected), "")
     field_names = list(dict.fromkeys(fields.values()))
     raw_plans = fetch(team, "sys.plan", [], field_names)
@@ -177,7 +177,7 @@ def preview(kind: str, project: str, data: dict, prefetch: bool) -> str:
 
 
 def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
-    """仅允许计划、进度和导入工序细项各自需要的操作。"""
+    """Allow only the operations each of plan, progress and process-step import needs."""
     app, table = payload.get("appName"), payload.get("tableName")
     record = payload.get("record")
     if not isinstance(record, dict):
@@ -190,9 +190,9 @@ def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
     if app != team:
         return False
     if kind == "progress" and table == "sys.member":
-        return operation == "page"   # 导入计划时按交付单元与角色挑选负责人，只读
+        return operation == "page"   # Plan import picks owners by delivery unit and role; read-only
     if kind == "progress" and table == "sys.defect":
-        # 卡片缺陷抽屉：读缺陷，只允许改状态，且只在 待启动/处理中/已完成 之间循环
+        # Defect drawer: read defects; only status edits are allowed, cycling 待启动/处理中/已完成
         if operation == "page":
             return True
         fields = record.get("payloadFieldList")

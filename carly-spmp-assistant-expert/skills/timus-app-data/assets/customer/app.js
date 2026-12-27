@@ -105,7 +105,7 @@ function updateIndexesAndStats(){
   $("statActive").textContent = projects.filter(p => p.status === "进行中").length;
 }
 
-/* 右上角主操作按钮：文案与动作跟随当前视图 */
+/* Top-right primary action button: label and action follow current view */
 function setPrimary(label, act, show){
   const btn = $("btnPrimary");
   if(!btn) return;
@@ -114,7 +114,7 @@ function setPrimary(label, act, show){
   btn.classList.toggle("hidden", show === false);
 }
 
-/* ── 弹框表单 ───────────────────────────────── */
+/* ── Modal form ─────────────────────────────── */
 let MODAL_OK = null, MODAL_BACK = null, modalTrigger = null;
 
 function val(id){ const el = $(id); return el ? (el.value || "") : ""; }
@@ -420,7 +420,7 @@ function saveStep2(){
   return false;
 }
 
-/* ── 签约项目浮层状态 ── */
+/* ── Contracted project popover state ── */
 let draft = null, projStep = 1, projBusy = false;
 
 async function fetchPricing(pid){
@@ -529,7 +529,7 @@ function renderProjButtons(){
   $("projNext").textContent = projStep === 1 ? "下一步" : projStep === 4 ? "确认签约" : "下一步";
 }
 
-/* 一次提交：创建项目 → 回查项目编号 → 写定价 → 匹配定价ID → 写应收/应付款项 */
+/* Single submit: create project → look up project number → write pricing → match pricing ID → write receivable/payable items */
 async function commitDraft(){
   if(!draft) return false;
   const setMsg = msg => { const el = $("ledgerProgress"); if(el) el.textContent = msg; };
@@ -619,7 +619,7 @@ async function commitDraft(){
   return true;
 }
 
-/* ── 编辑客户：卡片旁的浮层，不弹对话框 ── */
+/* ── Edit customer: popover next to card, no dialog ── */
 function closeCustEditPop(){
   document.querySelectorAll(".cust-edit-pop").forEach(el => el.remove());
 }
@@ -1017,8 +1017,8 @@ async function saveChannel(ch){
   return submit(ADD_PATH, CH, {payloadFieldList:list}, "已创建渠道 · " + name);
 }
 
-/* ── 新建渠道浮层：创建成功后保留浮层，可连续录入 ── */
-/* ── 新建客户浮层：与新建渠道一致，创建后保留浮层可连续录入 ── */
+/* ── New channel popover: keep popover after creation for consecutive entry ── */
+/* ── New customer popover: same as new channel, keep popover after creation for consecutive entry ── */
 function toggleCustPop(open){
   const pop = $("custPop"), btn = $("btnPrimary");
   if(!pop) return;
@@ -1127,7 +1127,7 @@ async function submitChannelInline(){
   }
 }
 
-/* 签约流程已改为分步暂存，最后在 commitDraft 一次提交（见 saveStep1/openPricingStep/openLedgerStep） */
+/* Contracting flow changed to step-by-step staging, finally committed once in commitDraft (see saveStep1/openPricingStep/openLedgerStep) */
 
 async function saveProject(rid){
   const p = projects.find(x => x.rid === rid);

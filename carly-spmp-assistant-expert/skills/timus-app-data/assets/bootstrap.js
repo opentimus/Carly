@@ -1,4 +1,4 @@
-// 首屏先展示页面框架。完成项目校验后再启用表单和写入事件。
+// Render page frame first on first screen. Enable forms and write events after project validation completes.
 async function bootstrap() {
   const notice=document.getElementById("warn");
   document.body.inert=true;

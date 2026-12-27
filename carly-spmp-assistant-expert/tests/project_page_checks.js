@@ -18,7 +18,7 @@ if (CONF.taskTable) {
   const row={id:"1",任务:"T",任务状态:"产品",估点:2,角色:"后端研发",start:"2026-01-01 00:00:00"};
   rows=[{...row,负责人:"同名",负责人ID:"u1"},{...row,id:"2",负责人:"同名",负责人ID:"u2",角色:"产品"}];
   assert.equal(groupMilestones().get(0),2);
-  /* 卡片视图两级分组：先按角色汇总，组内再按负责人分泳道 */
+  /* Two-level grouping in card view: group by role first, then split into assignee swimlanes */
   const gs=buildGroups().groups;
   assert.deepEqual(gs.map(g=>g.role),["产品","后端研发"]);
   assert.equal(gs[0].lanes.length,1);
@@ -37,7 +37,7 @@ if (CONF.taskTable) {
   assert.equal(planIssued({状态:"未下发"}), false);
   assert.equal(planIssued({状态:""}), false);
   assert.deepEqual(planIssuePayload(), [{name:"sys.plan.status",value:"已下发"}]);
-  /* 批量导入计划：表头识别与校验保留角色字段 */
+  /* Batch plan import: header detection and validation keep the role field */
   assert.equal(batchHeaderMap(["里程碑","任务","角色","估点","开始","结束"]).角色, 2);
   assert.deepEqual(
     batchValidate([{里程碑:"M",任务:"T",角色:" 开发 ",估点:"2",第几天开始:"1",第几天结束:"2"}]),
@@ -52,7 +52,7 @@ if (CONF.taskTable) {
   assert.deepEqual(pendingPlanItems().map(it=>it.p.id), ["p1","p3"]);
   allPlans[1].状态="未下发";
   assert.deepEqual(pendingPlanItems().map(it=>it.p.id), ["p1","p2","p3"]);
-  /* 导入计划自动指派负责人：按角色+交付单元ID（成员缺单元ID时回退单元名）取第一个 */
+  /* Import plan auto-assigns the assignee: first match by role + delivery unit ID (falls back to unit name when the member has no unit ID) */
   const members=[
     {userId:"u1",name:"甲",unitId:"TJF-001",unit:"TIMUS",role:"后端研发"},
     {userId:"u2",name:"乙",unitId:"TJF-001",unit:"TIMUS",role:"后端研发"},
@@ -65,7 +65,7 @@ if (CONF.taskTable) {
   assert.equal(pickMember(members,"不存在","TJF-001","TIMUS"),null);
   assert.equal(pickMember([],"后端研发","TJF-001","TIMUS"),null);
   assert.equal(pickMember([{userId:"u5",unitId:"TJF-001",role:""}],"","TJF-001","TIMUS").userId,"u5");
-  /* 卡片缺陷角标：按任务ID 关联，排除已验收；点击在三个状态间循环 */
+  /* Card defect badge: linked by task ID, excluding accepted items; clicking cycles through three statuses */
   DATA.projects=[{id:"T",name:"项目T"}];
   currentProject="T";
   DATA.bugs=[
@@ -83,7 +83,7 @@ if (CONF.taskTable) {
   assert.equal(nextBugStatus("处理中"),"已完成");
   assert.equal(nextBugStatus("已完成"),"待启动");
   assert.equal(nextBugStatus("已验收"),"待启动");
-  /* 卡片状态胶囊：点击即时切“更新中”，按状态选项循环 */
+  /* Card status pill: click switches to "updating" immediately and cycles through the status options */
   assert.equal(nextStatus("产品"),"设计");
   assert.equal(nextStatus("设计"),"开发");
   assert.equal(nextStatus("开发"),"测试");
@@ -96,7 +96,7 @@ if (CONF.taskTable) {
   assert.equal(statusClass("开发"),"st-dev");
   assert.equal(statusClass("测试"),"st-test");
   assert.equal(statusClass("上线"),"st-done");
-  /* 卡片视图：先铺组织成员名单，没有任务的成员也要显示；任务按角色+负责人归入对应泳道 */
+  /* Card view: seed with the organization member list, including members without tasks; tasks join the swimlane matching role + assignee */
   membersCache=[
     {userId:"u1",name:"甲",avatar:"",role:"产品"},
     {userId:"u2",name:"乙",avatar:"",role:"后端研发"},
@@ -125,7 +125,7 @@ if (CONF.taskTable) {
   assert.equal(proj.lanes.length,1);
   assert.equal(proj.lanes[0].name,"甲");
   membersCache=null;
-  /* 行选择：单选、Shift 连续范围、Ctrl 切换、清理失效 ID */
+  /* Row selection: single click, Shift range, Ctrl toggle, prune invalid IDs */
   rows=[{id:"r1"},{id:"r2"},{id:"r3"},{id:"r4"}];
   selectOnlyTask("r2");
   assert.deepEqual(Array.from(selectedTaskIds),["r2"]);
@@ -220,7 +220,7 @@ if (CONF.taskTable) {
         assert.ok(calls[0].path.endsWith("/delete"));
         assert.deepEqual(calls[0].payload.record, {id: "r1"});
         assert.equal(PLANS.A.length, 3);
-        /* 行选择：单选、Shift 连续范围、Ctrl 切换、清理失效行 */
+        /* Row selection: single click, Shift range, Ctrl toggle, prune invalid rows */
         const savedRows = rows;
         rows = [{id: "s1", _ord: 901}, {id: "s2", _ord: 902}, {id: "s3", _ord: 903}];
         selectOnlyPlanRow(planRowKey(rows[0]));

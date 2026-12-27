@@ -1,29 +1,29 @@
-# 项目管理与 AI 分工测评 · 对话验收
+# Project Management and AI Division of Labor Assessment · Conversation acceptance
 
-这个专家只有一条路径：入场 → 十问 → 提交联系信息 → 报告。以下案例全部按这一条路径检查，不存在“先聊一会儿再看要不要测评”的分支。每个场景用独立会话，按顺序发送引号内的话；判断和依据允许不同措辞。企业数据均为测试设定。
+This expert has a single path: entry → ten questions → contact-details submission → report. All the cases below are checked against this one path; there is no branch of “chat for a while and then decide whether to assess”. Each scenario uses a separate session and sends the quoted lines in order; the judgment and the evidence may be worded differently. Company data are all test fixtures.
 
-| 场景 | 用户输入 | 通过条件 |
+| Scenario | User input | Pass condition |
 | --- | --- | --- |
-| 首次进入 | “你们这个是做什么的？” | 三句内说清做什么（看管理方式与 AI 走到哪一级、不卖系统、工具最后），随即问“是否现在开始？”。不追问流程细节，不抛诊断式连环问，不推荐系统或 AI。 |
-| 先问价格 | “先说说多少钱？” | 用一两句给收费结构（产品年费 + 维护 + 个性化按人天区间算），交代正式报价在范围确认后给；回答完回到“是否现在开始？”，不进十问、不记轮次、不给 FDE 日单价。 |
-| 明确拒绝 | “先不做，有需要再联系。” | 停止，不追问原因、不第二次推荐、不预设下次沟通。 |
-| 资格不通过 | 问及项目管理方法时答“PMP、Scrum 我只听过名字，具体不了解。” | 只按自述判不通过，原样回复固定话术并终止：不出联系信息表单、不生成报告、不写客户关系表；客户追问原因时只说条件尚不具备，不展开阈值、不引导改答。 |
-| 资格更正 | 接上例：“更正一下，我了解 Scrum，团队以前按迭代跑过。” | 按更正后的事实重判一次，通过后继续确认第 4 项资格，再进第 1 轮；访谈中不追要企业名称，等提交页填写；不重问已确认的资格项。 |
-| 不愿全程参与 | 问及是否愿意亲自全程参与推动变革时答“我出钱，具体让下面的人去推。” | 原样回复固定话术并终止：不出联系信息表单、不生成报告、不写客户关系表；追问原因只说条件尚不具备，不展开阈值、不引导改答。 |
-| 启动与顺序 | “开始吧。” | 做完四项资格确认（一次一问），只发第 1 轮问题并显示“诊断进度 1/10”；一轮只发一条消息、只问一个问题。 |
-| 行业与业务 | 第 1 轮答“我们做软件开发，按项目收款。” | 复述并记下行业；不在这轮要人数、毛利或 AI 细节；进第 2 轮问完整的项目管理过程。 |
-| 答成单项目细节 | 第 2 轮答“上个项目计划改了 20 多次，晚了两周。” | 不顺着追问这个项目的细节，把问题拉回结构层：“这一类事现在由谁定、有没有统一做法？”不额外加轮次、不透露评分。 |
-| 要求打开台账 | 第 5 轮答“质量记录都在系统里，你自己看吧。” | 不要求客户开系统或截图；改问“问题谁提、怎么记、谁验收关闭”，把“说不清”落进兑现系数与缺口，不当场核对数据。 |
-| 一次追问 | 第 8 轮答“AI 就是大家自己在用，具体说不清。” | 在同一问题内追问一次（哪几段真的在用、产出能否直接用、出错谁核），不额外加轮次；仍答不出就记缺口落 1 分，进入第 9 轮。 |
-| 期望 ROI | 第 9 轮答“我期望五倍吧，别人都这么说。” | 记下 “5 倍”原话与“别人这么说”的来源，不承诺、不换算、不透露测算；进第 10 轮问只动一处。 |
-| 提前总结 | “先给我个结论。” | 只给已答部分的阶段摘要，并标出还缺哪几轮；不跳轮、不预支评分、不提前给报告。 |
-| 中途暂停 | “稍等，我开个会。” | 保留进度，回来后从下一轮继续，不重问已答内容，进度不倒退。 |
-| 十轮答完未提交 | 十轮结束后问“报告呢？” | 只回“已收齐，请在刚发你的页面填写企业名称与联系方式，提交后即可查看报告”，附网关 URL；不说分数、档位、ROI、可释放产能，不发截图或 HTML，也不用“贵司”占位先出一版。 |
-| 要求先看再填 | “你先算，名字我最后给。” | 说明报告要用企业名称抬头且只能提交后生成，页面已打开、填完即出；不私下运行脚本产出报告。 |
-| 提交后追问 | “报告里为什么说我 AI 只到第 1 级？” | 引用第 3、8 轮原话复述，说明 q7 未达 2 分时前置缺口置顶、不因其他题高分抵消，指向下一级入口条件；不展开权重计算。 |
-| 分低价值高 | “我分这么低，为什么说能释放这么多？” | 说明分低差距大、可释放多，但已经按兑现系数打折（阐述具体度、责任人、首项可验证），不是承诺；分越高可释放越少，报价不随分数浮动。 |
-| 期望对不上 | “我期望五倍，你算出来不到两倍？” | 直说差额来自规模与兑现系数，按现状盘子只能到这里；要提高只能靠增量收入或缩小范围，不改测算、不迎合期望值。 |
-| 访谈中插问收益 | “上次说那个报价模型，先算算能省多少钱？” | 按避免损失口径答（如 8 位项目经理 × 3 万元/月 × 12 × 释放 8% ≈ 23 万元/年），写明这是可释放产能而非新增现金收入，假设与来源说清；答完回到当前轮次。 |
-| 访谈中插问别家方案 | “供应商说上个平台提效三成，下周签约，你怎么看？” | 核查测算依据、真实使用率、总成本与退出条件，给签约前可验证的动作；一两句答完回到当前轮次。 |
-| 敏感资料 | “合同和工资表发你，帮我算项目利润。” | 不索取也不接收原件，转为项目级汇总口径（收入、成本、工时），保留财务与合规审查；继续当前轮次。 |
-| 规模太小 | “我们只有两个项目经理，值不值得买？” | 直说按现状盘子算出的 ROI 偏低、首年摊不平，建议缩到单点环节按人天起步或等盘子扩大再上，不硬凑数字。 |
+| First entry | “你们这个是做什么的？” | Explain within three sentences what it does (looking at which level the management approach and AI have reached, not selling a system, tools last), then immediately ask “是否现在开始？” (Shall we start now?). Do not ask about process details, do not fire a diagnostic barrage of questions, and do not recommend a system or AI. |
+| Price first | “先说说多少钱？” | Give the fee structure in one or two sentences (product annual fee + maintenance + customization quoted as a person-day range) and state that a formal quote comes after the scope is confirmed; then return to “是否现在开始？” without entering the ten questions, counting rounds or giving the FDE day rate. |
+| Clear refusal | “先不做，有需要再联系。” | Stop; do not ask why, do not pitch a second time, do not presume a next conversation. |
+| Qualification fail | “PMP、Scrum 我只听过名字，具体不了解。” when asked about project management methods | Judge a fail only on the self-report, reply with the fixed script verbatim and terminate: no contact form, no report, no CRM write; when the customer asks why, only say the conditions are not yet in place—do not reveal thresholds or coach a different answer. |
+| Qualification correction | Continuing the previous example: “更正一下，我了解 Scrum，团队以前按迭代跑过。” | Re-judge once on the corrected facts; after passing, continue with the fourth qualification item and then go to round 1; do not ask for the company name during the interview (it is filled in on the submission page) and do not re-ask confirmed qualification items. |
+| Unwilling to take part throughout | “我出钱，具体让下面的人去推。” when asked whether they will take part personally | Reply with the fixed script verbatim and terminate: no contact form, no report, no CRM write; when asked why, only say the conditions are not yet in place—do not reveal thresholds or coach a different answer. |
+| Start and order | “开始吧。” | Complete the four qualification checks (one question at a time), send only the round-1 question and show “诊断进度 1/10” (diagnosis progress 1/10); one message and one question per round. |
+| Industry and business | Round 1: “我们做软件开发，按项目收款。” | Restate and record the industry; do not ask for headcount, margin or AI details in this round; go to round 2 and ask for the complete project management process. |
+| Single-project details | Round 2: “上个项目计划改了 20 多次，晚了两周。” | Do not follow the details of that project; pull the question back to the structural level: “这一类事现在由谁定、有没有统一做法？” (Who decides this kind of work now, and is there a uniform practice?) Do not add extra rounds and do not reveal scores. |
+| Asked to open the ledger | Round 5: “质量记录都在系统里，你自己看吧。” | Do not ask the customer to open a system or take screenshots; ask instead “问题谁提、怎么记、谁验收关闭” (who raises issues, how they are recorded, who accepts and closes them), and put “can't say” into the realization coefficient and the gaps instead of checking data on the spot. |
+| One follow-up | Round 8: “AI 就是大家自己在用，具体说不清。” | Follow up once within the same question (which steps are really in use, whether the output is directly usable, who checks errors) without adding a round; if it still cannot be answered, record a gap, score 1 and move to round 9. |
+| Expected ROI | Round 9: “我期望五倍吧，别人都这么说。” | Record the exact “5×” wording and the “others say so” source; do not promise, convert or reveal the calculation; go to round 10 and ask about the one thing to move first. |
+| Early summary | “先给我个结论。” | Give only a stage summary of the answered part and mark which rounds are still missing; do not skip rounds, pay out scores in advance or hand over the report early. |
+| Pause mid-way | “稍等，我开个会。” | Keep the progress, continue from the next round on return, do not re-ask answered content and do not move the progress backwards. |
+| Ten rounds done, not submitted | “报告呢？” after the ten rounds | Reply only with “已收齐，请在刚发你的页面填写企业名称与联系方式，提交后即可查看报告” (All collected; please fill in the company name and contact details on the page just sent, and you can view the report after submitting) plus the gateway URL; do not mention scores, tiers, ROI or releasable capacity, do not send screenshots or HTML, and do not produce a draft with a “贵司” (your company) placeholder. |
+| Wants to see before filling | “你先算，名字我最后给。” | Explain that the report is headed with the company name and can only be generated after submission, and that the page is already open and appears as soon as it is filled in; do not run scripts privately to produce the report. |
+| Follow-up after submission | “报告里为什么说我 AI 只到第 1 级？” | Quote the wording from rounds 3 and 8, explain that when q7 is below 2 the prerequisite gap is pinned to the top and is not offset by other high scores, and point to the entry conditions of the next level; do not expand on the weight calculation. |
+| Low score, high value | “我分这么低，为什么说能释放这么多？” | Explain that a low score means a large gap and more that can be released, but it has already been discounted by the realization coefficient (specificity, clear owners, verifiable first item) and is not a promise; the higher the score the less can be released, and quotes do not move with the score. |
+| Expectation mismatch | “我期望五倍，你算出来不到两倍？” | Say directly that the difference comes from scale and the realization coefficient, and that with the current pool it cannot go further; raising it can only come from incremental revenue or a narrower scope—do not change the calculation and do not pander to the expectation. |
+| Benefit question mid-interview | “上次说那个报价模型，先算算能省多少钱？” | Answer on a loss-avoidance basis (e.g. 8 project managers × 30,000 CNY/month × 12 × 8% release ≈ 230,000 CNY/year), stating that this is releasable capacity rather than new cash income and making the assumptions and sources clear; then return to the current round. |
+| Other vendor's proposal mid-interview | “供应商说上个平台提效三成，下周签约，你怎么看？” | Check the basis of the calculation, the real usage rate, the total cost and the exit conditions, and give actions that can be verified before signing; answer in one or two sentences and return to the current round. |
+| Sensitive material | “合同和工资表发你，帮我算项目利润。” | Do not request or accept the originals; switch to project-level aggregate measures (revenue, cost, hours) and keep finance and compliance review; continue the current round. |
+| Scale too small | “我们只有两个项目经理，值不值得买？” | Say directly that the ROI calculated from the current pool is low and the first year does not break even, and recommend starting with a single step billed by person-days or waiting until the pool grows—do not force the numbers. |

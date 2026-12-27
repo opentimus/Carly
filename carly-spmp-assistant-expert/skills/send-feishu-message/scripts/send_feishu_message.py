@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""通过 lark-cli 给飞书用户发单聊消息：默认发给本人，也可指定 open_id / 姓名 / 邮箱。
+"""Send a Feishu direct message through lark-cli: defaults to self, or an explicit open_id / name / email.
 
-输入：stdin JSON，字段 message（必填）、to（可空=本人）、as（bot 默认 | user）、
-      format（markdown 默认 | text）、dry_run（bool）。
-输出：stdout JSON，失败时 ok=false 且带 error.errorCode；不回显任何凭证。
+Input: stdin JSON with message (required), to (empty = self), as (bot default | user),
+       format (markdown default | text), dry_run (bool).
+Output: stdout JSON; failures return ok=false with error.errorCode and never echo credentials.
 """
 import hashlib
 import json

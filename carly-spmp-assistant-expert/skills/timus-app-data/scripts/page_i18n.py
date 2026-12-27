@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""界面文案多语种：把语言配置与中英字典注入页面。纯标准库。
+"""UI i18n: inject the language setting and zh-en dictionary into pages. Standard library only.
 
-语言取值见 pack_lib.LANGS；仅在 en 时注入脚本，zh 走零成本原样返回。
-字典文件 assets/i18n/zh-en.json：{"text": {中文: English}, "patterns": [[正则, 替换]]}。
-metadata 的多语种名称（表名/字段名/枚举）在注入时自动并入，避免重复维护。
+Language values live in pack_lib.LANGS; scripts are injected for en only, while zh returns unchanged.
+Dictionary assets/i18n/zh-en.json: {"text": {Chinese: English}, "patterns": [[regex, replacement]]}.
+Pack metadata names (tables / fields / enums) merge in at injection time to avoid duplicate maintenance.
 """
 from __future__ import annotations
 
@@ -45,14 +45,14 @@ def catalog() -> dict[str, Any]:
     if _cache["stamp"] != stamp:
         data = json.loads(DICT_PATH.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
-            raise ValueError("多语种字典须为对象")
+            raise ValueError("the i18n dictionary must be an object")
         _cache["data"] = data
         _cache["stamp"] = stamp
     return _cache["data"]
 
 
 def pack_labels(pack: dict[str, Any]) -> dict[str, str]:
-    """metadata 已维护的中英名称：表名、字段中文名（source 去掉 S. 前缀）、枚举项。"""
+    """Chinese/English names maintained in metadata: table names, field Chinese names (source without S.), enum items."""
     labels: dict[str, str] = {}
     apps = (pack or {}).get("apps") or {}
     if not isinstance(apps, dict):
@@ -101,7 +101,7 @@ def script(pack: dict[str, Any]) -> str:
 
 
 def inject(page: bytes | str, pack: dict[str, Any]) -> bytes:
-    """按 init.language 注入字典与翻译脚本；zh 原样返回。"""
+    """Inject dictionary and translation script per init.language; zh returns the page unchanged."""
     raw = page.decode("utf-8") if isinstance(page, (bytes, bytearray)) else str(page)
     if pack_lang(pack) == DEFAULT_LANG:
         return raw.encode("utf-8")

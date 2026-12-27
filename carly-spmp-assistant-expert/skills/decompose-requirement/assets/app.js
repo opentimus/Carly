@@ -5,7 +5,7 @@ const PROJ = BOARD.project || {};
 const REQ = BOARD.requirements || null;
 const COL_IDX = Object.fromEntries(DEFS.map((d, i) => [d.key, i]));
 const DEF = k => DEFS[COL_IDX[k]];
-// 引入到项目面板的签约项目 ID：仅存本机浏览器，垃圾箱只从这里移除，不删平台数据
+// Contracted project IDs introduced to the project panel: stored only in this browser; the trash only removes from here, never deletes platform data
 const LS_PROJECTS = 'timus.cascade.projects';
 function readPicked(){
   try{
@@ -16,7 +16,7 @@ function readPicked(){
 function savePicked(list){
   try{ localStorage.setItem(LS_PROJECTS, JSON.stringify(list)); }catch(e){}
 }
-// 上次选中的项目：仅存本机浏览器，下次进入自动恢复；不在已引入清单里时回退到第一个
+// Last selected project: stored only in this browser, restored automatically on next visit; falls back to the first when not in the introduced list
 const LS_FILTER = 'timus.cascade.filterProject';
 function readFilterProj(){
   try{ return String(localStorage.getItem(LS_FILTER) || ''); }catch(e){ return ''; }
@@ -104,7 +104,7 @@ function norm(row){
 
 const PAGE_SIZE = 500;
 
-// 级联删除需要完整的下游数据，分页中断时禁止使用部分结果。
+// Cascade delete needs complete downstream data; disallow partial results when pagination is interrupted.
 async function fetchAll(table, qf, appName){
   const body = {appName: appName || APP, tableName: table, record:{}};
   if(qf.length) body.record.queryFieldList = qf;
@@ -136,7 +136,7 @@ async function loadCol(key){
   const version = ++c.version;
   c.loading = true; c.error = null;
   try{
-    // 首列始终全量拉，项目作用域在 reshape 里本地过滤：切项目不再产生请求
+    // The first column is always fully fetched; project scope is filtered locally in reshape, so switching projects issues no requests
     const rows = await fetchAll(d.table, [], APP);
     if(version !== c.version) return;
     const selPk = c.sel?.[d.pk];
@@ -152,7 +152,7 @@ async function loadCol(key){
   schedulePaint(COL_IDX[key]);
 }
 
-// 同一帧只从最靠左的变更列开始更新。
+// Only start updating from the leftmost changed column in the same frame.
 let pending = DEFS.length;
 function schedulePaint(start = 0){
   if(pending === DEFS.length) requestAnimationFrame(() => {
@@ -189,7 +189,7 @@ function reshape(i){
   if(c.sel && !c.items.includes(c.sel)) c.sel = null;
 }
 
-// 项目下拉：从配置的来源表（默认「签约项目」）取 项目ID / 项目 去重，没有「全部项目」这一项
+// Project dropdown: dedupe project ID / project from the configured source table (default "Contracted Projects"); there is no "All projects" option
 async function loadProjects(rowsP){
   if(!PROJ.id_field) return;
   try{
@@ -213,7 +213,7 @@ async function loadProjects(rowsP){
       const rb = active && b.status === active ? 0 : 1;
       return ra - rb || String(b.id).localeCompare(String(a.id));
     });
-    // 只展示通过 + 引入的项目；平台已不存在的项目从本机引入列表里剔除
+    // Only show approved + introduced projects; drop projects that no longer exist on the platform from the local introduced list
     const byId = new Map(list.map(p => [p.id, p]));
     const kept = state.picked.filter(id => byId.has(id));
     if(kept.length !== state.picked.length){ state.picked = kept; savePicked(kept); }
@@ -231,7 +231,7 @@ async function loadProjects(rowsP){
   schedulePaint();
 }
 
-// 需求取全表缓存一次，面板上按当前项目级联过滤（reqsInProject）
+// Requirements are fetched once into a full-table cache; the panel cascades by current project (reqsInProject)
 async function loadReqOptions(rowsP){
   if(!REQ || !REQ.table){ state.reqs = []; state.reqLoading = false; renderFilt(); return; }
   state.reqLoading = true; state.reqErr = null; renderFilt();
@@ -248,7 +248,7 @@ async function loadReqOptions(rowsP){
     state.reqErr = e.message || String(e); state.reqs = [];
   }
   state.reqLoading = false;
-  // 已选里剔除表里已不存在的需求
+  // Remove selected requirements that no longer exist in the table
   if(state.pickReqs.size){
     const ok = new Set(state.reqs.map(r => r.id));
     for(const id of state.pickReqs) if(!ok.has(id)) state.pickReqs.delete(id);
@@ -257,7 +257,7 @@ async function loadReqOptions(rowsP){
   schedulePaint();
 }
 
-// 需求跟着项目级联：只保留当前项目下的需求作为可选项
+// Requirements cascade with the project: only keep requirements under the current project as options
 function reqsInProject(){
   if(!state.filterProject) return [];
   return state.reqs.filter(r => r.projId === state.filterProject);
@@ -273,14 +273,14 @@ function reqPickText(){
   return n + ' 项需求';
 }
 
-// 顶部按钮文案：项目名 + 需求范围（未选需求不显示，减少噪音）
+// Top button label: project name + requirement scope (hidden when no requirement selected, to reduce noise)
 function filtText(){
   const p = state.curProject ? state.curProject.name : '未选项目';
   const r = reqPickText();
   return r ? p + ' · ' + r : p;
 }
 
-// 合并面板：项目单选 radio + 需求多选 checkbox，两个搜索框各自过滤
+// Combined panel: project radio (single) + requirement checkbox (multi), two search boxes filter independently
 function renderFilt(reqOnly = false){
   const btn = $('#btnFilt');
   if(btn){
@@ -317,7 +317,7 @@ function renderProjList(){
 function renderFiltReqList(){
   const box = $('#fpReqList');
   if(!box) return;
-  const all = reqsInProject();               // 只列当前项目下的需求
+  const all = reqsInProject();               // Only list requirements under the current project
   const cnt = $('#fpReqCnt');
   const picked = r => state.pickReqs.has(r.id);
   const pickedHere = all.filter(picked).length;
@@ -368,15 +368,15 @@ function boot(){
   return Promise.all([loadAll(), loadFilters()]);
 }
 
-// ---------- 需求新增 / 编辑（并入筛选面板） ----------
-// 两个入口：项目组「+」新增项目+首个需求；需求组「+」在当前项目下新增需求
+// ---------- Requirement create / edit (merged into filter panel) ----------
+// Two entry points: project group "+" adds a project + first requirement; requirement group "+" adds a requirement under the current project
 let editingReq = null;
 
 const ICON_TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>';
 const ICON_EDIT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 
 
-// 通用字段控件（需求表的 fields 配置）
+// Generic field controls (fields config of the requirement table)
 function reqFieldCtl(f, i, v, tag){
   const id = 'data-' + tag + '="' + i + '"';
   if(f.type === 'textarea') return '<textarea rows="2" ' + id + '>' + esc(v) + '</textarea>';
@@ -394,7 +394,7 @@ function reqFieldsHtml(tag, rec){
   ).join('');
 }
 
-// 签约项目由客户卡片页维护，这里只把项目引入前端列表，需求在需求组「+」中创建。
+// Contracted projects are maintained on the customer card page; here we only introduce the project into the front-end list, requirements are created in the requirement group "+".
 async function openProjCreate(){
   const box = $('#fpProjForm');
   if(!box.hidden){ closeProjCreate(); return; }
@@ -469,7 +469,7 @@ async function submitProjCreate(){
   btn.disabled = true; btn.textContent = '引入中…';
   try{
     closeProjCreate();
-    // 引入后自动切到该项目，便于接着往下拆结构
+    // After introducing, switch to that project automatically so structure breakdown can continue
     state.filterProject = pid;
     saveFilterProj(pid);
     state.pickReqs = new Set();
@@ -482,7 +482,7 @@ async function submitProjCreate(){
   }
 }
 
-// 需求组「+」：在当前项目下新增需求
+// Requirement group "+": add a requirement under the current project
 function openReqCreate(){
   if(!REQ || !REQ.table) return;
   if(!state.filterProject){ toast('请先选择项目', true); return; }
@@ -544,8 +544,8 @@ async function submitReqForm(tag, rec){
   }
 }
 
-// ---------- 级联删除：项目 / 需求 ----------
-// 同层并发，失败时保留上级，避免留下孤儿记录。
+// ---------- Cascade delete: project / requirement ----------
+// Concurrent at the same level; on failure keep parents to avoid orphan records.
 async function batchDelete(jobs){
   let ok = 0;
   const fails = [];
@@ -561,7 +561,7 @@ async function batchDelete(jobs){
   return {ok, fails};
 }
 
-// 工序细项按「需求ID」反查：删需求要连带清掉挂在它下面的所有细项
+// Process details are looked up by "Requirement ID": deleting a requirement must also clear all details under it
 async function featsOfReq(reqId){
   const d = DEF('process');
   if(!d || !d.req_field || !reqId) return [];
@@ -595,7 +595,7 @@ async function delReq(rec){
   await Promise.all([loadFilters(), loadCol('process')]);
 }
 
-// 从项目面板移除：只改本机引入列表，不删除签约项目、需求或拆解记录
+// Remove from project panel: only modifies the local introduced list; does not delete contracted projects, requirements or breakdown records
 function removePickedProject(projectId){
   state.picked = state.picked.filter(id => id !== projectId);
   savePicked(state.picked);
@@ -669,7 +669,7 @@ function fmtPoint(v){
   const n = Number(v);
   return (String(v).trim() !== '' && Number.isFinite(n)) ? n.toFixed(2) : String(v == null ? '' : v);
 }
-// 卡片详情用短数值：3 保留 3，2.5 保留 2.5，不补零
+// Card detail uses short numbers: 3 stays 3, 2.5 stays 2.5, no zero padding
 function fmtNum(v){
   const n = Number(v);
   if(String(v).trim() === '' || !Number.isFinite(n)) return String(v == null ? '' : v);
@@ -680,7 +680,7 @@ function toneOf(b, value){
   return value === b.options[b.options.length - 1] ? 'ok' : 'warn';
 }
 
-// 详情行：按 meta 配置的字段顺序拼「A · B · C」，空值跳过，数值不补零
+// Detail row: join "A · B · C" by field order in meta config; skip empty values, no zero padding for numbers
 function metaText(d, it){
   return (d.meta || []).map(f => {
     const v = it[f];
@@ -742,7 +742,7 @@ function selectCard(card){
   clearFrom(COL_IDX[key] + 1);
 }
 
-// 从 startKey 列的选中记录出发，沿 fk 链上溯到 targetKey 列
+// Start from the selected record in startKey column, walk up the fk chain to targetKey column
 function ancestorRecord(targetKey, startKey, item = state.cols[startKey]?.sel){
   const si = COL_IDX[startKey], ti = COL_IDX[targetKey];
   if(si == null || ti == null || ti >= si) return null;
@@ -838,7 +838,7 @@ function closeModal(){
   if(confirmResolver){ const done = confirmResolver; confirmResolver = null; done(false); }
 }
 
-// 内置浏览器的原生 confirm() 可能被宿主改写成非阻塞并返回 false，删除必须用页内确认弹窗
+// Native confirm() in built-in browser may be rewritten by host as non-blocking and return false; deletion must use an in-page confirm dialog
 let confirmResolver = null;
 function askConfirm(title, message){
   return new Promise(resolve => {
@@ -909,7 +909,7 @@ async function submitForm(key, rec, d){
   }
 }
 
-// 需求下拉选项：与单条表单 fillRefOptions 同源，按当前项目过滤
+// Requirement dropdown options: same source as single-record form fillRefOptions, filtered by current project
 async function refOptions(f){
   const qf = [];
   if(f.project_field && state.filterProject) qf.push({name:f.project_field, operator:'eq', value:state.filterProject});
@@ -919,7 +919,7 @@ async function refOptions(f){
   return rows.map(r => ({v:String(r[f.value] || ''), t:r[f.title] || String(r[f.value] || '')})).filter(o => o.v);
 }
 
-// 批量新增（工序细项）：客户需求在顶部统一选择，表格只录入多行工序细项
+// Batch create (process details): customer requirement is chosen once at the top; the table only accepts multiple process detail rows
 function batchControl(f, i){
   if(f.type === 'textarea') return '<textarea data-bfield="' + i + '"></textarea>';
   if(f.type === 'select') return '<select data-bfield="' + i + '"><option value="">请选择</option>' +
@@ -1096,7 +1096,7 @@ async function submitBatchForm(key, d, refFields, rowFields){
   await loadCol(key);
 }
 
-// 沿 fk 链收集某条记录的全部下级（不含自身），按层级由近到远
+// Collect all descendants of a record along the fk chain (excluding itself), ordered from nearest to farthest level
 function descendantsOf(key, rec){
   const out = [];
   const pk0 = rec ? String(rec[DEF(key).pk] || '') : '';
@@ -1116,13 +1116,13 @@ function descendantsOf(key, rec){
   return out;
 }
 
-// 删除一条记录时，其下所有子孙一并删除（深层优先）
+// Deleting a record also deletes all its descendants (deepest first)
 async function delRec(key, rec){
   const d = DEF(key);
   if(!rec) return;
   const nm = rec[d.title] || rec[d.pk] || '这条记录';
 
-  // 子孙要基于全量算，任一列没加载成功就先重拉一遍，避免漏删留下孤儿数据
+  // Descendants must be computed from full data; if any column failed to load, re-fetch first to avoid missing deletes and orphan data
   if(DEFS.some(x => state.cols[x.key].loading)) return toast('数据加载中，请稍后再试', true);
   if(DEFS.some(x => !state.cols[x.key].loaded)){
     await loadAll();
@@ -1201,7 +1201,7 @@ $('#crumb').addEventListener('click', e => {
   if(idx < 0 || !DEFS[idx]) return;
   clearFrom(idx);
 });
-// 合并筛选面板：项目单选 / 需求多选
+// Combined filter panel: project radio / requirement multi-select
 $('#btnFilt').onclick = e => { e.stopPropagation(); toggleFiltPanel(); };
 $('#fpProjList').addEventListener('change', e => {
   const rd = e.target.closest('[data-pid]'); if(!rd) return;
@@ -1211,12 +1211,12 @@ $('#fpProjList').addEventListener('change', e => {
   state.filterProject = id;
   saveFilterProj(id);
   state.curProject = state.projects.find(p => p.id === id) || null;
-  // 需求跟着项目走：换项目后已选需求只保留这个项目下的
+  // Requirements follow the project: after switching, keep only selected requirements under this project
   const scoped = new Set(reqsInProject().map(r => r.id));
   state.pickReqs = new Set([...state.pickReqs].filter(x => scoped.has(x)));
   DEFS.forEach(d => state.cols[d.key].sel = null);
   renderFilt();
-  // 首列已是全量缓存，切项目纯本地重算，不发请求
+  // First column is already fully cached; switching projects recomputes locally without requests
   render();
 });
 $('#fpReqList').addEventListener('change', e => {
@@ -1233,7 +1233,7 @@ $('#fpSearch').addEventListener('input', e => {
   renderProjList(); renderFiltReqList();
 });
 $('#filtPanel').addEventListener('click', e => e.stopPropagation());
-// 面板内新增 / 编辑需求
+// Create / edit requirement inside the panel
 $('#fpProjAdd').onclick = e => { e.stopPropagation(); closeReqCreate(); openProjCreate(); };
 $('#fpReqAdd').onclick = e => { e.stopPropagation(); closeProjCreate(); openReqCreate(); };
 $('#fpProjList').addEventListener('click', e => {

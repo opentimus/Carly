@@ -1,16 +1,16 @@
-"""统一 CLI 错误出口：stdout 仅输出 JSON，错误一律走 stderr + exit 2。"""
+"""Shared CLI error exit: stdout carries JSON only; errors go to stderr with exit code 2."""
 from __future__ import annotations
 
 import sys
 
 
 class ToolError(Exception):
-    """脚本可预期的用户输入错误。"""
+    """Error caused by predictable user input to a script."""
 
 
 class DateError(ToolError, ValueError):
-    """日期换算错误；保留 ValueError 语义以兼容既有调用方。"""
+    """Date conversion error; keeps ValueError semantics for existing callers."""
 
 
-def emit_error(err: BaseException, label: str = "参数错误") -> None:
-    print("{}：{}".format(label, err), file=sys.stderr)
+def emit_error(err: BaseException, label: str = "invalid arguments") -> None:
+    print("{}: {}".format(label, err), file=sys.stderr)

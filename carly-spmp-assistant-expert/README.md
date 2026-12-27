@@ -1,6 +1,6 @@
-# Carly 卡利
+# Carly
 
-在项目根目录用 Python 3.9+ 启动。页面命令只返回本机 URL，使用 Codex 内置浏览器打开，优先复用已有页面。
+Start in the project root with Python 3.9+. Page commands only return a local URL; open it with the Codex built-in browser and reuse an existing page when possible.
 
 ```sh
 python3 -S runtime/open.py --list
@@ -8,58 +8,58 @@ python3 -S runtime/open.py 打开任务管理
 python3 -S runtime/open.py task --project TPJ-053
 ```
 
-## 页面
+## Pages
 
-快捷码和技能见 [AGENTS.md](AGENTS.md)。`open_page.py` 和旧参数仍可用，`master` 指向组织管理。
+Route keys and skills are in [AGENTS.md](AGENTS.md). `open_page.py` and the old arguments still work, and `master` points to Organization (组织管理).
 
-| 快捷码 | 操作边界 |
+| Route key | Operating boundary |
 | --- | --- |
-| org、member | `--unit 组织ID或名称` 定位。两页分别维护组织和成员关系。非空组织不可删。 |
-| project | 管理与维护签约项目及定价标准明细。 |
-| channel | 维护渠道及其客户。 |
-| customer | 新增客户须关联渠道，维护客户和签约项目，项目列表仅提供编辑操作。 |
-| requirement | 只操作 SPMP 的需求与拆解记录，签约项目只读。级联删除前确认范围。 |
-| plan | `--input 文件或-` 导入 CSV、TSV、Markdown 或 JSON。点击保存才写入 SPMP，成功后才更新对应 DEV 特性。 |
-| task | 编辑即时保存。默认选任务最多的项目，`--no-prefetch` 按需读取任务。 |
-| todo、defect | `todo --create manual` 打开待办创建页。缺陷先看项目卡片页，点项目进质量管理看板；缺陷关联任务，负责人由平台带出。 |
-| pricing、ar、cash、analysis | 按定价 ID 关联单价，按记账 ID 和方向核对收付。财务页面不删除记录，经营分析只读。 |
-| config | 可视化管理全局配置 `skills/timus-app-data/references/timus-team.yaml`：元数据与初始化配置。仅本机页面可保存，导出只读。 |
-| overview | 只读静态经营全景框架图，纯业务粗颗粒视图，不访问平台数据。 |
+| org, member | `--unit <organization ID or name>` targets a unit. The two pages maintain organizations and member relations separately. A non-empty organization cannot be deleted. |
+| project | Manage and maintain contracted projects and pricing standard details. |
+| channel | Maintain channels and their customers. |
+| customer | A new customer must be linked to a channel; maintain customers and contracted projects. The project list only offers editing. |
+| requirement | Only operates on SPMP requirements and breakdown records; contracted projects are read-only. Confirm the scope before a cascading delete. |
+| plan | `--input <file or ->` imports CSV, TSV, Markdown or JSON. Data is written to SPMP only when Save is clicked, and the corresponding DEV feature is updated only after success. |
+| task | Edits save immediately. Defaults to the project with the most tasks; `--no-prefetch` loads tasks on demand. |
+| todo, defect | `todo --create manual` opens the todo creation page. For defects, start from the project card page and click a project to enter the quality board; defects are linked to tasks and the owner is filled in by the platform. |
+| pricing, ar, cash, analysis | Link unit prices by pricing ID and reconcile receipts/payments by ledger ID and direction. Financial pages never delete records; Business Analysis (经营分析) is read-only. |
+| config | Visually manages the global config `skills/timus-app-data/references/timus-team.yaml`: metadata and initialization config. Only the local page can save; export is read-only. |
+| overview | Read-only static Business Overview (经营全景) framework diagram, a coarse-grained pure business view that does not access platform data. |
 
-页面和凭据由同一工作区的本机服务管理，空闲 60 分钟退出。完整查询按表缓存 5–300 秒（组织与主数据更长，待办与任务进度 5 秒），组织管理、成员管理和财务页面直接读平台。写入时清缓存，结果未知先核对。需要最新数据时在启动命令追加 `--refresh`，确认草稿已保存再重载。
+Pages and credentials are managed by a local service in the same workspace, which exits after 60 minutes idle. Complete queries are cached per table for 5–300 seconds (longer for organizations and master data, 5 seconds for todos and task progress); Organization (组织管理), Members (成员管理) and financial pages read the platform directly. Caches are cleared on write; verify first when the result is unknown. For the latest data append `--refresh` to the start command, and make sure drafts are saved before reloading.
 
-## 维护
+## Maintenance
 
-- 路由配置在 `config/routes.yaml`。改动后执行 `python3 runtime/router.py --write` 同步快捷表。技能目录与 `SKILL.md` 名称一致，在 `.codebuddy-plugin/plugin.json` 注册。
-- 全局配置唯一入口为 `skills/timus-app-data/references/timus-team.yaml`，分为 `metadata` 与 `init`（初始化配置，含默认计费项）。通过 `config` 页面保存后自动重新加载语义包并清缓存。
-- 页面使用 `assets/index.html.tpl`、`style.css` 和 `app.js`。更新资源或元数据后重新打开。Python 源码与连接配置变更在下次启动时检测。
-- 所有页面在 `runtime/pages.py` 的 `inject_page()` 统一注入左侧「页面导航」：序号取 `config/routes.yaml` 顺序、只列有 `view` 的路由，链接统一走 `/go?route=<快捷码>` 换会话地址；导航默认收起，悬停或点「固定」展开，收起状态存本机 `localStorage`。
-- 界面语言由 `init.language` 控制（`zh` 默认 / `en`），在 `config` 页面「初始化配置 → 语言」切换；保存后刷新页面生效，只翻界面文案，业务数据原样展示。
-- 中英字典在 `skills/timus-app-data/assets/i18n/zh-en.json`（`text` 为「中文原文 → 英文」，`patterns` 为正则句式）。表名、字段名、枚举名的英文取自语义包 `i18n`/`option_i18n`，字典缺失时回落中文。
-- 新增界面文案后运行 `python3 -S skills/timus-app-data/scripts/i18n_lint.py --missing 20` 查看缺失；`--strict` 可在缺失时返回非零。
-- `python3 runtime/doctor.py` 检查注册、页面构建、连接配置、缓存和脚本耗时。耗时不含解释器启动和浏览器加载。诊断不查询业务记录。
-- `build_page.py --serve` 返回统一服务的 `url`，不预查记录数。独立导出需凭据时显式指定 `--cred`，使用仓库外的独立目录。计划和进度的导出脚本会写同目录凭据，禁止分享或提交。
+- Routes are configured in `config/routes.yaml`. After changes run `python3 runtime/router.py --write` to sync the route table. Skill directories match the `SKILL.md` names and are registered in `.codebuddy-plugin/plugin.json`.
+- The single entry point for global config is `skills/timus-app-data/references/timus-team.yaml`, split into `metadata` and `init` (initialization config, including default billing items). Saving through the `config` page automatically reloads the semantic pack and clears the cache.
+- Pages use `assets/index.html.tpl`, `style.css` and `app.js`. Reopen them after updating assets or metadata. Python source and connection config changes are detected at the next startup.
+- All pages get the left "Page navigation" (页面导航) injected by `inject_page()` in `runtime/pages.py`: the sequence follows `config/routes.yaml` order, only routes with a `view` are listed, and every link goes through `/go?route=<route key>` to swap the session address; the navigation is collapsed by default, expands on hover or when "固定" (Pin) is clicked, and the collapsed state is kept in the local `localStorage`.
+- The UI language is controlled by `init.language` (`zh` default / `en`), switched on the `config` page under "初始化配置 → 语言" (Initialization config → Language); it takes effect after saving and refreshing the page, and only UI copy is translated while business data is displayed as-is.
+- The zh-en dictionary is at `skills/timus-app-data/assets/i18n/zh-en.json` (`text` maps "Chinese original → English", `patterns` hold regex sentence patterns). English for table names, field names and enum names comes from the semantic pack's `i18n`/`option_i18n` and falls back to Chinese when an entry is missing.
+- After adding UI copy run `python3 -S skills/timus-app-data/scripts/i18n_lint.py --missing 20` to list what is missing; `--strict` returns non-zero when anything is missing.
+- `python3 runtime/doctor.py` checks registration, page build, connection config, cache and script timings. Timings exclude interpreter startup and browser loading. Diagnostics do not query business records.
+- `build_page.py --serve` returns the `url` of the unified service without pre-counting records. Standalone export requires credentials to be passed explicitly with `--cred` and a separate directory outside the repository. The plan and progress export scripts write credentials into that same directory; never share or commit them.
 
-测试使用 Python 标准库和 Node.js 18+。
+Tests use the Python standard library and Node.js 18+.
 
 ```sh
 python3 -m unittest discover -s tests
 node --test tests/*.test.js tests/*.test.cjs
 ```
 
-打包时仅包含项目说明、插件清单、路由、技能和运行文件。
+Packaging includes only the project description, plugin manifest, routes, skills and runtime files.
 
 ```sh
 zip -r carly-expert.zip AGENTS.md README.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
 ```
 
-## 飞书消息
+## Feishu messages
 
-通过 `lark-cli` 以应用机器人身份发飞书单聊消息，技能目录 `skills/send-feishu-message`。默认发给本人（`contact +get-user` 取当前用户 open_id，缓存在 `~/.cache/carly-feishu/self.json`，权限 `600`），也可按 open_id、姓名或邮箱指定他人；正文默认 Markdown 富文本，可改纯文本；暂不支持群聊。
+Send Feishu direct messages as the app bot through `lark-cli`; the skill directory is `skills/send-feishu-message`. Messages go to yourself by default (`contact +get-user` fetches the current user's open_id, cached in `~/.cache/carly-feishu/self.json` with permissions `600`); others can be targeted by open_id, name or email. The body defaults to Markdown rich text and can be switched to plain text; group chats are not supported yet.
 
 ```sh
 printf '%s' '{"message":"**标题**\n正文","to":"","as":"bot","format":"markdown"}' \
   | python3 -S skills/send-feishu-message/scripts/send_feishu_message.py
 ```
 
-`--check` 只做健康检查（CLI 是否安装、auth status、自身 open_id），不发消息。机器人身份被拒（230002／230013）时自动用 `--as user` 重发一次，结果标 `fallback: true`；其他失败只返回错误码，不自动重试。凭据由 `lark-cli` 自行管理，不写入本项目。
+`--check` only runs a health check (whether the CLI is installed, auth status, own open_id) and sends nothing. When the bot identity is rejected (230002/230013) it automatically resends once with `--as user` and marks the result `fallback: true`; other failures return only the error code with no automatic retry. Credentials are managed by `lark-cli` itself and are never written into this project.

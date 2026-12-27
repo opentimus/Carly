@@ -30,13 +30,13 @@ td .link:hover{background:var(--surface-2)}
 
 #workspace .table{margin-top:14px}
 
-/* 顶部主按钮文字不加粗，与组织管理页保持一致 */
+/* Top primary button text not bold, consistent with organization management page */
 #add{font-weight:400}
 
-/* 弹窗按钮文字不加粗 */
+/* Modal button text not bold */
 #submit,#cancel{font-weight:400}
 
-/* 行内编辑：仅角色与类型可编辑 */
+/* Inline edit: only role and type are editable */
 .inline-edit{font:inherit;font-size:13px;color:var(--text);background:var(--surface);
   border:1px solid var(--line-strong);border-radius:7px;padding:4px 8px;line-height:1.35;min-width:0;max-width:100%}
 .inline-edit:focus{outline:none;border-color:var(--muted);box-shadow:0 0 0 2px color-mix(in srgb,var(--muted) 16%,transparent)}
@@ -44,10 +44,10 @@ td .link:hover{background:var(--surface-2)}
 .type-edit{width:104px}
 td .link:disabled{opacity:.45;cursor:not-allowed}
 
-/* 表格操作列文字按钮不加粗 */
+/* Table action column text buttons not bold */
 #rows .link{font-weight:400}
 
-/* 新增成员：按钮下方悬浮卡片（非模态） */
+/* Add member: floating card below button (non-modal) */
 .member-pop{position:fixed;z-index:70;width:340px;max-width:calc(100vw - 24px);margin:0;padding:16px 16px 14px;
   border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:var(--shadow);
   animation:memberPop .16s ease-out}

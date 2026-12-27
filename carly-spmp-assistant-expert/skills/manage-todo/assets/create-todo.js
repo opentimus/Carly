@@ -191,7 +191,7 @@ async function submitDrafts(){
       await loadAll();
     }
     if(!dirty(drafts.manual)){
-      /* 创建成功后保持弹层打开，重置为一条空白待办，便于连续添加 */
+      /* Keep popover open after creation, reset to a blank todo for consecutive adds */
       drafts.manual = [newRow()];
       feedback.textContent = "";
       drawRows();

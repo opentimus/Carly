@@ -88,9 +88,9 @@ class DirectoryTests(unittest.TestCase):
     def test_organization(self):
         self.check("organization", "add", "组织单元", 组织单元="新组织", 负责人=[{"id":"p"}], 备注="记录")
         self.check("organization", "edit", "组织单元", "u1", 负责人=[], 备注="说明")
-        with self.assertRaisesRegex(policy.DirectoryError, "已存在"):
+        with self.assertRaisesRegex(policy.DirectoryError, "already exists"):
             self.check("organization", "add", "组织单元", 组织单元=" 研发 ")
-        with self.assertRaisesRegex(policy.DirectoryError, "移除"):
+        with self.assertRaisesRegex(policy.DirectoryError, "remove or move"):
             self.check("organization", "delete", "组织单元", "u1")
         self.check("organization", "delete", "组织单元", "u2")
 
@@ -99,25 +99,25 @@ class DirectoryTests(unittest.TestCase):
         self.members["m2"] = {**self.members["m1"], "sys.member.role": "产品"}
         self.check("members", "edit", "组织成员", "m1", 角色="后端研发")
         self.check("members", "edit", "组织成员", "m1", 组织单元ID="A", 角色="后端研发", 类型="正式")
-        with self.assertRaisesRegex(policy.DirectoryError, "类型"):
+        with self.assertRaisesRegex(policy.DirectoryError, "member type"):
             self.check("members", "edit", "组织成员", "m1", 类型="无效")
-        with self.assertRaisesRegex(policy.DirectoryError, "已在"):
+        with self.assertRaisesRegex(policy.DirectoryError, "already in this organization"):
             self.check("members", "add", "组织成员", 成员=[{"id":"p"}], 组织单元ID="A")
         self.members["m3"] = {**self.members["m1"], "sys.member.unit_id": "B"}
-        with self.assertRaisesRegex(policy.DirectoryError, "已在"):
+        with self.assertRaisesRegex(policy.DirectoryError, "already in this organization"):
             self.check("members", "edit", "组织成员", "m3", 组织单元ID="A")
 
     def test_multi_membership_and_transfer(self):
         person = [{"id":"p"}]
         self.check("members", "add", "组织成员", 成员=person, 组织单元ID="B", 类型="正式")
-        with self.assertRaisesRegex(policy.DirectoryError, "已在"):
+        with self.assertRaisesRegex(policy.DirectoryError, "already in this organization"):
             self.check("members", "add", "组织成员", 成员=person, 组织单元ID="A")
-        with self.assertRaisesRegex(policy.DirectoryError, "类型"):
+        with self.assertRaisesRegex(policy.DirectoryError, "member type"):
             self.check("members", "edit", "组织成员", "m1", 类型="无效")
         self.check("members", "edit", "组织成员", "m1", 角色="研发", 类型="试用期")
-        with self.assertRaisesRegex(policy.DirectoryError, "负责人"):
+        with self.assertRaisesRegex(policy.DirectoryError, "responsible person"):
             self.check("members", "delete", "组织成员", "m1")
-        with self.assertRaisesRegex(policy.DirectoryError, "负责人"):
+        with self.assertRaisesRegex(policy.DirectoryError, "responsible person"):
             self.check("members", "edit", "组织成员", "m1", 组织单元ID="B")
         self.units["u1"]["sys.org.owner"] = []
         self.check("members", "edit", "组织成员", "m1", 组织单元ID="B")

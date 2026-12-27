@@ -69,6 +69,26 @@ class InjectTest(unittest.TestCase):
         self.assertNotIn('title="A"<b>"', html)
 
 
+    def test_language_switch_uses_english_titles(self):
+        routes, _ = registry()
+        html = page_nav.nav_html(routes, "organization", "en")
+        self.assertIn("Organization", html)
+        self.assertIn('aria-label="Page navigation"', html)
+        self.assertNotIn("组织管理", html)
+        self.assertIn("组织管理", page_nav.nav_html(routes, "organization", "zh"))
+
+
+class ResolveTest(unittest.TestCase):
+    def test_english_and_chinese_entries_both_resolve(self):
+        from router import resolve
+        self.assertEqual(resolve("org"), "org")
+        self.assertEqual(resolve("Organization"), "org")
+        self.assertEqual(resolve("open task page"), "task")
+        self.assertEqual(resolve("打开任务管理"), "task")
+        self.assertEqual(resolve("Global Config"), "config")
+        self.assertEqual(resolve("待办看板"), "todo")
+
+
 class ScriptTest(unittest.TestCase):
     def test_script_is_plain_js(self):
         self.assertIn("localStorage", page_nav.SCRIPT)

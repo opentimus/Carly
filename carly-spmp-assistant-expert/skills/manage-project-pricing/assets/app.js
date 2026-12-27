@@ -140,7 +140,7 @@ function renderDetail(cid){
   $("dpMeta").textContent=[cid,rows.length+" 条明细",new Set(rows.map(r=>r.bid)).size+" 个计费项"].join(" · ");
   $("detailSummary").innerHTML=[["项目编号",cid],["定价明细",rows.length+" 条"],["计费项",new Set(rows.map(r=>r.bid)).size+" 个"],["计费子项",new Set(rows.map(r=>r.unit).filter(Boolean)).size+" 个"]]
     .map(([k,v])=>'<div class="summary-item"><span>'+esc(k)+'</span><strong title="'+esc(v)+'">'+esc(v)+'</strong></div>').join("");
-  // 明细：平铺全部计价行，只保留计费子项与单价
+  // Details: flatten all pricing rows, keep only billing sub-item and unit price
   const shown=rows.slice().sort((a,b)=>String(a.unit||"").localeCompare(String(b.unit||""),"zh"));
   if(editLineId&&!shown.some(r=>r.id===editLineId))editLineId="";
   let body="";
@@ -210,7 +210,7 @@ function syncFromHash(){
 }
 window.addEventListener("popstate",syncFromHash);
 
-/* 详情页添加计价行：按钮旁展开小浮层，只填计费子项与单价 */
+/* Add pricing row on detail page: small popover next to button, only billing sub-item and unit price */
 function billLabel(id){
   const b=billOf(id);
   if(!b)return id;

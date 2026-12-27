@@ -96,7 +96,7 @@ __STYLE_CSS__</style>
   <button id="planMenuDelete" type="button" class="ctx-danger" role="menuitem">删除这条计划</button>
   <button id="planMenuClear" type="button" role="menuitem">取消选择</button>
 </div>
-<!-- 凭证与页面分离：网关地址与个人令牌只存在同目录 timus-cred.js（600），本 HTML 不含令牌 -->
+<!-- Credentials separated from page: gateway address and personal token only live in timus-cred.js (600) in the same directory; this HTML holds no token -->
 <script src="timus-cred.js"></script>
 <script>
 __APP_JS__</script>

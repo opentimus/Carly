@@ -18,7 +18,7 @@ from router import resolve, registry
 def request_url(request):
     key = request["route"]
     if "view" not in registry()[0][key]:
-        raise ValueError("该技能没有界面，请按对应 SKILL.md 操作")
+        raise ValueError("this skill has no page; follow its SKILL.md")
     folder = state_dir()
     result, reused = launch(folder, request)
     if result.get("error"):
@@ -31,32 +31,32 @@ def main():
     if len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
         return request_url({"route":resolve(sys.argv[1])})
     import argparse
-    parser = argparse.ArgumentParser(description="打开 Carly 页面，支持快捷码、中文入口和旧命令")
+    parser = argparse.ArgumentParser(description="Open a Carly page by route key, English/Chinese entry name or legacy command")
     parser.add_argument("route", nargs="?")
-    parser.add_argument("--list", action="store_true", help="列出全部技能与入口")
+    parser.add_argument("--list", action="store_true", help="list all skills and entries")
     parser.add_argument("--unit", default="")
     parser.add_argument("--project", default="")
     parser.add_argument("--no-prefetch", action="store_true")
-    parser.add_argument("--input", help="项目计划文件，- 表示标准输入")
+    parser.add_argument("--input", help="project plan file; - for stdin")
     parser.add_argument("--create", choices=("manual", "batch"))
-    parser.add_argument("--refresh", action="store_true", help="清除本机查询缓存后返回页面地址")
+    parser.add_argument("--refresh", action="store_true", help="clear the local query cache before returning the page URL")
     args = parser.parse_args()
     if args.list:
         for key, row in registry()[0].items():
-            print(key, row["title"], row["skill"], "" if "view" in row else "（非页面）")
+            print(key, row["title"], row["skill"], "" if "view" in row else "(no page)")
         return
     if not args.route:
-        parser.error("请输入页面快捷码或中文入口")
+        parser.error("enter a route key or an entry name")
     key = resolve(args.route)
     if args.unit and key not in ("org","member"):
-        parser.error("--unit 仅适用于组织和成员")
+        parser.error("--unit only applies to org and member")
     if args.create and key != "todo":
-        parser.error("--create 仅适用于待办")
+        parser.error("--create only applies to todo")
     if (args.project or args.no_prefetch) and key not in ("task","plan"):
-        parser.error("--project 和 --no-prefetch 仅适用于项目计划和进度")
+        parser.error("--project and --no-prefetch only apply to plan and task")
     if args.input is not None:
         if key != "plan":
-            parser.error("--input 仅适用于项目计划")
+            parser.error("--input only applies to plan")
         if args.input == "-":
             args.input = sys.stdin.read()
         else:

@@ -6,9 +6,8 @@ const LANGS = ["en"];
 const LANG_LABELS = {en:"英", ja:"日", ko:"韩"};
 const LANG_HEADERS = {en:"EN", ja:"JA", ko:"KO"};
 function zhOf(app, key){
-  const source = String(((app || {}).sources || {})[key] || "");
-  if(Object.prototype.hasOwnProperty.call((app || {}).tables || {}, key)) return source;
-  return source.startsWith("S.") ? source.slice(2) : source;
+  /* Faithful to metadata original: fields keep S. prefix, table names unchanged */
+  return String(((app || {}).sources || {})[key] || "");
 }
 const langHead = () => (String(window.__LANG__ || "zh") === "en" ? LANG_HEADERS : LANG_LABELS);
 const FORM_KEY = "表单";
@@ -37,9 +36,9 @@ function blankApp(){
 function normalizeConfig(){
   const cfg = STATE.config = STATE.config || {};
   const meta = cfg.metadata = cfg.metadata || {};
-  /* chatbot 不再在页面暴露，保留原值（缺省 OTER）以便打包时元数据仍然完整 */
+  /* chatbot no longer exposed on page; keep original value (default OTER) so metadata stays complete when packaging */
   meta.chatbot = String(meta.chatbot || "OTER");
-  /* connector 不在页面暴露，保留原值（缺省 timus-runtime） */
+  /* connector not exposed on page; keep original value (default timus-runtime) */
   meta.connector = String(meta.connector || "timus-runtime");
   meta.apps = meta.apps && typeof meta.apps === "object" ? meta.apps : {};
   if(!Object.keys(meta.apps).length) meta.apps["03.SPMP.TIMUS"] = blankApp();
@@ -208,21 +207,21 @@ function renderTableDetail(){
   const formNames = i18n[FORM_KEY] || {};
   const pending = new Set(app.pending || []);
   const langs = LANGS;
-  const heads = '<thead><tr><th class="col-name">系统字段</th><th>中文</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '<th>类型</th></tr></thead>';
+  const heads = '<thead><tr><th class="col-name">系统字段</th><th>类型</th><th>中文</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>';
   const formRows = '<tr>' +
     '<td class="readonly-cell" translate="no">' + esc(table) + (pending.has(table) ? ' <span class="pending-tag">待确认</span>' : "") + '</td>' +
+    '<td class="readonly-cell" translate="no">' + esc(types[table] || "Text") + '</td>' +
     '<td class="readonly-cell">' + esc(zhOf(app, table)) + '</td>' +
     langs.map(lang => '<td><input type="text" readonly data-role="form-i18n" data-lang="' + lang + '" value="' + esc(formNames[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
-    '<td class="readonly-cell">' + esc(types[table] || "Text") + '</td>' +
   '</tr>';
   const fieldsHtml = fields.map(field => {
     const names = i18n[field] || {};
     const isPending = pending.has(field) || /\.unknown_[0-9a-f]{4}$/.test(field);
     return '<tr>' +
       '<td class="readonly-cell" translate="no">' + esc(field) + (isPending ? ' <span class="pending-tag">待确认</span>' : "") + '</td>' +
+      '<td class="readonly-cell" translate="no">' + esc(types[field] || "Text") + '</td>' +
       '<td class="readonly-cell">' + esc(zhOf(app, field)) + '</td>' +
       langs.map(lang => '<td><input type="text" readonly data-role="field-i18n" data-field="' + esc(field) + '" data-lang="' + lang + '" value="' + esc(names[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
-      '<td class="readonly-cell" translate="no">' + esc(types[field] || "Text") + '</td>' +
     '</tr>';
   }).join("");
   const enumFields = fields.filter(field => (types[field] || "Text") === "SingleSelect" || Object.prototype.hasOwnProperty.call(app.options || {}, field));
@@ -233,16 +232,17 @@ function renderTableDetail(){
     const rows = values.length ? values.map(value => {
       const names = optionI18n[value] || {};
       return '<tr>' +
-        '<td translate="no"><input type="text" readonly data-role="option-value" data-key="' + esc(key) + '" data-old="' + esc(value) + '" value="' + esc(value) + '" aria-label="选项"></td>' +
+        '<td class="readonly-cell" translate="no">' + esc(key) + '</td>' +
         '<td class="readonly-cell">' + esc(types[field] || "SingleSelect") + '</td>' +
+        '<td translate="no"><input type="text" readonly data-role="option-value" data-key="' + esc(key) + '" data-old="' + esc(value) + '" value="' + esc(value) + '" aria-label="选项"></td>' +
         langs.map(lang => '<td><input type="text" readonly data-role="option-i18n" data-key="' + esc(key) + '" data-option="' + esc(value) + '" data-lang="' + lang + '" value="' + esc(names[lang] || "") + '" aria-label="' + langHead()[lang] + ' name" placeholder="' + langHead()[lang] + '"></td>').join("") +
       '</tr>';
-    }).join("") : '<tr class="empty-row"><td colspan="' + (3 + langs.length) + '">暂无选项</td></tr>';
+    }).join("") : '<tr class="empty-row"><td colspan="' + (4 + langs.length) + '">暂无选项</td></tr>';
     return '<div class="enum-group">' +
-      '<div class="enum-group-head"><h4 translate="no">' + esc(field) + '</h4><span class="hint">SingleSelect</span></div>' +
+      '<div class="enum-group-head"><h4 translate="no">' + esc(zhOf(app, field)) + '</h4><span class="hint">' + esc(field) + ' · SingleSelect</span></div>' +
       '<div class="member-table-wrap lang-table-wrap">' +
         '<table class="member-table lang-table enum-table">' +
-          '<thead><tr><th class="col-name">选项</th><th>类型</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>' +
+          '<thead><tr><th class="col-name">系统字段</th><th>类型</th><th>中</th>' + langs.map(lang => '<th>' + langHead()[lang] + '</th>').join("") + '</tr></thead>' +
           '<tbody>' + rows + '</tbody>' +
         '</table>' +
       '</div>' +
@@ -458,7 +458,7 @@ function renderMembers(){
   applyReadonly();
 }
 
-/* 添加成员浮层：从右上角按钮下方弹出，保存后写入并提交配置 */
+/* Add member popover: opens below top-right button; save writes and commits config */
 function positionMemberPop(){
   const pop = $("memberPop");
   if(!pop || pop.classList.contains("hidden")) return;

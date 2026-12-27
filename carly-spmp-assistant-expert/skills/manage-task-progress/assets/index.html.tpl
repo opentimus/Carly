@@ -96,7 +96,7 @@ __STYLE_CSS__</style>
   <button id="taskMenuClear" type="button" role="menuitem">取消选择</button>
 </div>
 
-<!-- 删除任务进度：紧凑下拉浮层，确认后直接删除 -->
+<!-- Delete task progress: compact dropdown popover, delete directly after confirm -->
 <div id="delTasksPop" class="del-pop hidden" role="dialog" aria-labelledby="delTasksTitle">
   <div class="del-pop-main">
     <span id="delTasksTitle" class="del-pop-title"></span>
@@ -111,10 +111,10 @@ __STYLE_CSS__</style>
 
 <div id="taskTree" class="task-tree hidden" role="dialog" aria-label="任务分级"></div>
 
-<!-- 点击抽屉外侧关闭 -->
+<!-- Click outside drawer to close -->
 <div id="drawerScrim" class="drawer-scrim hidden"></div>
 
-<!-- 任务详情抽屉：卡片信息 + 缺陷列表合二为一，右侧滑出；点击状态即时切换 -->
+<!-- Task detail drawer: card info + defect list combined, slides out from right; click status to switch immediately -->
 <aside id="bugDrawer" class="bug-drawer hidden" role="dialog" aria-label="任务详情">
   <div class="bug-head">
     <div class="bug-head-text">
@@ -152,7 +152,7 @@ __STYLE_CSS__</style>
   </div>
 </aside>
 
-<!-- 导入计划：独立全屏页面（非弹窗），列表只读展示项目计划，仅支持勾选导入 -->
+<!-- Import plan: standalone full-screen page (not modal); list shows project plan read-only, import by checking only -->
 <div id="importPage" class="page hidden">
   <header class="page-head">
     <button id="importBack" class="ghost" type="button">← 返回甘特</button>
@@ -190,7 +190,7 @@ __STYLE_CSS__</style>
   </div>
 </div>
 
-<!-- 导入到任务进度：确认对话框（选第 1 天对应日期后写入） -->
+<!-- Import to task progress: confirm dialog (pick date for day 1 then write) -->
 <div id="importDateOverlay" class="overlay hidden">
   <div class="panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="importDateTitle">
     <div class="pl-head">
@@ -210,7 +210,7 @@ __STYLE_CSS__</style>
   </div>
 </div>
 
-<!-- 添加任务：在对应「+ 添加」行下方展开的内联卡片，仅点取消收起 -->
+<!-- Add task: inline card expanded below the matching "+ Add" row; only cancel collapses it -->
 <div id="addTaskCard" class="add-task-card hidden" role="region" aria-label="添加任务">
   <div class="add-task-card-head"><b id="addTaskTitle">添加任务</b><span class="add-task-mile" id="addTaskMile"></span></div>
   <div class="add-task-fields">
@@ -227,7 +227,7 @@ __STYLE_CSS__</style>
   </div>
 </div>
 
-<!-- 计划条目编辑 -->
+<!-- Plan item edit -->
 <div id="planEditOverlay" class="overlay hidden">
   <div class="panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planEditTitle">
     <div class="pl-head">
@@ -266,7 +266,7 @@ __STYLE_CSS__</style>
   </div>
 </div>
 
-<!-- 批量导入计划：上传 CSV / TSV / JSON，预览校验后逐条写入「项目计划」表 -->
+<!-- Batch import plan: upload CSV / TSV / JSON, preview and validate, then write to "Project Plan" table one by one -->
 <div id="batchOverlay" class="overlay hidden">
   <div class="panel wide">
     <h2>批量导入计划</h2>

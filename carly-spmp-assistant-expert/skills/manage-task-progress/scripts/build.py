@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""生成任务进度管理页面（甘特图 + 导入计划 + 直连写入）。
+"""Build the task-progress page (Gantt + plan import + direct writes).
 
-页面点保存后自行直连网关：
-- 已有记录走 record/edit（record:{id, payloadFieldList}）
-- 导入新增走 record/add（record:{payloadFieldList}）
-- 切换项目走 record/page 按需分页读取
-令牌写同目录 timus-cred.js（600），HTML 不含令牌，可安全分享。
+After saving, the page calls the gateway directly:
+- existing records go through record/edit (record:{id, payloadFieldList})
+- imported records go through record/add (record:{payloadFieldList})
+- switching projects goes through record/page with on-demand pagination
+The token lives in timus-cred.js (mode 600); the HTML itself holds no token and can be shared.
 """
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ def build(input_path: str, output: str, relay_port: int = DEFAULT_RELAY_PORT,
     data = json.loads(Path(input_path).read_text(encoding="utf-8"))
     for key in ("projects", "rows", "plans", "status_options"):
         if key not in data:
-            raise ValueError("输入 JSON 缺少 {}".format(key))
-    # 平台 appName 必须是语义包的 team_code（组织编码），应用名会被网关判为 team_not_found。
+            raise ValueError("input JSON is missing {}".format(key))
+    # Platform appName must be the pack team_code (org code); the gateway rejects app names with team_not_found.
     pack = load_pack(str(PACK), target_app=app)
     app_name = str(pack["apps"][resolve_app(pack, app)]["team_code"])
     return render_page(data, Path(output), relay_port, app_name)
@@ -76,11 +76,11 @@ def render_page(data: dict, target: Path, relay_port: int, app_name: str) -> dic
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成任务进度管理页面")
-    parser.add_argument("--input", required=True, help="输入 JSON 路径：{projects, rows, plans, status_options, selected_project, start_date}")
-    parser.add_argument("--output", required=True, help="输出 HTML 路径")
-    parser.add_argument("--app", default="03.SPMP.TIMUS", help="平台 app_name")
-    parser.add_argument("--relay-port", type=int, default=DEFAULT_RELAY_PORT, help="预览 CSP 转发器端口")
+    parser = argparse.ArgumentParser(description="generate the task progress page")
+    parser.add_argument("--input", required=True, help="input JSON path: {projects, rows, plans, status_options, selected_project, start_date}")
+    parser.add_argument("--output", required=True, help="output HTML path")
+    parser.add_argument("--app", default="03.SPMP.TIMUS", help="platform app_name")
+    parser.add_argument("--relay-port", type=int, default=DEFAULT_RELAY_PORT, help="preview CSP relay port")
     args = parser.parse_args()
     print(json.dumps(build(args.input, args.output, args.relay_port, args.app), ensure_ascii=False))
 

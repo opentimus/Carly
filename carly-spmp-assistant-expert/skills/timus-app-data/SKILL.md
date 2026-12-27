@@ -1,18 +1,18 @@
 ---
 name: timus-app-data
-description: Timus 本地数据层与全局配置：可视化配置页、语义包解析成平台参数、待办批量校验、点数与「第 N 天」换算。（EN：data layer & global config, semantic pack parsing, validation helpers）
+description: Timus local data layer and global config, covering the visual config page, semantic pack parsing into platform parameters, todo batch validation, and point/「第 N 天」 (day N) conversion.（ZH：Timus 本地数据层与全局配置：可视化配置页、语义包解析成平台参数、待办批量校验、点数与「第 N 天」换算。）
 
 ---
 
-全局配置唯一入口为 `references/timus-team.yaml`，分为 `metadata`（应用、表、字段、多语种 `i18n`、选项、选项多语种 `option_i18n`、角色和成员）与 `init`（初始化配置，如默认计费项）。需要查看或修改配置时运行 `python3 -S runtime/open.py config` 打开可视化配置页；写入仅允许来自本机配置页，结果以保存返回为准。
+The single entry point for global config is `references/timus-team.yaml`, split into `metadata` (app, tables, fields, multilingual `i18n`, options, multilingual `option_i18n`, roles and members) and `init` (initialization config, such as the default billing item). To view or change the config, run `python3 -S runtime/open.py config` to open the visual Global Config (全局配置) page; writes are only allowed from the local config page, and the result is whatever the save returns.
 
-`init.language` 决定全部技能页面的界面语言：`zh`（默认）或 `en`。改语言只在配置页保存，保存后刷新页面生效；渲染期由 `scripts/page_i18n.py` 注入 `assets/i18n/zh-en.json` 字典，前端只翻译界面文案，业务数据不翻译。表名、字段名、枚举名复用 `metadata` 的 `i18n`/`option_i18n`。新增界面文案必须补字典条目，用 `python3 -S scripts/i18n_lint.py --strict` 检查覆盖率。
+`init.language` decides the UI language of every skill page: `zh` (default) or `en`. The language is only changed on the config page and takes effect after saving and refreshing the page; at render time `scripts/page_i18n.py` injects the `assets/i18n/zh-en.json` dictionary, and the frontend only translates UI copy, never business data. Table names, field names and enum names reuse `i18n`/`option_i18n` from `metadata`. New UI copy must add dictionary entries; check coverage with `python3 -S scripts/i18n_lint.py --strict`.
 
-在 `skills/timus-app-data/scripts/` 运行以下 Python 脚本，按 JSON 结果操作。失败看 stderr，勿猜参数或重试。
+Run the following Python scripts in `skills/timus-app-data/scripts/` and act on the JSON result. On failure read stderr; never guess parameters or retry.
 
-- 表字段用 `data_tool.py resolve table --app 03.SPMP.TIMUS --table 表名`。查单个字段把 `table` 改为 `field`，加 `--name 字段名`。
-- 待办校验与载荷生成用 `prep_task.py --input -`。
-- 估点用 `point_util.py 值`，排期用 `date_util.py batch --start-date 日期 --task '任务名|开始天|结束天'`。
-- 配置页读取与校验用 `config_page.py`，保存后其他页面下次打开生效。
+- Resolve table fields with `data_tool.py resolve table --app 03.SPMP.TIMUS --table <table name>`. To query a single field change `table` to `field` and add `--name <field name>`.
+- Validate todos and build payloads with `prep_task.py --input -`.
+- Use `point_util.py <value>` for point estimates and `date_util.py batch --start-date <date> --task '<task name>|start day|end day'` for scheduling.
+- Use `config_page.py` to read and validate the config page; after saving, other pages pick it up the next time they are opened.
 
-平台参数以脚本解析结果为准。写入业务数据仅走授权页面或连接器。
+Platform parameters are whatever the scripts resolve. Business data is only written through authorized pages or connectors.

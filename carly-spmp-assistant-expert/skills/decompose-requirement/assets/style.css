@@ -109,7 +109,7 @@
   .icon-btn{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--muted)}
   .icon-btn:hover{color:var(--text)}
   .icon-btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-  /* 合并筛选：项目（单选）+ 需求（多选）同一个面板 */
+  /* Merged filter: project (single) + requirement (multi) in one panel */
   .filt{position:relative}
   .filt-trigger{display:inline-flex;align-items:center;gap:7px;max-width:344px}
   .filt-trigger .fi{display:flex;color:var(--hint)}

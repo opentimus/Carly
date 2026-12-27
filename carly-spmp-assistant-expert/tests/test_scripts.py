@@ -66,7 +66,7 @@ class PackTests(unittest.TestCase):
         self.assertIn(needle, raw)
         text = raw.replace(needle, '            sys.plan.status:\n              source: "S.状态"\n', 1)
         self.pack.write_text(text, encoding="utf-8")
-        with self.assertRaisesRegex(PackError, "缺少 type"):
+        with self.assertRaisesRegex(PackError, "missing type"):
             load_pack(str(self.pack))
 
     def test_role_field_must_exist(self) -> None:
@@ -94,10 +94,10 @@ class PackTests(unittest.TestCase):
         config = load_config(str(self.pack))
         text = dump_config(config)
         self.assertEqual(parse_config_text(text), config)
-        self.assertTrue(text.startswith("# 系统字段键"))
+        self.assertTrue(text.startswith("# System field keys"))
         write_config(str(self.pack), config)
         self.assertEqual(load_config(str(self.pack)), config)
-        self.assertTrue(self.pack.read_text(encoding="utf-8").startswith("# 系统字段键"))
+        self.assertTrue(self.pack.read_text(encoding="utf-8").startswith("# System field keys"))
 
     def test_i18n_round_trip_and_validation(self) -> None:
         config = load_config(str(self.pack))
@@ -118,7 +118,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "i18n"):
             write_config(str(self.pack), bad)
         bad["metadata"]["apps"][APP]["i18n"] = {"sys.todo": {"sys.todo.task": {"fr": "x"}}}
-        with self.assertRaisesRegex(PackError, "语种"):
+        with self.assertRaisesRegex(PackError, "language"):
             write_config(str(self.pack), bad)
         bad["metadata"]["apps"][APP]["i18n"] = {"sys.nope": {"sys.todo.task": {"en": "x"}}}
         with self.assertRaisesRegex(PackError, "i18n"):
@@ -144,7 +144,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "option_i18n"):
             write_config(str(self.pack), bad)
         bad["metadata"]["apps"][APP]["option_i18n"] = {"sys.member.type": {"试用期": {"fr": "x"}}}
-        with self.assertRaisesRegex(PackError, "语种"):
+        with self.assertRaisesRegex(PackError, "language"):
             write_config(str(self.pack), bad)
 
     def test_init_required(self) -> None:
@@ -255,25 +255,25 @@ class PrepTaskTests(unittest.TestCase):
             proc = self._run({"unit": "TIMUS", "members": members,
                               "items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
             self.assertEqual(proc.returncode, 2)
-            self.assertIn("不在该组织单元", proc.stderr)
+            self.assertIn("is not a member of that organization unit", proc.stderr)
 
     def test_invalid_item_keeps_valid_tasks(self) -> None:
         proc = self._run({"unit": "TIMUS", "items": [None, {"task": "检查字幕", "assignee": BARRY_ID}]})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         result = json.loads(proc.stdout)
         self.assertEqual(len(result["payloads"]), 1)
-        self.assertEqual(result["failed"], ["第 1 条待办须为对象"])
+        self.assertEqual(result["failed"], ["todo #1 must be an object"])
 
     def test_unknown_unit_exits_2(self) -> None:
         proc = self._run({"unit": "不存在", "units": ["TIMUS"],
                           "items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("组织单元", proc.stderr)
+        self.assertIn("organization unit", proc.stderr)
 
     def test_missing_unit_exits_2(self) -> None:
         proc = self._run({"items": [{"task": "检查字幕", "assignee": BARRY_ID}]})
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("缺少组织单元", proc.stderr)
+        self.assertIn("has no organization unit", proc.stderr)
 
 
 class UtilTests(unittest.TestCase):
@@ -319,7 +319,7 @@ class BuildHtmlTests(unittest.TestCase):
         proc = run("build_html.py", "--payload", str(self.payload),
                    "--output", "/etc/timus_review.html")
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("输出路径", proc.stderr)
+        self.assertIn("output path", proc.stderr)
 
 
 if __name__ == "__main__":

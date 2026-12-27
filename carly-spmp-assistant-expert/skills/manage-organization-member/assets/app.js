@@ -94,7 +94,7 @@ async function addPeople(uid,ids,role,type){
 function editMember(m,batch=false){
   const chosen=activeUnit;
   const fixedUnit=unitFor(chosen)?chosen:(units.length===1?units[0].id:"");
-  /* 已有固定组织（从组织页进入）时直接归入当前组织，不再显示所属组织选择 */
+  /* When organization is fixed (entered from organization page), assign to current organization directly and hide organization selector */
   const orgField=(m||fixedUnit)?"":'<label>所属组织<select id="org" required><option value="">请选择组织</option>'+unitOptions("")+'</select></label>';
   const who=m?'<p>成员　<b>'+esc(displayName(m.person))+'</b> · '+esc(m.id)+'</p>':
     batch?'<div><p>选择成员</p><div id="roster"></div><small>所选成员共用下方角色和类型。</small></div>':

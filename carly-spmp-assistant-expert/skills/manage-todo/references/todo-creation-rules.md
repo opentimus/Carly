@@ -1,15 +1,15 @@
-# 派待办
+# Dispatching todos
 
-只新增；改删走 `apaas_*`。写 `S.待办 + S.负责人 + S.组织单元`（单元填名称），不写估点。顺序固定：先单元，再该单元成员，最后写入。
+Add only; edits and deletions go through `apaas_*`. Write `S.待办 + S.负责人 + S.组织单元` (S.Todo + S.Owner + S.Organization unit; fill the unit with its name) and do not write an estimate. The order is fixed: unit first, then the members of that unit, then the write.
 
-1. `apaas_page_records` 查 `组织单元`（返回 `S.组织单元ID` / `S.组织单元`，page_size 50）。按名称匹配；未命中就报可用单元、不猜；多条请用户选择；0 条让用户先建并停止。
-2. 查该单元成员：查 `组织成员`，`query_fields: S.组织单元ID = <上一步 ID>`，由 `S.成员` 的 `value[0].id` / `name` 组 `{姓名: open_id}`。重名先请用户明确，不将重名成员压成同一键。负责人不在该单元 → 列成员让用户选，不跨单元借；0 成员 → 让用户补成员并停止。
-3. 在项目根目录解析，每次只传一个组织的成员：
+1. `apaas_page_records` queries `组织单元` (Organization unit) (returning `S.组织单元ID` / `S.组织单元`, page_size 50). Match by name; on a miss report the available units instead of guessing; for several matches ask the user to choose; on 0 results ask the user to create one first and stop.
+2. Query the members of that unit: query `组织成员` (Organization member) with `query_fields: S.组织单元ID = <ID from the previous step>`, and build `{name: open_id}` from `S.成员`'s `value[0].id` / `name`. Ask the user to disambiguate duplicate names first, and never collapse duplicate names into one key. If the owner is not in that unit → list the members and let the user choose, never borrow across units; 0 members → ask the user to add members and stop.
+3. Resolve in the project root, passing the members of only one organization at a time:
 
    ```sh
    printf '%s' '{"unit":"TIMUS","units":["TIMUS"],"members":{"Barry":"on_xxx"},"items":[{"task":"检查字幕","assignee":"Barry"}]}' | \
      python3 skills/timus-app-data/scripts/prep_task.py --input -
    ```
 
-4. 每条 `payload` 作 `fields` 传 `apaas_add_record`，一条一次、并行；`failed` 逐条报用户，exit 2 全失败。
-5. 回报记录 ID + 所属单元，不复述原文。
+4. Pass each `payload` as `fields` to `apaas_add_record`, one call per record, in parallel; report `failed` items to the user one by one, and exit 2 means every item failed.
+5. Report back the record ID + owning unit, without restating the original text.

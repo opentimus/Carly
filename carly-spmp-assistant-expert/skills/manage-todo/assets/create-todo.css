@@ -40,7 +40,7 @@ button.create-primary:hover{background:#1c53c0;color:white}
 #feedback:not(:empty),#creator .error{color:var(--warn);margin:5px 0;overflow-wrap:anywhere;max-height:78px;overflow:auto;font-size:12px}
 #creator button:disabled{opacity:.5;cursor:default}
 
-/* 负责人行右侧 + 号：轻量新增待办浮层（只需输入待办文本） */
+/* "+" on right of owner row: lightweight new todo popover (only todo text input) */
 .quick-create{position:fixed;z-index:80;width:min(320px,calc(100vw - 24px));padding:14px 14px 12px;
   background:var(--bg);border:1px solid var(--line-soft);border-radius:12px;box-shadow:0 16px 42px #0006}
 .quick-create.hidden{display:none!important}
@@ -56,7 +56,7 @@ button.create-primary:hover{background:#1c53c0;color:white}
 .quick-create .qc-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:11px}
 .quick-create .qc-actions button{min-height:30px;padding:5px 13px;font-size:12px;font-weight:400}
 
-/* 新增待办：优先级平铺单选（低/中/高） */
+/* New todo: priority flat radio (low/medium/high) */
 .quick-create .qc-prio{display:flex;align-items:center;gap:6px;margin-top:10px}
 .quick-create .qc-prio label{position:relative;cursor:pointer}
 .quick-create .qc-prio input{position:absolute;opacity:0;pointer-events:none}

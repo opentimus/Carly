@@ -1,4 +1,4 @@
-// 只模拟看板使用的 DOM 接口，不连接平台。
+// Only mock the DOM APIs the board uses; no platform connection.
 const window = {__TIMUS_LOCAL__: true};
 const elements = {};
 const document = {getElementById(id){ return elements[id] ??= element(); },
@@ -9,7 +9,7 @@ function element(){
   const el = {classList: {toggle(){}, remove(){}, add(){}}, querySelector(){ return null; },
               children: [], style: {}, dataset: {}, options: [], innerHTML: "",
               appendChild(c){ el.children.push(c); }, setAttribute(){}, addEventListener(){}, focus(){}};
-  /* 与真实 DOM 一致：textContent 置空即清空子节点 */
+  /* Matches the real DOM: setting textContent to empty clears child nodes */
   Object.defineProperty(el, "textContent", {
     get(){ return el._text || ""; },
     set(v){ el._text = v; if(v === "") el.children.length = 0; }
@@ -61,7 +61,7 @@ function checkBoard(){
   ]});
   assert.deepEqual(task, {id: "T01", name: "检查", project: "甲"});
   tasks = [task, {id:"T02", project:"乙"}, {id:"T03", project:""}];
-  /* 创建弹框：左侧任务按当前项目过滤；点任务即追加一行，一轮可跨多条任务 */
+  /* Create dialog: left list filters tasks by current project; clicking a task appends a row, and one round can span several tasks */
   currentProject = "甲";
   createTask = "";
   createRows = [];
@@ -86,7 +86,7 @@ function checkBoard(){
       {name:"sys.defect.description", value:[{text:"复现步骤", type:"text"}]}
     ]}
   });
-  /* 多选：每选一个任务右侧多一条缺陷，再次点击该任务撤掉它那一行 */
+  /* Multi-select: each selected task adds a defect row on the right; clicking it again removes that row */
   currentProject = "";
   createRows = [];
   pickCreateTask("T01");
@@ -119,7 +119,7 @@ function checkBoard(){
       {name:"sys.defect.bug", value:[{text:"列表错位", type:"text"}]}
     ]}
   });
-  /* 项目卡片首页：签约项目编号倒序 + 缺陷统计 + hash 路由 */
+  /* Project card home: signed project IDs in reverse order + defect stats + hash routing */
   const seedRow = (id, project, status) => ({id, payloadFieldList: [
     {name: F.project, value: project}, {name: F.status, value: status},
     {name: F.bug_id, value: id}, {name: F.bug, value: "<标题>"}]});
@@ -146,7 +146,7 @@ function checkBoard(){
   assert.equal($("pageTitle").textContent, "质量管理");
   assert.equal($("projectCards").children.length, 2);
 
-  /* 创建页任务名解析：末两段拼「工序细项：版本」，缺段时右对齐补位 */
+  /* Task name parsing on the create page: join the last two segments as "step item: version"; pad on the left when segments are missing */
   const vm6 = parseTaskName("论坛模块开发-APP端-论坛模块-擂台-商品详情卡（正面）-初始化版本开发");
   assert.deepEqual([vm6.need, vm6.sub, vm6.module, vm6.struct, vm6.item, vm6.version],
                    ["论坛模块开发", "APP端", "论坛模块", "擂台", "商品详情卡（正面）", "初始化版本开发"]);
@@ -154,7 +154,7 @@ function checkBoard(){
   assert.equal(taskTitle(parseTaskName("需求A-分包A-模块A-结构A-版本A")), "结构A");
   assert.equal(taskTitle(parseTaskName("擂台Demo演示")), "擂台Demo演示");
 
-  /* 全部任务按四级分组列出；勾选即加一行，再点撤掉最后一条；搜索按空格分词 */
+  /* All tasks listed in four-level groups; checking adds a row, clicking again removes the last one; search splits on spaces */
   tasks = [
     {id:"T01", name:"需求A-分包A-模块A-结构A-细项A-版本A", project:"甲"},
     {id:"T02", name:"需求A-分包A-模块B-结构B-细项B-版本B", project:"甲"},

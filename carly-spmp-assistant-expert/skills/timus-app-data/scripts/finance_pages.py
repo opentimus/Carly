@@ -1,4 +1,4 @@
-"""SPMP 财务页面。页面字段来自 Carly 的语义包，派生分类只在浏览器内使用。"""
+"""SPMP finance pages. Field keys come from the Carly pack; derived categories stay in the browser."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +28,7 @@ def tables(page):
     if page == "pricing":
         return {PRICE, PROJECT}
     if page in ("receivable", "payment", "analytics"):
-        # 应收/实收/经营分析页需只读「签约项目」：应收按全表铺开，实收与经营分析展示客户/项目/交付单元
+        # Receivable/payment/analytics pages also read sys.project: receivable spreads the full table; others show customer/project/unit
         return {PRICE, DUE, CASH, PROJECT}
     return {PRICE, DUE, CASH}
 
@@ -48,7 +48,7 @@ def writes(page, app):
     for (table, op), roles in rules[page].items():
         fields = {app["roles"][table][role] for role in roles}
         if any(app["field_types"][table][f] not in ("Text", "Number", "SingleSelect", "DateTime") for f in fields):
-            raise ValueError(f"{table} 写入配置包含只读字段")
+            raise ValueError(f"{table} write config contains read-only fields")
         allowed[table, op] = fields
     return allowed
 
@@ -57,7 +57,7 @@ def render(page, pack):
     skill, title = PAGES[page]
     app = pack["apps"][APP]
     if app["team_code"] != "SPMP":
-        raise ValueError("财务页面仅允许 SPMP")
+        raise ValueError("finance pages only support SPMP")
     payload = {"title": title, "view": page, "app_name": app["team_code"],
                "subtitle": "按项目核对收付明细、未结余额和待认领流水"}
     for name, table in (("prices", PRICE), ("ledger", DUE), ("cash", CASH), ("projects", PROJECT)):
@@ -82,7 +82,7 @@ def main(page):
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     if args.render_only and not args.output:
-        parser.error("--render-only 需要 --output")
+        parser.error("--render-only requires --output")
     result = {"app_name": "SPMP"}
     if args.output:
         html = render(page, load_pack(str(PACK)))

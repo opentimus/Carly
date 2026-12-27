@@ -364,7 +364,7 @@ async function loadAll(){
     return;
   }
   const seq = ++loadSeq;
-  // 目录与任务并发读取，缓存由本机服务统一失效。
+  // Directory and tasks load concurrently; cache invalidation is centralized in local service.
   if(!records.size)conn("加载中…","");
   directoryReady = Promise.all([loadUnits(),loadMembers()]).then(()=>{
     if(seq===loadSeq && records.size)render();

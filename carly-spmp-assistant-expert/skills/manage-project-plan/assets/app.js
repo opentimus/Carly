@@ -269,7 +269,7 @@ function findProject(id) {
   return (DATA.projects || []).find(function (p) { return p.id === id; }) || null;
 }
 
-/* ---------- 首页：项目卡片 ---------- */
+/* ---------- Home: project cards ---------- */
 function cardHtml(project) {
   const stats = statsFor(project.id);
   const scope = stats.planCount
@@ -397,7 +397,7 @@ function route() {
   showHome();
 }
 
-/* ---------- 明细：甘特表格 ---------- */
+/* ---------- Details: Gantt table ---------- */
 function startDay(row) {
   const n = positiveDay(row.第几天开始);
   return n || 1;
@@ -1289,7 +1289,7 @@ function showPlanToast(text, isErr) {
     if (planToastTimer && planToastTimer.unref) planToastTimer.unref();
   }
 }
-/* 直接删除（无确认弹窗）：逐条写库，右下角轻提示结果；失败行保留 */
+/* Direct delete (no confirm dialog): write record by record, toast result at bottom-right; failed rows kept */
 async function deletePlanRows(keys) {
   if (planDeleting) return;
   closePlanMenu();
@@ -1387,7 +1387,7 @@ function renderAll() {
 
 __API_JS__
 
-/* ---------- 导入计划：选择客户需求与工序细项（两步向导） ---------- */
+/* ---------- Import plan: choose customer requirement and process details (two-step wizard) ---------- */
 const FEATURE = {app: CONF.featureApp || CONF.app, table: CONF.featureTable || "sys.step"};
 const PAGE_PATH = CONF.pagePath || "/internal/lowcode/normal/app/table/record/page";
 const REQUIREMENT_TABLE = "sys.need";
@@ -1888,7 +1888,7 @@ function init() {
   document.getElementById("mask").addEventListener("click", function (event) {
     if (event.target === this) closeImport();
   });
-  /* 明细表行选择（Shift 连选 / Ctrl·Cmd 增减）、右键直接删除与右下角提示 */
+  /* Detail table row selection (Shift range / Ctrl·Cmd toggle), right-click direct delete and bottom-right toast */
   const planRowsBox = document.getElementById("rows");
   document.addEventListener("pointerdown", function (event) {
     const menu = document.getElementById("planMenu");

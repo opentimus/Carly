@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成任务进度页输入。默认展示签约项目表全部项目，任务和计划由页面按需读取。"""
+"""Prepare task-progress page input. Lists every contract project by default; the page reads tasks and plans on demand."""
 from __future__ import annotations
 
 import argparse
@@ -16,12 +16,12 @@ from pack_lib import load_pack, resolve_field, resolve_app, resolve_table  # noq
 
 DEFAULT_APP = "03.SPMP.TIMUS"
 STATUS_FALLBACK = ["产品", "设计", "开发", "测试", "上线"]
-# 缺陷状态：抽屉只展示未验收的，点击在待启动→处理中→已完成之间循环。
+# Defect status: the drawer shows non-accepted defects and cycles 待启动 -> 处理中 -> 已完成 on click.
 BUG_FALLBACK = ["待启动", "处理中", "已完成", "已验收"]
 BUG_DONE = "已验收"
 PACK = SCRIPTS.parent / "references" / "timus-team.yaml"
 
-# 逻辑键 → 语义包字段名；平台标识统一由语义包解析，不在脚本里写死。
+# Logical key -> pack field name; platform identifiers are resolved from the pack, never hardcoded.
 LOGICAL_FIELDS = {
     "project": {"id": "project_id", "name": "project", "status": "status",
                 "unit_id": "unit_id", "unit": "unit"},
@@ -42,27 +42,27 @@ LOGICAL_FIELDS = {
     "plan": {
         "project_id": "project_id", "milestone": "milestone", "task": "task",
         "point": "points", "day_start": "start_day", "day_end": "end_day",
-        # 项目计划表用 note 承载排序序号（远端无独立优先级字段）。
+        # sys.plan stores the sort index in note (the remote table has no separate priority field).
         "role": "role", "priority": "note", "status": "status",
     },
 }
 
 
 def resolve_fields(pack: dict, app: str, table: str, logical: dict[str, str]) -> dict[str, str]:
-    """逻辑键 → 语义包字段键（sys.<域>.<字段>），校验字段已在语义包登记。"""
+    """Logical key -> pack field key (sys.<domain>.<field>), verifying the field is registered."""
     resolved = resolve_table(pack, app, table)
     available = set(pack["apps"][app]["tables"][resolved])
     out: dict[str, str] = {}
     for key, short in logical.items():
         full = short if short in available else resolved + "." + short
         if full not in available:
-            raise ValueError("{} 缺少字段 {}".format(resolved, short))
+            raise ValueError("{} is missing field {}".format(resolved, short))
         out[key] = full
     return out
 
 
 def lookup_text(value) -> str:
-    """Lookup / Formula 字段是 {"type":..,"value":[{text}]}，比纯 Text 多一层。"""
+    """Lookup / Formula values are {"type":..,"value":[{text}]}, one level deeper than plain Text."""
     if isinstance(value, dict):
         return timus_api.text(value.get("value"))
     return timus_api.text(value)
@@ -98,14 +98,14 @@ def prepare(app: str, project: str, *, prefetch: bool, pack=None, fetch=None):
         project_rows = fetch_projects()
         task_rows = []
 
-    # 卡片右下的缺陷角标与抽屉：缺陷表按任务ID 关联，量小，整表读取后前端按项目名过滤。
+    # Defect badge and drawer: defects link by task id; the table is small, so read it whole and filter by project in the UI.
     bug_rows = fetch(app_name, "sys.defect", [], list(fbug.values()))
     bugs = []
     for row in bug_rows:
         rid = str(row.get("id") or "")
         bid = timus_api.text(timus_api.get_field(row, fbug["id"]))
         task_id = timus_api.text(timus_api.get_field(row, fbug["task_id"]))
-        # 写状态要用平台记录 id（rid），业务编号（bid）只用于展示
+        # Status writes need the platform record id (rid); the business code (bid) is display-only
         if not rid or not task_id:
             continue
         bugs.append({
@@ -136,7 +136,7 @@ def prepare(app: str, project: str, *, prefetch: bool, pack=None, fetch=None):
             "status": lookup_text(timus_api.get_field(r, fproj["status"])),
         })
     if not projects:
-        raise ValueError("没有签约项目")
+        raise ValueError("no signed projects")
 
     by_project = {}
     for row in task_rows:
@@ -144,7 +144,7 @@ def prepare(app: str, project: str, *, prefetch: bool, pack=None, fetch=None):
         by_project.setdefault(pid, []).append(row)
     counts = {p["id"]: len(by_project.get(p["id"], ())) for p in projects}
 
-    # 首页卡片/徽章统计：任务数、估点合计、里程碑数、排期起止（YYYY-MM-DD）。
+    # Home card/badge stats: task count, story points, milestone count, schedule range (YYYY-MM-DD).
     stats = {}
     for p in projects:
         items = by_project.get(p["id"], ())
@@ -175,11 +175,11 @@ def prepare(app: str, project: str, *, prefetch: bool, pack=None, fetch=None):
 
     selected = project.strip()
     if selected and selected not in counts:
-        raise ValueError("指定的项目不在签约项目列表")
+        raise ValueError("the given project is not in the signed project list")
     if not selected:
         selected = min(counts, key=lambda pid: (-counts[pid], pid)) if prefetch else projects[0]["id"]
         if prefetch and not counts[selected]:
-            warnings.append("所有项目都还没有任务进度，先「导入计划」建条")
+            warnings.append("no project has task progress yet; use Import plan to create rows first")
 
     payload = {
         "projects": projects,
@@ -205,9 +205,9 @@ def prepare(app: str, project: str, *, prefetch: bool, pack=None, fetch=None):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="组装任务进度页面输入 JSON")
-    parser.add_argument("--output", required=True, help="输入 JSON 输出路径")
-    parser.add_argument("--project", default="", help="预选项目 ID；默认选任务最多的项目")
+    parser = argparse.ArgumentParser(description="assemble the task progress page input JSON")
+    parser.add_argument("--output", required=True, help="input JSON output path")
+    parser.add_argument("--project", default="", help="preselected project ID; defaults to the project with the most tasks")
     parser.add_argument("--app", default=DEFAULT_APP)
     args = parser.parse_args()
 
@@ -234,6 +234,6 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except Exception as exc:  # 不打印令牌，只给通用错误
+    except Exception as exc:  # Never print tokens; emit a generic error only
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         sys.exit(1)

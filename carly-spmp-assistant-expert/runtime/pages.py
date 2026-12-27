@@ -67,9 +67,9 @@ def assets(skill, view):
 
 
 def inject_page(html, pack, view):
-    """所有页面统一注入主题、多语种与左侧页面导航：主题先写 data-theme，i18n 后写字典，导航最后。"""
+    """Shared page injection: theme first (data-theme), then i18n dictionary, then left navigation."""
     page = page_i18n.inject(page_theme.inject(html, pack), pack)
-    return page_nav.inject(page, registry()[0], view)
+    return page_nav.inject(page, registry()[0], view, page_i18n.pack_lang(pack))
 
 
 class Page:
@@ -143,7 +143,7 @@ class Page:
         elif view == "board":
             self.tables = {build.TODO, build.UNIT, build.MEMBER}
         else:
-            raise ValueError("未知页面")
+            raise ValueError("unknown page")
 
     def allowed(self, op, data):
         if self.view == "config":
@@ -231,16 +231,16 @@ class Pages:
                 data = {}
                 if raw is not None:
                     if key != "plan":
-                        raise ValueError("仅项目计划支持导入")
+                        raise ValueError("import is only supported for project plans")
                     builder = load_builder("manage-project-plan")
                     data = builder.parse_input(raw)
                     if isinstance(data, list):
                         data = {"rows": data}
                     if not isinstance(data, dict) or not isinstance(data.get("rows", []), list):
-                        raise ValueError("项目计划须包含行数组")
+                        raise ValueError("project plan must contain a rows array")
                     selected = str(data.get("project_id") or data.get("sys.project.project_id") or "")
                     if selected and project and selected != project:
-                        raise ValueError("输入数据与指定的项目 ID 不一致")
+                        raise ValueError("input data does not match the specified project ID")
                     data = {"project_id": selected,
                             "rows": sorted(builder.normalize(data.get("rows", [])), key=lambda r:r["优先级"])}
                     if key == "plan" and selected:

@@ -24,25 +24,25 @@ def inspect():
     skills = sorted({"./skills/"+row["skill"] for row in routes.values()})
     issues = []
     if skills != sorted(registered):
-        issues.append("技能注册与路由不一致")
+        issues.append("skill registration does not match routes")
     if guide() not in (root/"AGENTS.md").read_text(encoding="utf-8"):
-        issues.append("快捷路由表未同步")
+        issues.append("quick-route table out of sync")
     pages = Pages()
     for key, row in routes.items():
         folder = root / "skills" / row["skill"]
         if not (folder / "SKILL.md").is_file():
-            issues.append(f"{key} 缺少 SKILL.md")
+            issues.append(f"{key} is missing SKILL.md")
         if "view" not in row:
             continue
         view = row["view"]
         if build.PAGE_SKILLS.get(view, finance_pages.PAGES.get(view, (row["skill"],))[0]) != row["skill"]:
-            issues.append(f"{key} 页面与技能不一致")
+            issues.append(f"{key} page does not match its skill")
         try:
             page, _ = pages.page(key)
             if any(m in page.html for m in (b"__APP_JS__", b"__DATA_JSON__", b"__PLAN_DATA__", b"__API_JS__")):
-                issues.append(f"{key} 页面未完整渲染")
+                issues.append(f"{key} page not fully rendered")
         except Exception as err:
-            issues.append(f"{key} 页面构建失败 {type(err).__name__}")
+            issues.append(f"{key} page build failed {type(err).__name__}")
     try:
         configured = bool(read_connector()["token"])
     except (SystemExit, OSError, ValueError):

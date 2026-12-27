@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""兼容任务进度的 --serve 入口，预览由 Carly 的本机服务托管。"""
+"""Legacy --serve entry for task progress; previews are hosted by the Carly local service."""
 import argparse
 import json
 import subprocess
@@ -11,7 +11,7 @@ from skill_files import load_builder
 
 
 def main():
-    parser = argparse.ArgumentParser(description="打开任务进度或导出 HTML")
+    parser = argparse.ArgumentParser(description="open the task progress page or export HTML")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--serve", action="store_true")
     mode.add_argument("--output")

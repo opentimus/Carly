@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""全局配置页：读取并写回唯一配置入口 timus-team.yaml。"""
+"""Config page: read and write the single entry point timus-team.yaml."""
 from __future__ import annotations
 
 import json
@@ -24,16 +24,16 @@ REMOTE_SYNC_PATH = "/internal/lowcode/normal/app/remoteSync/systemName"
 REMOTE_INFO_PATH = "/internal/lowcode/normal/app/info"
 REMOTE_TIMEOUT = 60
 REMOTE_LIMIT = 8 * 1024 * 1024
-# 与 timus_api 一致：直连语义包配置的网关，不使用启动终端的临时代理。
+# Same as timus_api: call the gateway from the pack config directly, ignoring shell proxy env vars.
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class ConflictError(Exception):
-    """配置文件已被其他操作修改。"""
+    """The config file was modified by another operation."""
 
 
 class RemoteError(Exception):
-    """远端本体或元数据接口异常。"""
+    """Remote ontology or metadata API failure."""
 
 
 def file_version(path: Path | None = None) -> str:
@@ -45,7 +45,7 @@ def file_version(path: Path | None = None) -> str:
 def state(path: Path | None = None) -> dict[str, Any]:
     source = Path(path) if path is not None else PACK
     if not source.is_file():
-        raise PackError("找不到配置文件：{}".format(source))
+        raise PackError("configuration file not found: {}".format(source))
     return {
         "config": load_config(str(source)),
         "version": file_version(source),
@@ -67,7 +67,7 @@ def save(config: Any, version: Any, path: Path | None = None) -> dict[str, Any]:
     source = Path(path) if path is not None else PACK
     validate_config(config)
     if not isinstance(version, str) or version != file_version(source):
-        raise ConflictError("配置已被其他操作修改，请刷新页面后再保存")
+        raise ConflictError("configuration was changed by another operation; refresh the page before saving")
     write_config(str(source), config)
     return {"ok": True, "version": file_version(source)}
 
@@ -90,18 +90,18 @@ def _post_json(base: str, token: str, path: str, payload: dict[str, Any]) -> dic
                 detail = str(parsed.get("errorMessage") or parsed.get("message") or "")
         except (UnicodeDecodeError, ValueError, OSError):
             pass
-        raise RemoteError("远端接口返回 HTTP {}{}".format(error.code, "：" + detail[:200] if detail else ""))
+        raise RemoteError("remote API returned HTTP {}{}".format(error.code, ": " + detail[:200] if detail else ""))
     except (urllib.error.URLError, OSError) as error:
         reason = getattr(error, "reason", error)
-        raise RemoteError("无法连接远端接口：{}".format(reason))
+        raise RemoteError("cannot reach the remote API: {}".format(reason))
     if len(body) > REMOTE_LIMIT:
-        raise RemoteError("远端响应内容过大")
+        raise RemoteError("remote response too large")
     try:
         data = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        raise RemoteError("远端接口返回了非 JSON 内容")
+        raise RemoteError("remote API returned non-JSON content")
     if not isinstance(data, dict):
-        raise RemoteError("远端接口返回格式异常")
+        raise RemoteError("unexpected remote API response format")
     return data
 
 
@@ -113,15 +113,15 @@ def fetch_remote(team_code: str) -> list[Any]:
     base = str(connector.get("base") or "").strip()
     token = str(connector.get("token") or "").strip()
     if not base or not token:
-        raise RemoteError("未解析到连接器地址或令牌")
+        raise RemoteError("connector URL or token not resolved")
     _post_json(base, token, REMOTE_SYNC_PATH, {"teamCode": team_code})
     info = _post_json(base, token, REMOTE_INFO_PATH, {"teamCode": team_code})
     data = info.get("data")
     if not isinstance(data, dict):
-        raise RemoteError("远端元数据响应缺少 data")
+        raise RemoteError("remote metadata response has no data")
     tables = data.get("tableConfigList")
     if not isinstance(tables, list) or not tables:
-        raise RemoteError("远端元数据未返回任何数据表")
+        raise RemoteError("remote metadata returned no tables")
     return tables
 
 
@@ -137,11 +137,11 @@ def _hash4(text: str) -> str:
 
 
 def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]) -> dict[str, Any]:
-    """把远端中文表结构同步进 schema 2 配置：命中 source 沿用系统键，未命中生成 unknown_ 占位并标记待确认。"""
+    """Merge remote Chinese schema into schema 2 config: keep the sys key when source matches, otherwise create an unknown_ placeholder marked pending."""
     metadata = config.get("metadata")
     apps = metadata.get("apps") if isinstance(metadata, dict) else None
     if not isinstance(apps, dict) or app_name not in apps:
-        raise PackError("未知应用：{}".format(app_name))
+        raise PackError("unknown app: {}".format(app_name))
     app = apps[app_name]
     old_sources = app.get("sources") if isinstance(app.get("sources"), dict) else {}
     old_tables = app.get("tables") if isinstance(app.get("tables"), dict) else {}
@@ -164,21 +164,21 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
     pending: list[str] = []
     for item in remote_tables:
         if not isinstance(item, dict):
-            raise RemoteError("远端数据表配置格式异常")
+            raise RemoteError("remote table metadata has an unexpected format")
         table_source = str(item.get("name") or "").strip()
         table_id = str(item.get("id") or "").strip()
         if not table_source or not table_id:
-            raise RemoteError("远端数据表缺少名称或 ID")
+            raise RemoteError("remote table is missing its name or ID")
         if table_source in sources.values():
-            raise RemoteError("远端数据表重复：{}".format(table_source))
+            raise RemoteError("duplicate remote table: {}".format(table_source))
         table_key = old_table_by_source.get(table_source)
         if not table_key:
             table_key = "sys.unknown_" + _hash4(table_source)
             if table_key in tables:
-                raise RemoteError("远端数据表键冲突：{}".format(table_source))
+                raise RemoteError("remote table key conflict: {}".format(table_source))
         raw_fields = item.get("fieldConfigList")
         if not isinstance(raw_fields, list) or not raw_fields:
-            raise RemoteError("远端数据表 {} 缺少字段".format(table_source))
+            raise RemoteError("remote table {} has no fields".format(table_source))
         fields: list[str] = []
         types: dict[str, str] = {}
         for field in raw_fields:
@@ -187,9 +187,9 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
             name = str(field.get("name") or "").strip()
             kind = str(field.get("type") or "").strip()
             if not name or not kind:
-                raise RemoteError("远端数据表 {} 存在缺少名称或类型的字段".format(table_source))
+                raise RemoteError("remote table {} has a field without name or type".format(table_source))
             if name in {sources.get(fk) for fk in fields}:
-                raise RemoteError("远端数据表 {} 存在重复字段：{}".format(table_source, name))
+                raise RemoteError("remote table {} has a duplicate field: {}".format(table_source, name))
             field_key = old_field_by_source.get(table_key, {}).get(name)
             is_new = False
             if not field_key:
@@ -212,13 +212,13 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
                     kept = [item for item in old_options.get(field_key, []) if item in values]
                     options[field_key] = kept + [item for item in values if item not in kept]
         if not fields:
-            raise RemoteError("远端数据表 {} 没有可用字段".format(table_source))
+            raise RemoteError("remote table {} has no usable fields".format(table_source))
         tables[table_key] = fields
         table_ids[table_key] = table_id
         field_types[table_key] = types
         sources[table_key] = table_source
     if not tables:
-        raise RemoteError("远端元数据未返回任何数据表")
+        raise RemoteError("remote metadata returned no tables")
 
     i18n: dict[str, dict[str, dict[str, str]]] = {}
     for table_key, field_map in old_i18n.items():
@@ -272,20 +272,20 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
 def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str, Any]:
     source = Path(path) if path is not None else PACK
     if not isinstance(version, str) or version != file_version(source):
-        raise ConflictError("配置已被其他操作修改，请刷新页面后再同步")
+        raise ConflictError("configuration was changed by another operation; refresh the page before syncing")
     config = load_config(str(source))
     apps = config["metadata"]["apps"]
     target = app_name or next(iter(apps))
     if target not in apps:
-        raise PackError("未知应用：{}".format(target))
+        raise PackError("unknown app: {}".format(target))
     team_code = str(apps[target].get("team_code") or "").strip()
     if not team_code:
-        raise PackError("应用 {} 缺少 team_code".format(target))
+        raise PackError("app {} is missing team_code".format(target))
     remote_tables = fetch_remote(team_code)
     merge_remote(config, target, remote_tables)
     validate_config(config, allow_pending=True)
     if version != file_version(source):
-        raise ConflictError("配置已被其他操作修改，请刷新页面后再同步")
+        raise ConflictError("configuration was changed by another operation; refresh the page before syncing")
     write_config(str(source), config)
     app = config["metadata"]["apps"][target]
     return {
@@ -311,7 +311,7 @@ def main() -> int:
         else:
             print(json.dumps(data, ensure_ascii=False, indent=2))
     except (BuildError, PackError, OSError) as err:
-        print("配置失败：{}".format(err), file=sys.stderr)
+        print("configuration failed: {}".format(err), file=sys.stderr)
         return 2
     return 0
 

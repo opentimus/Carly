@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成独立页面。在线预览统一使用 Carly Runtime。"""
+"""Build standalone pages. Online previews always go through the Carly runtime."""
 from __future__ import annotations
 
 import argparse
@@ -58,7 +58,7 @@ def _members(pack: dict[str, Any]) -> list[dict[str, str]]:
     items = [{"label": name, "value": open_id}
              for name, open_id in pack["apps"][APP]["members"].items() if name and open_id]
     if not items:
-        raise BuildError("语义包 members 为空")
+        raise BuildError("semantic pack members list is empty")
     return items
 
 
@@ -68,7 +68,7 @@ def _board(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
     fields.update(_fields(pack, TODO, ("points", "created", "priority"), required=False))
     statuses = table_options(pack, APP, TODO, fields.get("status", ""))
     if not statuses:
-        raise BuildError("语义包缺少 {} 的 status 枚举".format(TODO))
+        raise BuildError("semantic pack has no status options for {}".format(TODO))
     return {
         "title": args.title, "subtitle": "",
         "columns": [{"key": "task", "label": "待办"}], "rows": [],
@@ -108,7 +108,7 @@ def _defect(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
     statuses = table_options(pack, APP, DEFECT, fields["status"])
     levels = table_options(pack, APP, DEFECT, fields["level"])
     if not statuses or not levels:
-        raise BuildError("语义包缺少缺陷状态或问题级别枚举")
+        raise BuildError("semantic pack has no defect status or issue level options")
     return {
         "title": args.title,
         "defect": {
@@ -149,7 +149,7 @@ def _customer(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
         if "status" in fields:
             options = table_options(pack, APP, table, fields["status"])
             if not options:
-                raise BuildError(f"语义包缺少{table}的状态枚举")
+                raise BuildError(f"semantic pack has no status options for {table}")
             cards["statuses"][key] = options
     item = billing_item(pack)
     cards["pricing"] = {
@@ -190,7 +190,7 @@ def _project(args, pack):
         if key == "project":
             options = table_options(pack, APP, table, fields["status"])
             if not options:
-                raise BuildError(f"语义包缺少{table}的状态枚举")
+                raise BuildError(f"semantic pack has no status options for {table}")
             cards["statuses"]["project"] = options
     item = billing_item(pack)
     cards["pricing"]["itemId"] = item["id"]
@@ -199,7 +199,7 @@ def _project(args, pack):
     return {"title": args.title, "subtitle": "", "cards": cards}
 
 def customer_writes(cards: dict[str, Any]) -> dict:
-    """按表及操作限定卡片页可提交的字段，组织单元仅供查询。"""
+    """Whitelist card-page write fields by table and operation; org units are read-only."""
     writes = {}
     for key, roles in (
         ("channel", ("channel", "contact", "note")),
@@ -219,17 +219,17 @@ BUILDERS = {"board": _board, "master": _directory, "organization": _directory, "
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="生成待办、主数据、客户项目或缺陷管理页面")
+    parser = argparse.ArgumentParser(description="generate a todo, master data, customer/project or defect page")
     parser.add_argument("command", choices=BUILDERS)
     parser.add_argument("--output")
     parser.add_argument("--template")
     parser.add_argument("--title")
-    parser.add_argument("--cred", action="store_true", help="导出本机凭据，仅限仓库外目录")
-    parser.add_argument("--serve", action="store_true", help="返回统一服务的页面 URL")
+    parser.add_argument("--cred", action="store_true", help="export local credentials; only allowed outside the repository")
+    parser.add_argument("--serve", action="store_true", help="return the page URL from the shared service")
     parser.add_argument("--relay-port", type=int, default=47831)
     parser.add_argument("--no-check", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-cache", action="store_true")
-    parser.add_argument("--no-force", action="store_true", help="已存在时拒绝覆盖")
+    parser.add_argument("--no-force", action="store_true", help="refuse to overwrite an existing file")
     parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     view = args.command
@@ -250,7 +250,7 @@ def main() -> int:
         print(str(err), file=sys.stderr)
         return 2
     except (BuildError, PackError, OSError, subprocess.CalledProcessError, KeyError) as err:
-        print("生成失败：{}".format(err), file=sys.stderr)
+        print("generation failed: {}".format(err), file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False))
     return 0

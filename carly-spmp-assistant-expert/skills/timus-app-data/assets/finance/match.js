@@ -1,4 +1,4 @@
-// 按记账 ID 关联。无记账 ID、方向不符的实收实付留待认领。
+// Link by ledger ID. Actual cash in/out without ledger ID or with mismatched direction awaits claim.
 function matchCash(records, cashes) {
   const byNo = new Map();
   for (const r of records) {
@@ -17,7 +17,7 @@ function matchCash(records, cashes) {
   return byNo;
 }
 
-// 三个收付视图共享同一次解析和同一匹配口径。
+// Three ledger views share the same parse pass and same matching rules.
 async function loadAccounts(){
   const [catalog, ledger, cash] = await Promise.all([priceCatalog(),readRows(D.ledger),readRows(D.cash)]);
   const records = ledger.map(row=>{

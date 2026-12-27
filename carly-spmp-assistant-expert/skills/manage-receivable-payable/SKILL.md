@@ -1,9 +1,9 @@
 ---
 name: manage-receivable-payable
-description: 应收应付、收付进度、到期日历、按项目定价批量创建应收应付。（EN：receivables/payables progress, due calendar, batch create）
+description: Receivables/payables, receipt and payment progress, due calendar, and batch creation of receivables/payables from project pricing.（ZH：应收应付、收付进度、到期日历、按项目定价批量创建应收应付。）
 
 ---
 
-`python3 -S runtime/open.py ar`，仅用 iab 打开，复用同地址页。
+`python3 -S runtime/open.py ar`, open with the built-in browser (iab) only, reusing the page at the same address.
 
-按项目查月历和进度。新增只写 SPMP 定价 ID、收支类型、数量、截止日。单价和项目由平台关联，金额取公式。批量中断先核对成功项和待核实项。禁止删除。
+Query the monthly calendar and progress by project. Creating a record only writes the SPMP pricing ID, receipt/payment type, quantity and due date. The unit price and project are linked by the platform and the amount comes from a formula. When a batch is interrupted, verify the successful items and the pending items first. Deletion is forbidden.

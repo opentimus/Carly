@@ -1,11 +1,11 @@
 ---
 name: manage-project
-description: 管理签约项目，创建关联客户和交付单元的项目，编辑项目并维护项目定价标准明细。（EN：contracted projects, customers, delivery units）
+description: Manage contracted projects, create projects linked to a customer and a delivery unit, edit projects and maintain project pricing standard details.（ZH：管理签约项目，创建关联客户和交付单元的项目，编辑项目并维护项目定价标准明细。）
 
 ---
 
-`python3 -S runtime/open.py project`，仅用 iab 打开，复用同地址页。
+`python3 -S runtime/open.py project`, open with the built-in browser (iab) only, reusing the page at the same address.
 
-项目列表右上角可签约新项目，须选择客户、交付单元并填写项目名称和状态。保存到「签约项目」表，回查自动生成的项目 ID。项目卡片可编辑项目；点击卡片进入详情维护定价标准明细。
+The top right of the project list signs a new project, which requires a customer, a delivery unit, a project name and a status. It is saved to the 「签约项目」 (Contracted project) table and the auto-generated project ID is read back. A project card can edit the project; clicking a card opens the detail to maintain pricing standard details.
 
-新增定价明细固定写入全局配置 `timus-team.yaml` 初始化配置 `init.billing_item` 中的计费项（当前为 `TJF-400` 产品开发-开发服务）和当前项目 ID。支持一次新增多条计费子项及单价，同一项目下计费子项不可重复，单价必须大于 0。已有定价仅可修改计费子项和单价，不变更计费项及项目归属。只提交变更字段，无删除入口。保存部分失败时保留未保存行；写入结果未知先刷新核对，禁止自动补写。
+New pricing details always write the billing item from `init.billing_item` in the global config `timus-team.yaml` (currently `TJF-400` 产品开发-开发服务 (product development - development service)) and the current project ID. Several billing sub-items and unit prices can be added at once; billing sub-items must be unique within a project and the unit price must be greater than 0. Existing pricing only allows changing billing sub-items and unit prices, never the billing item or the project it belongs to. Only changed fields are submitted and there is no delete entry. When a save partially fails the unsaved rows are kept; when the write result is unknown, refresh and verify first, and never write automatically.

@@ -59,7 +59,7 @@ async function readRows(table) {
   throw new Error(table.table_name+" 分页未完成，请刷新核对");
 }
 
-// 分类路径仅供展示。交易按定价 ID 关联，不能用多个子项共用的计费项 ID 配对。
+// Category path is display-only. Transactions link by pricing ID, not by billing item ID shared by multiple sub-items.
 async function priceCatalog() {
   const rows = await readRows(D.prices);
   const nodes = new Map(), bills = new Map(), prices = new Map(), counts = new Map();

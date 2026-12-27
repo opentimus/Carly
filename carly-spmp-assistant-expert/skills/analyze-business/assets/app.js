@@ -33,7 +33,7 @@ function yearSet(){
   recs.forEach(r=>{if(r.deadline) s.add(Number(r.deadline.slice(0,4)));});
   return [...s].filter(y=>y>1990).sort((a,b)=>a-b);
 }
-/* 可浏览范围：数据年份 ∪ 当年，并向前后各留 1 年空档，便于翻到空年份也不会"卡住" */
+/* Browsable range: data years ∪ current year, with a 1-year buffer on each side so paging to an empty year never "gets stuck" */
 function yearRange(){
   const ys=years;
   const now=new Date().getFullYear();
@@ -69,7 +69,7 @@ async function loadAll(){
           if(!cid)return;
           projectMeta.set(cid,{customer:textOf(map[f.customer]).trim(),name:textOf(map[f.project]).trim(),unit:textOf(map[f.unit]).trim()});
         });
-      }catch(e){/* 签约项目只读失败时退回仅显示项目编号 */}
+      }catch(e){/* If reading contracted projects fails, fall back to showing only the project ID */}
     }
     loaded=true;
     render();
@@ -189,7 +189,7 @@ function renderAging(rows,date){
 function renderChart(rows){
   const months=Array.from({length:12},()=>[]);
   for(const r of rows)months[Number(r.deadline.slice(5,7))-1]?.push(r);
-  /* 一根柱子 = 一个方向：柱子高度为应收/应付，内部填充为实收/实付 */
+  /* One bar = one direction: bar height is receivable/payable, inner fill is actual cash in/out */
   const cssVar=(name,fallback)=>{
     try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback}catch(e){return fallback}
   };
@@ -342,7 +342,7 @@ function drRow(r){
     +'<div class="dc-cash" hidden>'+cashHtml+'</div>'
     +'</article>';
 }
-/* 按客户分组，附组内小计，便于同客户多笔扫读 */
+/* Group by customer with subtotal per group, so multiple entries per customer are easy to scan */
 function detailBlocks(rows){
   const groups=new Map();
   rows.forEach(r=>{

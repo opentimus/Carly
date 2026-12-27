@@ -1,10 +1,11 @@
-"""语义包解析与写回：metadata 元数据、init 初始化配置（schema 2）。
+"""Read and write the semantic pack: metadata, init config (schema 2).
 
-schema 2 约定：
-- 表键 sys.<domain>，字段键 sys.<domain>.<field>；代码内只用系统键。
-- source 字段登记平台中文表名 / 中文列名（S.xxx），只在边界翻译时使用。
-- 中文标签由 source 推导（表取原值，字段去掉 S. 前缀），英文标签存在 en；ja/ko 预留，允许出现但不校验、不展示。
-- pending 字段为同步时未知中文名生成的占位键，配置保存前必须人工确认改名。
+Schema 2 rules:
+- Table keys are sys.<domain>, field keys sys.<domain>.<field>; code uses system keys only.
+- source registers the platform Chinese table/column name (S.xxx) and is used at the translation boundary only.
+- The Chinese label derives from source (table as-is, field without the S. prefix); the English label lives in en.
+  ja/ko are reserved: accepted if present, neither validated nor displayed.
+- pending marks placeholder fields created for unknown Chinese names during sync; they must be renamed before saving.
 """
 from __future__ import annotations
 
@@ -29,11 +30,11 @@ FORM_KEY = "表单"
 TABLE_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*$")
 FIELD_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 PLACEHOLDER_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.unknown_[0-9a-f]{4}$")
-DEFAULT_HEADER = "# 系统字段键为 sys.<域>.<字段>，source 登记平台中文表名/列名（S.xxx），仅用于边界翻译。"
+DEFAULT_HEADER = "# System field keys use sys.<domain>.<field>; source registers the platform Chinese table/column name (S.xxx) for boundary translation only."
 
 
 class PackError(ToolError):
-    """语义包格式不合法。"""
+    """Invalid semantic pack format."""
 
 
 def unquote(value: str) -> str:
@@ -54,12 +55,12 @@ def unquote(value: str) -> str:
 def split_list(value: str) -> list[str]:
     items = [unquote(part) for part in str(value).split("|")]
     if any(not item for item in items):
-        raise PackError("列表不能含空项：{}".format(value))
+        raise PackError("list item cannot be empty: {}".format(value))
     return items
 
 
 def is_placeholder(value: str) -> bool:
-    """示例 / 占位编码：空、TODO_*、tblDemo*、*_RECORD_*、<...>。"""
+    """Sample / placeholder codes: empty, TODO_*, tblDemo*, *_RECORD_*, <...>."""
     text = str(value).strip()
     upper = text.upper()
     return (not text or upper.startswith("TODO_") or text.startswith("tblDemo")
@@ -69,15 +70,15 @@ def is_placeholder(value: str) -> bool:
 def resolve_name(mapping: dict[str, str], token: str, kind: str) -> str:
     key = (token or "").strip().casefold()
     if not key:
-        raise PackError("未指定{}".format(kind))
+        raise PackError("missing {}".format(kind))
     if key in mapping:
         return mapping[key]
     hits = {name for alias, name in mapping.items() if key in alias}
     if len(hits) == 1:
         return hits.pop()
     if len(hits) > 1:
-        raise PackError("{}「{}」匹配多个：{}。请明确指定".format(kind, token, "、".join(sorted(hits))))
-    raise PackError("未知{}「{}」。可用：{}".format(kind, token, "、".join(sorted(set(mapping.values()))) or "(空)"))
+        raise PackError("{} \"{}\" matches several: {}; be more specific".format(kind, token, ", ".join(sorted(hits))))
+    raise PackError("unknown {} \"{}\". Available: {}".format(kind, token, ", ".join(sorted(set(mapping.values()))) or "(empty)"))
 
 
 def _entries(text: str) -> list[tuple[int, int, str]]:
@@ -86,14 +87,14 @@ def _entries(text: str) -> list[tuple[int, int, str]]:
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
         if "\t" in raw[:len(raw) - len(raw.lstrip())]:
-            raise PackError("第 {} 行缩进不能使用制表符".format(lineno))
+            raise PackError("line {}: indentation must not use tabs".format(lineno))
         stripped = raw.lstrip(" ")
         indent = len(raw) - len(stripped)
         if indent % 2:
-            raise PackError("第 {} 行缩进须为 2 的倍数".format(lineno))
+            raise PackError("line {}: indentation must be a multiple of 2".format(lineno))
         content = stripped.rstrip()
         if ":" not in content:
-            raise PackError("第 {} 行缺少冒号：{}".format(lineno, content))
+            raise PackError("line {}: missing colon: {}".format(lineno, content))
         entries.append((lineno, indent, content))
     return entries
 
@@ -105,15 +106,15 @@ def _parse_block(entries: list[tuple[int, int, str]], pos: int, indent: int) -> 
         if current < indent:
             break
         if current > indent:
-            raise PackError("第 {} 行缩进不属于任何段：{}".format(lineno, content))
+            raise PackError("line {}: indentation does not belong to any block: {}".format(lineno, content))
         raw_key, sep, raw_value = content.partition(":")
         if not sep:
-            raise PackError("第 {} 行缺少冒号：{}".format(lineno, content))
+            raise PackError("line {}: missing colon: {}".format(lineno, content))
         key = unquote(raw_key.strip())
         if not key:
-            raise PackError("第 {} 行键为空".format(lineno))
+            raise PackError("line {}: empty key".format(lineno))
         if key in result:
-            raise PackError("第 {} 行重复键：{}".format(lineno, key))
+            raise PackError("line {}: duplicate key: {}".format(lineno, key))
         value = raw_value.strip()
         if value:
             result[key] = unquote(value)
@@ -121,9 +122,9 @@ def _parse_block(entries: list[tuple[int, int, str]], pos: int, indent: int) -> 
             continue
         child_pos = pos + 1
         if child_pos >= len(entries) or entries[child_pos][1] <= current:
-            raise PackError("第 {} 行块 {} 不能为空".format(lineno, key))
+            raise PackError("line {}: block {} cannot be empty".format(lineno, key))
         if entries[child_pos][1] != current + 2:
-            raise PackError("第 {} 行缩进应为 {} 个空格".format(entries[child_pos][0], current + 2))
+            raise PackError("line {}: indentation must be {} spaces".format(entries[child_pos][0], current + 2))
         child, pos = _parse_block(entries, child_pos, current + 2)
         result[key] = child
     return result, pos
@@ -131,13 +132,13 @@ def _parse_block(entries: list[tuple[int, int, str]], pos: int, indent: int) -> 
 
 def _scalar(value: Any, context: str) -> str:
     if isinstance(value, dict) or value is None:
-        raise PackError("{} 须为字符串".format(context))
+        raise PackError("{} must be a string".format(context))
     return str(value)
 
 
 def _mapping(value: Any, context: str) -> dict[str, Any]:
     if not isinstance(value, dict):
-        raise PackError("{} 须为映射".format(context))
+        raise PackError("{} must be a mapping".format(context))
     return value
 
 
@@ -145,9 +146,9 @@ def _string_map(value: Any, context: str) -> dict[str, str]:
     source = _mapping(value, context)
     result: dict[str, str] = {}
     for key, item in source.items():
-        name = _scalar(key, context + " 的键")
+        name = _scalar(key, context + " key")
         if not name.strip():
-            raise PackError("{} 的键不能为空".format(context))
+            raise PackError("{} has an empty key".format(context))
         result[name] = _scalar(item, "{}.{}".format(context, name))
     return result
 
@@ -156,9 +157,9 @@ def _lang_map(value: Any, context: str) -> dict[str, str]:
     source = _mapping(value, context)
     result: dict[str, str] = {}
     for lang, text in source.items():
-        code = _scalar(lang, context + " 的语种")
+        code = _scalar(lang, context + " language")
         if code not in LANGUAGES:
-            raise PackError("{} 不支持语种 {}，可用：{}".format(context, code, "/".join(LANGUAGES)))
+            raise PackError("{} does not support language {}, available: {}".format(context, code, "/".join(LANGUAGES)))
         result[code] = _scalar(text, "{}.{}".format(context, code))
     return result
 
@@ -167,11 +168,11 @@ def _option_i18n_map(value: Any, context: str) -> dict[str, dict[str, dict[str, 
     source = _mapping(value, context)
     result: dict[str, dict[str, dict[str, str]]] = {}
     for key_name, raw_options in source.items():
-        key = _scalar(key_name, context + " 的键")
+        key = _scalar(key_name, context + " key")
         options_raw = _mapping(raw_options, "{}.{}".format(context, key))
         options: dict[str, dict[str, str]] = {}
         for option_name, raw_langs in options_raw.items():
-            option = _scalar(option_name, "{}.{} 的选项".format(context, key))
+            option = _scalar(option_name, "{}.{} options".format(context, key))
             options[option] = _lang_map(raw_langs, "{}.{}.{}".format(context, key, option))
         result[key] = options
     return result
@@ -183,7 +184,7 @@ def _as_bool(value: Any, context: str) -> bool:
         return True
     if text in ("false", "no", "0", ""):
         return False
-    raise PackError("{} 须为 true 或 false".format(context))
+    raise PackError("{} must be true or false".format(context))
 
 
 APP_KEYS = ("team_code", "tables", "option_i18n", "roles", "members")
@@ -195,89 +196,89 @@ def _normalize_apps(value: Any) -> dict[str, dict[str, Any]]:
     source = _mapping(value, "metadata.apps")
     apps: dict[str, dict[str, Any]] = {}
     for app_name, raw_app in source.items():
-        app_key = _scalar(app_name, "metadata.apps 的应用名")
+        app_key = _scalar(app_name, "metadata.apps app name")
         if not app_key.strip():
-            raise PackError("metadata.apps 的应用名不能为空")
+            raise PackError("metadata.apps app name cannot be empty")
         if app_key in apps:
-            raise PackError("重复应用：{}".format(app_key))
-        app_raw = _mapping(raw_app, "应用 {}".format(app_key))
+            raise PackError("duplicate app: {}".format(app_key))
+        app_raw = _mapping(raw_app, "app {}".format(app_key))
         unknown = set(app_raw) - set(APP_KEYS)
         if unknown:
-            raise PackError("应用 {} 未知段 {}，可用：{}".format(
+            raise PackError("app {} has unknown section {}, available: {}".format(
                 app_key, "、".join(sorted(unknown)), "/".join(APP_KEYS)))
         app: dict[str, Any] = {
-            "team_code": _scalar(app_raw.get("team_code", ""), "应用 {}.team_code".format(app_key)),
+            "team_code": _scalar(app_raw.get("team_code", ""), "app {}.team_code".format(app_key)),
             "tables": {}, "table_ids": {}, "field_types": {}, "i18n": {},
             "options": {}, "option_i18n": {}, "roles": {}, "members": {},
             "sources": {}, "pending": [],
         }
-        tables_raw = _mapping(app_raw.get("tables", {}), "应用 {}.tables".format(app_key))
+        tables_raw = _mapping(app_raw.get("tables", {}), "app {}.tables".format(app_key))
         for table_key, raw_table in tables_raw.items():
-            key = _scalar(table_key, "应用 {}.tables 的表键".format(app_key))
+            key = _scalar(table_key, "app {}.tables table key".format(app_key))
             if not TABLE_KEY_RE.match(key):
-                raise PackError("应用 {} 的表键 {} 须形如 sys.<domain>".format(app_key, key))
-            record = _mapping(raw_table, "应用 {}.tables.{}".format(app_key, key))
+                raise PackError("app {} table key {} must look like sys.<domain>".format(app_key, key))
+            record = _mapping(raw_table, "app {}.tables.{}".format(app_key, key))
             extra = set(record) - set(TABLE_KEYS)
             if extra:
-                raise PackError("应用 {} / {} 未知键 {}，可用：{}".format(
+                raise PackError("app {} / {} has unknown key {}, available: {}".format(
                     app_key, key, "、".join(sorted(extra)), "/".join(TABLE_KEYS)))
-            table_source = _scalar(record.get("source", ""), "应用 {}.tables.{}.source".format(app_key, key)).strip()
+            table_source = _scalar(record.get("source", ""), "app {}.tables.{}.source".format(app_key, key)).strip()
             if not table_source:
-                raise PackError("应用 {} / {} 缺少 source（平台表名）".format(app_key, key))
+                raise PackError("app {} / {} is missing source (platform table name)".format(app_key, key))
             if table_source in {app["sources"].get(x) for x in app["tables"]}:
-                raise PackError("应用 {} 的表 source {} 重复".format(app_key, table_source))
+                raise PackError("app {} has duplicate table source {}".format(app_key, table_source))
             app["sources"][key] = table_source
-            table_id = _scalar(record.get("table_id", ""), "应用 {}.tables.{}.table_id".format(app_key, key)).strip()
+            table_id = _scalar(record.get("table_id", ""), "app {}.tables.{}.table_id".format(app_key, key)).strip()
             if table_id:
                 app["table_ids"][key] = table_id
-            langs = {lang: _scalar(record[lang], "应用 {}.tables.{}.{}".format(app_key, key, lang))
+            langs = {lang: _scalar(record[lang], "app {}.tables.{}.{}".format(app_key, key, lang))
                      for lang in LANGUAGES if lang in record}
             if langs:
                 app["i18n"][key] = {FORM_KEY: langs}
-            fields_raw = _mapping(record.get("fields", {}), "应用 {}.tables.{}.fields".format(app_key, key))
+            fields_raw = _mapping(record.get("fields", {}), "app {}.tables.{}.fields".format(app_key, key))
             if not fields_raw:
-                raise PackError("应用 {} / {} 的字段列表不能为空".format(app_key, key))
+                raise PackError("app {} / {} field list cannot be empty".format(app_key, key))
             fields: list[str] = []
             types: dict[str, str] = {}
             for field_key, raw_field in fields_raw.items():
-                fk = _scalar(field_key, "应用 {} / {} 的字段键".format(app_key, key))
+                fk = _scalar(field_key, "app {} / {} field key".format(app_key, key))
                 if not FIELD_KEY_RE.match(fk) or not fk.startswith(key + "."):
-                    raise PackError("应用 {} / {} 的字段键 {} 须形如 {}.<field>".format(app_key, key, fk, key))
+                    raise PackError("app {} / {} field key {} must look like {}.<field>".format(app_key, key, fk, key))
                 if fk in fields:
-                    raise PackError("应用 {} / {} 的字段不能重复".format(app_key, key))
-                fld = _mapping(raw_field, "应用 {} / {}".format(app_key, fk))
+                    raise PackError("app {} / {} has duplicate fields".format(app_key, key))
+                fld = _mapping(raw_field, "app {} / {}".format(app_key, fk))
                 fx = set(fld) - set(FIELD_KEYS)
                 if fx:
-                    raise PackError("应用 {} / {} 未知键 {}，可用：{}".format(
+                    raise PackError("app {} / {} has unknown key {}, available: {}".format(
                         app_key, fk, "、".join(sorted(fx)), "/".join(FIELD_KEYS)))
-                fsource = _scalar(fld.get("source", ""), "应用 {}.{}.source".format(app_key, fk)).strip()
+                fsource = _scalar(fld.get("source", ""), "app {}.{}.source".format(app_key, fk)).strip()
                 if not fsource.startswith("S.") or len(fsource) <= 2:
-                    raise PackError("应用 {} / {} 的 source 须形如 S.<平台列名>".format(app_key, fk))
+                    raise PackError("app {} / {} source must look like S.<platform column>".format(app_key, fk))
                 if fsource in {app["sources"].get(x) for x in fields}:
-                    raise PackError("应用 {} / {} 的字段 source {} 重复".format(app_key, key, fsource))
+                    raise PackError("app {} / {} has duplicate field source {}".format(app_key, key, fsource))
                 app["sources"][fk] = fsource
-                ftype = _scalar(fld.get("type", ""), "应用 {}.{}.type".format(app_key, fk)).strip()
+                ftype = _scalar(fld.get("type", ""), "app {}.{}.type".format(app_key, fk)).strip()
                 if not ftype:
-                    raise PackError("应用 {} / {} 缺少 type".format(app_key, fk))
+                    raise PackError("app {} / {} is missing type".format(app_key, fk))
                 types[fk] = ftype
                 if "options" in fld:
-                    app["options"][fk] = split_list(_scalar(fld["options"], "应用 {}.{}.options".format(app_key, fk)))
-                if "pending" in fld and _as_bool(fld["pending"], "应用 {}.{}.pending".format(app_key, fk)):
+                    app["options"][fk] = split_list(_scalar(fld["options"], "app {}.{}.options".format(app_key, fk)))
+                if "pending" in fld and _as_bool(fld["pending"], "app {}.{}.pending".format(app_key, fk)):
                     app["pending"].append(fk)
-                flangs = {lang: _scalar(fld[lang], "应用 {}.{}.{}".format(app_key, fk, lang))
+                flangs = {lang: _scalar(fld[lang], "app {}.{}.{}".format(app_key, fk, lang))
                           for lang in LANGUAGES if lang in fld}
                 if flangs:
                     app["i18n"].setdefault(key, {})[fk] = flangs
                 fields.append(fk)
             app["tables"][key] = fields
             app["field_types"][key] = types
-        app["option_i18n"] = _option_i18n_map(app_raw.get("option_i18n", {}), "应用 {}.option_i18n".format(app_key))
-        roles_raw = _mapping(app_raw.get("roles", {}), "应用 {}.roles".format(app_key))
+        app["option_i18n"] = _option_i18n_map(app_raw.get("option_i18n", {}), "app {}.option_i18n".format(app_key))
+        roles_raw = _mapping(app_raw.get("roles", {}), "app {}.roles".format(app_key))
         for table_key, raw_roles in roles_raw.items():
             if table_key not in app["tables"]:
-                raise PackError("应用 {} 的 roles 表 {} 未在 tables 登记".format(app_key, table_key))
-            app["roles"][table_key] = _string_map(raw_roles, "应用 {}.roles.{}".format(app_key, table_key))
-        app["members"] = _string_map(app_raw.get("members", {}), "应用 {}.members".format(app_key))
+                raise PackError("app {} roles table {} is not registered in tables".format(app_key, table_key))
+            app["roles"][table_key] = _string_map(raw_roles, "app {}.roles.{}".format(app_key, table_key))
+        app["members"] = _string_map(app_raw.get("members", {}), "app {}.members".format(app_key))
         apps[app_key] = app
     return apps
 
@@ -289,9 +290,9 @@ def _normalize_init(value: Any) -> dict[str, Any]:
         if isinstance(item, dict):
             return {str(key): clean(val, "{}.{}".format(context, key)) for key, val in item.items()}
         if isinstance(item, list):
-            raise PackError("{} 不支持列表值".format(context))
+            raise PackError("{} does not accept list values".format(context))
         if item is None:
-            raise PackError("{} 不能为空值".format(context))
+            raise PackError("{} cannot be empty".format(context))
         return str(item)
 
     result = {str(key): clean(val, "init.{}".format(key)) for key, val in source.items()}
@@ -305,22 +306,22 @@ def _normalize_init(value: Any) -> dict[str, Any]:
 def parse_config_text(text: str) -> dict[str, Any]:
     entries = _entries(text)
     if not entries:
-        raise PackError("语义包为空")
+        raise PackError("semantic pack is empty")
     if entries[0][1] != 0:
-        raise PackError("第 {} 行顶层缩进须为 0".format(entries[0][0]))
+        raise PackError("line {}: top-level indentation must be 0".format(entries[0][0]))
     root, pos = _parse_block(entries, 0, 0)
     if pos != len(entries):
-        raise PackError("第 {} 行缩进异常".format(entries[pos][0]))
+        raise PackError("line {}: unexpected indentation".format(entries[pos][0]))
     unknown = set(root) - {"schema", "metadata", "init"}
     if unknown:
-        raise PackError("未知顶层段 {}，仅支持 schema / metadata / init".format("、".join(sorted(unknown))))
+        raise PackError("unknown top-level section {}; only schema / metadata / init are supported".format(", ".join(sorted(unknown))))
     version = _scalar(root.get("schema", ""), "schema").strip()
     if version != SCHEMA:
-        raise PackError("语义包 schema 须为 {}，实际为「{}」".format(SCHEMA, version or "(空)"))
+        raise PackError("semantic pack schema must be {}, got \"{}\"".format(SCHEMA, version or "(empty)"))
     metadata_raw = _mapping(root.get("metadata"), "metadata")
     metadata_unknown = set(metadata_raw) - {"chatbot", "connector", "apps"}
     if metadata_unknown:
-        raise PackError("metadata 未知键：{}".format("、".join(sorted(metadata_unknown))))
+        raise PackError("metadata has unknown keys: {}".format(", ".join(sorted(metadata_unknown))))
     metadata = {
         "chatbot": _scalar(metadata_raw.get("chatbot", "OTER"), "metadata.chatbot"),
         "connector": _scalar(metadata_raw.get("connector", ""), "metadata.connector"),
@@ -333,173 +334,173 @@ def parse_config_text(text: str) -> dict[str, Any]:
 def validate_config(config: Any, target_app: str = "", target_tables: tuple[str, ...] = (),
                     allow_pending: bool = False) -> None:
     if not isinstance(config, dict):
-        raise PackError("配置须为对象")
+        raise PackError("configuration must be an object")
     metadata = config.get("metadata")
     if not isinstance(metadata, dict):
-        raise PackError("配置缺少 metadata 段")
+        raise PackError("configuration is missing the metadata section")
     init = config.get("init")
     if not isinstance(init, dict):
-        raise PackError("配置缺少 init 段")
+        raise PackError("configuration is missing the init section")
     extra = set(config) - {"metadata", "init"}
     if extra:
-        raise PackError("配置只能包含 metadata 与 init 段")
+        raise PackError("configuration may only contain metadata and init sections")
     for key in ("chatbot", "connector"):
         value = metadata.get(key)
         if not isinstance(value, str) or not value.strip():
-            raise PackError("metadata 缺少顶层键：{}".format(key))
+            raise PackError("metadata is missing top-level key: {}".format(key))
     apps = metadata.get("apps")
     if not isinstance(apps, dict) or not apps:
-        raise PackError("语义包缺少 apps 块")
+        raise PackError("semantic pack is missing the apps block")
 
-    check_apps = [resolve_name({name.casefold(): name for name in apps}, target_app, "应用")] if target_app else list(apps)
+    check_apps = [resolve_name({name.casefold(): name for name in apps}, target_app, "app")] if target_app else list(apps)
     for name in check_apps:
         item = apps[name]
         if not isinstance(item, dict):
-            raise PackError("应用 {} 须为映射".format(name))
+            raise PackError("app {} must be a mapping".format(name))
         unknown = set(item) - set(SECTIONS) - {"sources", "pending"}
         if unknown:
-            raise PackError("应用 {} 未知段 {}，可用：{}".format(name, "、".join(sorted(unknown)), "/".join(SECTIONS)))
+            raise PackError("app {} has unknown section {}, available: {}".format(name, ", ".join(sorted(unknown)), "/".join(SECTIONS)))
         missing = set(SECTIONS) - set(item)
         if missing:
-            raise PackError("应用 {} 缺少段 {}".format(name, "、".join(sorted(missing))))
+            raise PackError("app {} is missing section {}".format(name, ", ".join(sorted(missing))))
         team_code = item.get("team_code")
         if not isinstance(team_code, str) or not team_code.strip():
-            raise PackError("应用 {} 缺少 team_code".format(name))
+            raise PackError("app {} is missing team_code".format(name))
         tables = item["tables"]
         if not isinstance(tables, dict) or not tables:
-            raise PackError("应用 {} 未登记 tables".format(name))
+            raise PackError("app {} does not register tables".format(name))
         sources = item.get("sources") or {}
         used_tables: set[str] = set()
         for table_key, fields in tables.items():
             if not TABLE_KEY_RE.match(table_key):
-                raise PackError("应用 {} 的表键 {} 须形如 sys.<domain>".format(name, table_key))
+                raise PackError("app {} table key {} must look like sys.<domain>".format(name, table_key))
             if not isinstance(fields, list) or not fields or not all(isinstance(f, str) and f.strip() for f in fields):
-                raise PackError("应用 {} / {} 的字段列表不能为空且须为字符串".format(name, table_key))
+                raise PackError("app {} / {} field list cannot be empty and must be strings".format(name, table_key))
             if len(set(fields)) != len(fields):
-                raise PackError("应用 {} / {} 的字段不能重复".format(name, table_key))
+                raise PackError("app {} / {} has duplicate fields".format(name, table_key))
             table_source = str(sources.get(table_key) or "")
             if not table_source.strip():
-                raise PackError("应用 {} / {} 缺少 source（平台表名）".format(name, table_key))
+                raise PackError("app {} / {} is missing source (platform table name)".format(name, table_key))
             if table_source in used_tables:
-                raise PackError("应用 {} 的表 source {} 重复".format(name, table_source))
+                raise PackError("app {} has duplicate table source {}".format(name, table_source))
             used_tables.add(table_source)
             used_fields: set[str] = set()
             for field_key in fields:
                 if not FIELD_KEY_RE.match(field_key) or not field_key.startswith(table_key + "."):
-                    raise PackError("应用 {} / {} 的字段键 {} 须形如 {}.<field>".format(name, table_key, field_key, table_key))
+                    raise PackError("app {} / {} field key {} must look like {}.<field>".format(name, table_key, field_key, table_key))
                 field_source = str(sources.get(field_key) or "")
                 if not field_source.startswith("S."):
-                    raise PackError("应用 {} / {} 缺少 source（S.<平台列名>）".format(name, field_key))
+                    raise PackError("app {} / {} is missing source (S.<platform column>)".format(name, field_key))
                 if field_source in used_fields:
-                    raise PackError("应用 {} / {} 的字段 source {} 重复".format(name, table_key, field_source))
+                    raise PackError("app {} / {} has duplicate field source {}".format(name, table_key, field_source))
                 used_fields.add(field_source)
         ids = item["table_ids"]
         if not isinstance(ids, dict):
-            raise PackError("应用 {} 的 table_ids 须为映射".format(name))
+            raise PackError("app {} table_ids must be a mapping".format(name))
         if ids and (set(ids) != set(tables) or not all(isinstance(v, str) and v.strip() for v in ids.values())
                     or len(set(ids.values())) != len(ids)):
-            raise PackError("应用 {} 的 table_ids 须为每张表登记唯一的非空 ID".format(name))
+            raise PackError("app {} table_ids must register a unique non-empty ID for each table".format(name))
         types = item["field_types"]
         if not isinstance(types, dict):
-            raise PackError("应用 {} 的 field_types 须为映射".format(name))
+            raise PackError("app {} field_types must be a mapping".format(name))
         if types and set(types) != set(tables):
-            raise PackError("应用 {} 的 field_types 与 tables 表名不一致".format(name))
+            raise PackError("app {} field_types does not match the tables".format(name))
         for table_key, fields in types.items():
             if not isinstance(fields, dict) or set(fields) != set(tables[table_key]) or not all(
                     isinstance(v, str) and v.strip() for v in fields.values()):
-                raise PackError("应用 {} / {} 的 field_types 须与登记字段一一对应".format(name, table_key))
+                raise PackError("app {} / {} field_types must match the registered fields one-to-one".format(name, table_key))
         i18n = item["i18n"]
         if not isinstance(i18n, dict):
-            raise PackError("应用 {} 的 i18n 须为映射".format(name))
+            raise PackError("app {} i18n must be a mapping".format(name))
         for table_key, lang_fields in i18n.items():
             if table_key not in tables:
-                raise PackError("应用 {} 的 i18n 表 {} 未在 tables 登记".format(name, table_key))
+                raise PackError("app {} i18n table {} is not registered in tables".format(name, table_key))
             if not isinstance(lang_fields, dict):
-                raise PackError("应用 {} 的 i18n {} 须为映射".format(name, table_key))
+                raise PackError("app {} i18n {} must be a mapping".format(name, table_key))
             for field_key, langs in lang_fields.items():
                 if field_key != FORM_KEY and field_key not in tables[table_key]:
-                    raise PackError("应用 {} / {} 的 i18n 字段 {} 未在 tables 登记".format(name, table_key, field_key))
+                    raise PackError("app {} / {} i18n field {} is not registered in tables".format(name, table_key, field_key))
                 if not isinstance(langs, dict):
-                    raise PackError("应用 {} / {} 的 i18n {} 须为映射".format(name, table_key, field_key))
+                    raise PackError("app {} / {} i18n {} must be a mapping".format(name, table_key, field_key))
                 for lang, text in langs.items():
                     if lang not in LANGUAGES:
-                        raise PackError("应用 {} / {} / {} 的 i18n 语种 {} 不支持，可用：{}".format(
+                        raise PackError("app {} / {} / {} i18n language {} is not supported, available: {}".format(
                             name, table_key, field_key, lang, "/".join(LANGUAGES)))
                     if not isinstance(text, str):
-                        raise PackError("应用 {} / {} / {} / {} 的 i18n 名称须为字符串".format(
+                        raise PackError("app {} / {} / {} / {} i18n name must be a string".format(
                             name, table_key, field_key, lang))
         options = item["options"]
         if not isinstance(options, dict):
-            raise PackError("应用 {} 的 options 须为映射".format(name))
+            raise PackError("app {} options must be a mapping".format(name))
         all_fields = {field for fields in tables.values() for field in fields}
         for key, values in options.items():
             if key not in all_fields:
-                raise PackError("应用 {} 的 options 键 {} 未对应已登记字段".format(name, key))
+                raise PackError("app {} options key {} does not match a registered field".format(name, key))
             if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
-                raise PackError("应用 {} 的 options {} 须为非空字符串列表".format(name, key))
+                raise PackError("app {} options {} must be a non-empty list of strings".format(name, key))
         option_i18n = item["option_i18n"]
         if not isinstance(option_i18n, dict):
-            raise PackError("应用 {} 的 option_i18n 须为映射".format(name))
+            raise PackError("app {} option_i18n must be a mapping".format(name))
         for key, opts in option_i18n.items():
             if key not in item["options"]:
-                raise PackError("应用 {} 的 option_i18n 键 {} 未在 options 登记".format(name, key))
+                raise PackError("app {} option_i18n key {} is not registered in options".format(name, key))
             if not isinstance(opts, dict):
-                raise PackError("应用 {} 的 option_i18n {} 须为映射".format(name, key))
+                raise PackError("app {} option_i18n {} must be a mapping".format(name, key))
             for option, langs in opts.items():
                 if option not in item["options"][key]:
-                    raise PackError("应用 {} / {} 的 option_i18n 选项 {} 未登记".format(name, key, option))
+                    raise PackError("app {} / {} option_i18n option {} is not registered".format(name, key, option))
                 if not isinstance(langs, dict):
-                    raise PackError("应用 {} / {} / {} 的 option_i18n 须为映射".format(name, key, option))
+                    raise PackError("app {} / {} / {} option_i18n must be a mapping".format(name, key, option))
                 for lang, text in langs.items():
                     if lang not in LANGUAGES:
-                        raise PackError("应用 {} / {} / {} 的 option_i18n 语种 {} 不支持，可用：{}".format(
+                        raise PackError("app {} / {} / {} option_i18n language {} is not supported, available: {}".format(
                             name, key, option, lang, "/".join(LANGUAGES)))
                     if not isinstance(text, str):
-                        raise PackError("应用 {} / {} / {} / {} 的 option_i18n 名称须为字符串".format(
+                        raise PackError("app {} / {} / {} / {} option_i18n name must be a string".format(
                             name, key, option, lang))
         roles = item["roles"]
         if not isinstance(roles, dict):
-            raise PackError("应用 {} 的 roles 须为映射".format(name))
+            raise PackError("app {} roles must be a mapping".format(name))
         for table_key, role_map in roles.items():
             if table_key not in tables:
-                raise PackError("应用 {} 的 roles 表 {} 未在 tables 登记".format(name, table_key))
+                raise PackError("app {} roles table {} is not registered in tables".format(name, table_key))
             if not isinstance(role_map, dict):
-                raise PackError("应用 {} 的 roles {} 须为映射".format(name, table_key))
+                raise PackError("app {} roles {} must be a mapping".format(name, table_key))
             for role, field in role_map.items():
                 if not isinstance(field, str) or field not in tables[table_key]:
-                    raise PackError("应用 {} / {} 的角色 {} 字段 {} 未在 tables 登记".format(
+                    raise PackError("app {} / {} role {} field {} is not registered in tables".format(
                         name, table_key, role, field))
         members = item["members"]
         if not isinstance(members, dict):
-            raise PackError("应用 {} 的 members 须为映射".format(name))
+            raise PackError("app {} members must be a mapping".format(name))
         for member, open_id in members.items():
             if not isinstance(member, str) or not member.strip() or not isinstance(open_id, str) or not open_id.strip():
-                raise PackError("应用 {} 的 members 名称和 ID 不能为空".format(name))
+                raise PackError("app {} members name and ID cannot be empty".format(name))
         for table_key in (target_tables or ()):
             if table_key not in tables:
-                raise PackError("应用 {} 未登记表 {}".format(name, table_key))
+                raise PackError("app {} does not register table {}".format(name, table_key))
         pending = item.get("pending") or []
         if pending and not allow_pending:
-            raise PackError("应用 {} 存在待确认字段键：{}。请先在配置页确认系统字段键".format(name, "、".join(pending)))
+            raise PackError("app {} has pending field keys: {}; confirm system field keys on the config page first".format(name, ", ".join(pending)))
 
     language = init.get("language", DEFAULT_LANGUAGE)
     if not isinstance(language, str) or language.lower() not in LANGUAGE_OPTIONS:
-        raise PackError("init.language 仅支持 {}".format(" / ".join(LANGUAGE_OPTIONS)))
+        raise PackError("init.language only supports {}".format(" / ".join(LANGUAGE_OPTIONS)))
     theme = init.get("theme", DEFAULT_THEME)
     if not isinstance(theme, str) or theme.lower() not in THEME_OPTIONS:
-        raise PackError("init.theme 仅支持 {}".format(" / ".join(THEME_OPTIONS)))
+        raise PackError("init.theme only supports {}".format(" / ".join(THEME_OPTIONS)))
     billing = init.get("billing_item")
     if not isinstance(billing, dict):
-        raise PackError("init 缺少 billing_item 初始化配置")
+        raise PackError("init is missing the billing_item setup")
     extra_billing = set(billing) - {"id", "name"}
     if extra_billing:
-        raise PackError("init.billing_item 仅支持 id 与 name")
+        raise PackError("init.billing_item only supports id and name")
     for key in ("id", "name"):
         value = billing.get(key)
         if not isinstance(value, str) or not value.strip():
-            raise PackError("init.billing_item.{} 不能为空".format(key))
+            raise PackError("init.billing_item.{} cannot be empty".format(key))
         if is_placeholder(value):
-            raise PackError("init.billing_item.{} 不能为占位值".format(key))
+            raise PackError("init.billing_item.{} cannot be a placeholder".format(key))
     for key, value in init.items():
         if key == "billing_item":
             continue
@@ -507,11 +508,11 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
         def check_init(item: Any, context: str) -> None:
             if isinstance(item, dict):
                 if not item:
-                    raise PackError("{} 不能为空映射".format(context))
+                    raise PackError("{} cannot be an empty mapping".format(context))
                 for child, val in item.items():
                     check_init(val, "{}.{}".format(context, child))
             elif not isinstance(item, str) or not item.strip():
-                raise PackError("{} 须为非空字符串或映射".format(context))
+                raise PackError("{} must be a non-empty string or mapping".format(context))
 
         check_init(value, "init.{}".format(key))
 
@@ -519,17 +520,17 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
 def load_config(path: str) -> dict[str, Any]:
     file = Path(path).expanduser().resolve()
     if not file.is_file():
-        raise PackError("找不到语义包：{}".format(file))
+        raise PackError("semantic pack not found: {}".format(file))
     config = parse_config_text(file.read_text(encoding="utf-8"))
     validate_config(config, allow_pending=True)
     return config
 
 
 def load_pack(path: str, target_app: str = "", target_tables: tuple[str, ...] = ()) -> dict[str, Any]:
-    """读取并校验语义包；给出 target_app / target_tables 时只校验目标。"""
+    """Load and validate the pack; with target_app / target_tables only the target scope is validated."""
     file = Path(path).expanduser().resolve()
     if not file.is_file():
-        raise PackError("找不到语义包：{}".format(file))
+        raise PackError("semantic pack not found: {}".format(file))
     config = parse_config_text(file.read_text(encoding="utf-8"))
     validate_config(config, target_app, target_tables, allow_pending=True)
     metadata = config["metadata"]
@@ -542,14 +543,14 @@ def billing_item(pack: dict[str, Any]) -> dict[str, str]:
     init = pack.get("init")
     item = init.get("billing_item") if isinstance(init, dict) else None
     if not isinstance(item, dict) or not item.get("id") or not item.get("name"):
-        raise PackError("语义包缺少 init.billing_item 初始化配置")
+        raise PackError("semantic pack is missing the init.billing_item setup")
     return {"id": str(item["id"]), "name": str(item["name"])}
 
 
 def _quote(value: Any) -> str:
     text = str(value)
     if "\n" in text or "\r" in text:
-        raise PackError("配置值不能包含换行")
+        raise PackError("configuration values cannot contain newlines")
     return json.dumps(text, ensure_ascii=False)
 
 
@@ -562,12 +563,12 @@ def _key(value: str) -> str:
 
 def _list(items: Any, context: str) -> str:
     if not isinstance(items, list) or not items:
-        raise PackError("{} 须为非空列表".format(context))
+        raise PackError("{} must be a non-empty list".format(context))
     parts: list[str] = []
     for item in items:
         text = str(item)
         if not text or text != text.strip() or "|" in text or "\n" in text or "\r" in text:
-            raise PackError("{} 的列表项不合法：{}".format(context, text))
+            raise PackError("{} has an invalid list item: {}".format(context, text))
         parts.append(text)
     return "|".join(parts)
 
@@ -612,7 +613,7 @@ def dump_config(config: dict[str, Any], header: str | None = None) -> str:
                         lines.append("              {}: {}".format(lang, _quote(field_langs[lang])))
                 options = (app.get("options") or {}).get(field_key)
                 if options:
-                    lines.append("              options: {}".format(_list(options, "应用 {}.options.{}".format(app_name, field_key))))
+                    lines.append("              options: {}".format(_list(options, "app {}.options.{}".format(app_name, field_key))))
                 if field_key in pending:
                     lines.append("              pending: true")
         if app.get("option_i18n"):
@@ -674,7 +675,7 @@ def _read_header(path: Path) -> str:
 def write_config(path: str, config: dict[str, Any], header: str | None = None) -> None:
     target = Path(path).expanduser().resolve()
     if not target.parent.is_dir():
-        raise PackError("配置目录不存在：{}".format(target.parent))
+        raise PackError("configuration directory does not exist: {}".format(target.parent))
     text = dump_config(config, header if header is not None else _read_header(target))
     mode = (target.stat().st_mode & 0o777) if target.exists() else 0o644
     fd, name = tempfile.mkstemp(prefix=".timus-team-", suffix=".tmp", dir=str(target.parent))
@@ -690,7 +691,7 @@ def write_config(path: str, config: dict[str, Any], header: str | None = None) -
 
 
 def resolve_app(pack: dict[str, Any], app: str) -> str:
-    return resolve_name({name.casefold(): name for name in pack["apps"]}, app, "应用")
+    return resolve_name({name.casefold(): name for name in pack["apps"]}, app, "app")
 
 
 def resolve_table(pack: dict[str, Any], app: str, table: str) -> str:
@@ -700,7 +701,7 @@ def resolve_table(pack: dict[str, Any], app: str, table: str) -> str:
     for key, src in sources.items():
         if key in tables:
             keys.setdefault(src.casefold(), key)
-    return resolve_name(keys, table, "表")
+    return resolve_name(keys, table, "table")
 
 
 def table_fields(pack: dict[str, Any], app: str, table: str) -> list[str]:
@@ -708,13 +709,13 @@ def table_fields(pack: dict[str, Any], app: str, table: str) -> list[str]:
 
 
 def resolve_field(pack: dict[str, Any], app: str, table: str, token: str) -> str:
-    return resolve_name({name.casefold(): name for name in table_fields(pack, app, table)}, token, "字段")
+    return resolve_name({name.casefold(): name for name in table_fields(pack, app, table)}, token, "field")
 
 
 def role_field(pack: dict[str, Any], app: str, table: str, role: str, required: bool = True) -> str:
     field = pack["apps"][app]["roles"].get(table, {}).get(role, "")
     if not field and required:
-        raise PackError("应用 {} / 表 {} 未声明角色 {}".format(app, table, role))
+        raise PackError("app {} / table {} does not declare role {}".format(app, table, role))
     return field
 
 
@@ -722,10 +723,10 @@ def table_options(pack: dict[str, Any], app: str, table: str, field: str) -> lis
     return list(pack["apps"][app]["options"].get(field, []))
 
 
-# ---- 中文标签 / 平台名翻译辅助 ----
+# ---- Chinese labels / platform-name translation helpers ----
 
 def zh_label(app: dict[str, Any], key: str) -> str:
-    """系统键对应的中文名：表取 source 原值，字段取 source 去掉 S. 前缀。"""
+    """Chinese name for a sys key: the raw table source, or the field source without its S. prefix."""
     source = str((app.get("sources") or {}).get(key) or "")
     if key in (app.get("tables") or {}):
         return source
@@ -745,7 +746,7 @@ def source_of(app: dict[str, Any], key: str) -> str:
 
 
 def key_of_source(app: dict[str, Any], source: str, table_key: str = "") -> str:
-    """按平台名反查系统键；给 table_key 时只在该表的字段内查找。"""
+    """Look up a sys key by platform name; with table_key only that table's fields are searched."""
     sources = app.get("sources") or {}
     tables = app.get("tables") or {}
     if table_key:
@@ -762,7 +763,7 @@ def key_of_source(app: dict[str, Any], source: str, table_key: str = "") -> str:
 
 
 class Bridge:
-    """把 sys.* 语义键与平台中文名互译的取数适配器（出站翻译、入站还原）。"""
+    """Fetch adapter translating between sys.* keys and platform names (translate out, restore in)."""
 
     def __init__(self, app: dict[str, Any], fetch):
         self.app = app

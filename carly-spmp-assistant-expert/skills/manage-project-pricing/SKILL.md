@@ -1,9 +1,9 @@
 ---
 name: manage-project-pricing
-description: 合约定价、定价标准、项目报价、维护计费项及子项。（EN：contract pricing standards and billing items）
+description: Contract pricing, pricing standards, project quotes, and maintaining billing items and their sub-items.（ZH：合约定价、定价标准、项目报价、维护计费项及子项。）
 
 ---
 
-`python3 -S runtime/open.py pricing`，仅用 iab 打开，复用同地址页。
+`python3 -S runtime/open.py pricing`, open with the built-in browser (iab) only, reusing the page at the same address.
 
-在 SPMP 选择签约项目和计费项，或填写新计费项 ID 与名称，添加子项和单价。已有定价仅可改子项和单价。改价可能影响关联账目，先核对。签约项目只读，禁止删除。
+In SPMP select the contracted project and billing item, or enter a new billing item ID and name, and add sub-items and unit prices. Existing pricing only allows changing sub-items and unit prices. A price change may affect linked ledger entries, so verify first. Contracted projects are read-only and deletion is forbidden.

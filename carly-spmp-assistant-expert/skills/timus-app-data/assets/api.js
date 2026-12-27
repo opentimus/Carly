@@ -1,6 +1,6 @@
 let apiBase = LOCAL_PAGE ? "./api" : CRED?.relay || CRED?.apiBase;
 
-/* 非本机模式（静态导出页直连网关）时，用注入的映射把 sys.* 系统键翻译成平台中文名，响应再翻回。 */
+/* In non-local mode (static export page connecting directly to gateway), injected mapping translates sys.* system keys to platform Chinese names, and responses back. */
 const SOURCES = (typeof window !== "undefined" && window.__TIMUS_SOURCES__) || null;
 const SOURCE_REV_FIELD = {};
 if(SOURCES){
@@ -58,7 +58,7 @@ async function apiPost(path, payload){
   try{
     res = await fetch(base + path, options);
   }catch(err){
-    // 写入可能已经生效，只有查询可以换路重试。
+    // Write may already have taken effect; only queries can retry via another route.
     if(!query) throw new Error("网络中断，写入结果未知，请刷新核对");
     if(LOCAL_PAGE) throw new Error("本机页面服务已退出，请重新运行 python3 -S runtime/open.py 打开页面");
     if(!CRED.relay) throw err;
@@ -75,7 +75,7 @@ async function apiPost(path, payload){
   return decodeBody(data.data || data, tableKey);
 }
 
-// 有些表只返回总数，有些同时返回游标。读取不完整时不要把部分结果当成全量。
+// Some tables return only total count, some also return cursor. When read is incomplete, do not treat partial results as full.
 async function readRows(appName, tableName, names, pageSize=100, queryFieldList, cancelled){
   const record={payloadFieldList:names.filter(Boolean).map(name=>({name})),queryFieldList};
   const rows=[], seen=new Set();

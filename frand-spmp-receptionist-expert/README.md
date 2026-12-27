@@ -1,39 +1,39 @@
-# 弗兰德 · 项目管理与 AI 分工测评
+# Frand · Project Management and AI Division of Labor Assessment
 
-这个专家只做一件事：**测评**。进入之后走完十轮对话，客户填完联系方式，出一份诊断报告。没有第二种模式，也没有旁支流程。
+This expert does one thing only: **assessment**. After entry it runs ten rounds of conversation, the customer fills in contact details, and a diagnostic report is produced. There is no second mode and no side branch.
 
-测评看两件事：管理方式走到哪一级（瀑布 → 敏捷 → SAFe 这类协同 → AI 承载），AI 转型走到哪一级（单点试用 → 团队统一 → 环节内嵌 → 多环节串联 → 全链路管控），以及两者之间还差什么。问的是这一类事现在由哪一层管、AI 管到哪一段，不是某个项目改了几次、比计划晚几天。不承诺组织编制、绩效与激励方案。
+The assessment looks at two things: which level the management approach has reached (Waterfall → Agile → coordinated scaling such as SAFe → AI-carried), and which level the AI transformation has reached (single-point trial → team-wide standardization → embedded in one step → several steps chained → end-to-end control), plus what gap remains between the two. It asks which layer governs this kind of work today and how far AI reaches, not how many times a single project changed or how many days late it ran. It does not promise organization design, performance or incentive schemes.
 
-[人设](agents/frand-timus-expert.md) 只写角色、边界与超范围问句的处理；流程全部在 [SKILL.md](skills/ai-diagnosis-report/SKILL.md)。保留内部标识 `frand-timus-expert` 与 `avatars/expert.png` 路径。
+The [persona](agents/frand-timus-expert.md) only covers the role, the boundaries and the handling of out-of-scope questions; the whole flow lives in [SKILL.md](skills/ai-diagnosis-report/SKILL.md). Keep the internal identifier `frand-timus-expert` and the `avatars/expert.png` path.
 
-## 唯一路径
+## The single path
 
 ```
-入场（一句介绍 + 启动确认 + 资格四项，不计轮次）
-  └─ 不通过 → 固定话术终止，不出表单、不写客户关系表
-十问（一次一问，进度 n/10，每题可追问一次）
-  └─ 中途暂停可续，要求总结只给阶段摘要
-收口（评分 → 组 JSON → 起网关）
-  └─ 客户填企业名称与联系方式并提交 → 同页出报告 → 可导出单文件 HTML
+Entry (one-sentence intro + start confirmation + four qualification items, not counted as rounds)
+  └─ fail → fixed script terminates, no form, no CRM write
+Ten questions (one at a time, progress n/10, one follow-up allowed per question)
+  └─ pausing can resume; a summary request gets only a stage summary
+Close-out (scoring → build JSON → start gateway)
+  └─ customer fills company name and contact details and submits → report on the same page → single-file HTML export
 ```
 
-**提交之前不出报告。** 十轮答完只把网关 URL 发给客户，不说分数、档位与账目；报告只随提交成功返回，由服务端用客户填写的企业名称渲染。`generate_report.py` 只保留 `--check` 做结构校验，不出 HTML。
+**No report before submission.** After the ten rounds only the gateway URL is sent to the customer, without scores, tiers or figures; the report is returned only with a successful submission and is rendered server-side with the company name the customer entered. `generate_report.py` keeps only `--check` for structural validation and produces no HTML.
 
-十问的题面、顺序与产出只来自 `data/scoring.json` 的 `interview`，问答文档与它对不上就是数据错了，改数据不改文档。评分键 `q6–q10` 与访谈轮次不是同一套编号（`q6` 取自第 2、4 轮，`q7` 取自第 3、8 轮），映射同样在 `interview` 里，不要凭记忆对应。
+The wording, order and outputs of the ten questions come only from `interview` in `data/scoring.json`; if a Q&A document disagrees with it, the data is wrong—fix the data, not the document. The scoring keys `q6–q10` and the interview rounds are not the same numbering (`q6` comes from rounds 2 and 4, `q7` from rounds 3 and 8), and that mapping also lives in `interview`—never map it from memory.
 
-## 报告
+## Report
 
-一页五节，顺序固定：① 判断（一句话结论 + 三条诊断总结 + 三个数：可释放产能、首年投入、测算 ROI + 管理与 AI 两条阶梯的位置 + 差距说明 + 你最关心/建议先做 + 前置缺口）② 现状（行业与业务原话、管理方式原话、AI 触点与前后对比、年人力盘子、毛利率、期望 ROI、五维一张表，依据折叠，不复述客户回答）③ 目标态（6 个主线场景 + 更多 7 个，点场景按拍播放对话，含一条数据缺失的失败分支；台词按行业模板走并校验禁用词）④ 走法（管理方式与 AI 深度两条五级阶梯，标现级、下一级入口与停止条件，加 90 天三行 + 三项改进）⑤ 账并入封面（可释放产能、首年投入、测算 ROI、回收期 + 期望对照）。
+One page, five sections in a fixed order: ① Judgment (one-sentence conclusion + three diagnostic summaries + three numbers: releasable capacity, first-year investment, calculated ROI + the position on the management and AI ladders + gap explanation + what you care about most / what to do first + prerequisite gaps) ② Current state (industry and business in the customer's own words, management approach in their own words, AI touchpoints and before/after, annual payroll pool, gross margin, expected ROI, five dimensions in one table, evidence folded away, no restating of customer answers) ③ Target state (6 main scenarios + 7 more; clicking a scenario plays the dialogue beat by beat, including one failure branch with missing data; lines follow industry templates and are validated against banned words) ④ Path (two five-level ladders for management approach and AI depth, marking the current level, the entry to the next level and the stop conditions, plus three 90-day lines + three improvements) ⑤ The numbers merged into the cover (releasable capacity, first-year investment, calculated ROI, payback period + comparison with expectations).
 
-判断只看单题是否过门槛，不合成总分；合计分数只用于给一个档位标签，不构成结论。`q7` 未达 2 分时置顶“AI 仍停在个人单点”，`q6` 未达 2 分时置顶“仍是瀑布排期”，都不因其他题高分抵消。
+The judgment only looks at whether a single question passes its threshold and never composes a total score; the total score is used only to give one tier label and is not a conclusion. When `q7` is below 2 points, “AI still stuck at individual single points” is pinned to the top; when `q6` is below 2 points, “still waterfall scheduling” is pinned to the top; neither is offset by high scores on other questions.
 
-位置分与价值反向：**分越低，差距越大，可释放产能越高；分越高，可释放越少**。可释放产能 = 年人力盘子（人数 × 月薪 × 12）× 带宽释放 40%（`value.bandwidth`）× 差距 × 兑现系数；兑现系数按阐述具体度、责任人明确、首项可验证三项加权，下限 0.3，不要求客户打开台账。首年投入按年人力盘子的 4%（`pricing.json` 的 `payrollShare`）计且不低于成本底价，作为含产品、实施、变革与培训的方案投入变量；`pricing.json` 其余字段只作成本底价与两周试点覆盖校验，成本底价按标准产品年费 + 维护 + 首个改进项人天 + 培训估算，不取预算总额。测算 ROI = 可释放产能 ÷ 首年投入，按实际结果算多少写多少；3–6 倍只作内部取值参考，不写进报告，首年未回本直接写“未回本”。客户在第 9 轮报的期望 ROI 只作对照，不进测算。
+Position scores run opposite to value: **the lower the score, the larger the gap and the higher the releasable capacity; the higher the score, the less can be released**. Releasable capacity = annual payroll pool (headcount × monthly salary × 12) × bandwidth release 40% (`value.bandwidth`) × gap × realization coefficient; the realization coefficient weights how specific the description is, whether owners are clear and whether the first item is verifiable, with a floor of 0.3, and the customer is never required to open a ledger. First-year investment is 4% of the annual payroll pool (`payrollShare` in `pricing.json`) and not below the cost floor, as the programme investment variable covering product, implementation, change and training; the other fields of `pricing.json` are only used for the cost floor and the two-week pilot coverage check—the cost floor is estimated from the standard product annual fee + maintenance + person-days of the first improvement + training, not from the total budget. Calculated ROI = releasable capacity ÷ first-year investment, written exactly as calculated; 3–6× is only an internal reference and never enters the report, and if the first year does not pay back, write “not paid back”. The expected ROI the customer reports in round 9 is for comparison only and never enters the calculation.
 
-权重（AI 深度 35%、管理方式 20%、留痕与治理 20%、经营口径 15%、质量闭环 10%）、档位、门槛、两条阶梯、带宽释放与兑现系数权重、首年投入占比与校验参考带、行业模板与禁用词、投入与人天区间只来自 `data/`；报告只出现投入量级与收费结构，不给 FDE 日单价。客户关系表地址、渠道与令牌放在 `data/crm.json`（本地文件，已 gitignore，只由网关注入，页面与导出 HTML 都不含凭证）。
+The weights (AI depth 35%, management approach 20%, traceability and governance 20%, business measurement 15%, quality loop 10%), the tiers, the thresholds, the two ladders, the weights of bandwidth release and realization coefficient, the first-year investment share and validation reference band, the industry templates and banned words, and the investment and person-day ranges come only from `data/`; the report only shows the order of magnitude of investment and the fee structure, never the FDE day rate. The CRM address, channel and token live in `data/crm.json` (a local file, already gitignored, injected only by the gateway; neither the page nor the exported HTML contains credentials).
 
-## 运行与自检
+## Running and self-checks
 
-脚本仅用 Python 3.9+ 标准库：
+The scripts use only the Python 3.9+ standard library:
 
 ```sh
 python3 skills/ai-diagnosis-report/scripts/generate_report.py --check < tests/auto.json
@@ -42,4 +42,4 @@ python3 skills/ai-diagnosis-report/scripts/contact_form.py
 python3 -m unittest discover -s tests -v
 ```
 
-`--check` 只校验结构并报字节数，不输出 HTML；完整报告只能由网站在客户提交后返回，不落盘。对话行为按唯一路径逐条验收，见 [tests/dialogue.md](tests/dialogue.md)；报告结构与口径见 [tests/diagnosis-report.md](tests/diagnosis-report.md)；数值与渲染的回归在 `tests/test_diagnosis.py`，改数据后必须重跑。
+`--check` only validates the structure and reports the byte count, producing no HTML; a complete report can only be returned by the website after the customer submits, and is never written to disk. Conversation behaviour is accepted item by item against the single path in [tests/dialogue.md](tests/dialogue.md); the report structure and measurement are in [tests/diagnosis-report.md](tests/diagnosis-report.md); numeric and rendering regressions live in `tests/test_diagnosis.py` and must be re-run after any data change.

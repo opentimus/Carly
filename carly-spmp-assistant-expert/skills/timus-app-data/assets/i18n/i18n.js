@@ -1,4 +1,4 @@
-/* 界面文案多语种：按 window.__I18N__ 字典翻译已渲染的 DOM 文本（仅 en 生效）。 */
+/* UI multi-language: translate rendered DOM text using window.__I18N__ dictionary (en only). */
 (function () {
   var root = document.documentElement;
   var lang = window.__LANG__ || "zh";
@@ -36,7 +36,7 @@
     if (memo[text] !== undefined) return memo[text];
     var out = text;
     for (var pass = 0; pass < 2; pass++) {
-      /* 句式优先：整句翻译比短词切分更具体，先跑避免长句被拆碎 */
+      /* Sentence first: whole-sentence translation is more specific than short-word splitting; run first to avoid fragmenting long sentences */
       for (var j = 0; j < PATTERNS.length; j++) {
         if (PATTERNS[j][0].test(out)) out = out.replace(PATTERNS[j][0], PATTERNS[j][1]);
       }
@@ -76,7 +76,7 @@
     }
   }
 
-  /* confirm/alert/prompt 不走 DOM，包装一层让弹窗文案同样翻译 */
+  /* confirm/alert/prompt do not go through DOM; wrap them so dialog text is translated too */
   ["confirm", "alert"].forEach(function (name) {
     var orig = window[name];
     if (typeof orig !== "function" || orig.__i18n) return;
@@ -121,7 +121,7 @@
         if (title !== document.title) document.title = title;
       }
     } catch (err) {
-      /* 翻译失败不影响页面可用 */
+      /* Translation failure does not affect page usability */
     } finally {
       applying = false;
       if (root) root.removeAttribute("data-i18n-pending");

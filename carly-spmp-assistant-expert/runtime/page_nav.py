@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""所有页面统一注入左侧页面导航：序号 + 页面名称，链接走本机 /go 换会话地址。
+"""Inject the shared left navigation into every page: index + page name, links go through local /go.
 
-序号直接取 config/routes.yaml 的顺序（router.registry），只列有 view 的路由，
-避免手写清单漂移。导航用真实链接、aria-label 与 data-route 暴露结构，
-无障碍树即可读到「序号 名称」，Agent 一次调用就能进入目标页面。
+Indexes follow config/routes.yaml order (router.registry) and only include routes with a view,
+so the list never drifts. Real links plus aria-label and data-route expose the structure;
+the accessibility tree reads "index name" so an agent reaches any page in one call.
 """
 from __future__ import annotations
 
 from typing import Any, Iterable
+
+from router import title_of
+
+NAV_LABELS = {
+    "zh": {"nav": "页面导航", "pin": "固定页面导航"},
+    "en": {"nav": "Page navigation", "pin": "Pin page navigation"},
+}
 
 STYLE = (
     "<style>"
@@ -67,19 +74,25 @@ def esc(value: Any) -> str:
             .replace('"', "&quot;").replace("'", "&#39;"))
 
 
-def items(routes: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    """只保留有界面的路由，按 routes.yaml 顺序编号 01、02……"""
+def labels(lang: str | None) -> dict[str, str]:
+    key = "en" if str(lang or "").strip().lower().startswith("en") else "zh"
+    return NAV_LABELS[key]
+
+
+def items(routes: dict[str, dict[str, Any]], lang: str = "zh") -> list[dict[str, Any]]:
+    """Keep only routes that have a view, numbered 01, 02, ... in routes.yaml order."""
     rows = []
     for key, row in routes.items():
         if "view" not in row:
             continue
-        rows.append({"index": len(rows) + 1, "key": key, "title": row["title"], "view": row["view"]})
+        rows.append({"index": len(rows) + 1, "key": key, "title": title_of(row, lang), "view": row["view"]})
     return rows
 
 
-def nav_html(routes: dict[str, dict[str, Any]], current_view: str | None = None) -> str:
+def nav_html(routes: dict[str, dict[str, Any]], current_view: str | None = None, lang: str = "zh") -> str:
+    text = labels(lang)
     links = []
-    for row in items(routes):
+    for row in items(routes, lang):
         label = "%02d %s" % (row["index"], row["title"])
         current = ' aria-current="page"' if current_view and row["view"] == current_view else ""
         links.append(
@@ -90,20 +103,21 @@ def nav_html(routes: dict[str, dict[str, Any]], current_view: str | None = None)
                row["index"], esc(row["title"]))
         )
     return (
-        '<nav class="carly-nav" data-pin="0" aria-label="页面导航">'
+        '<nav class="carly-nav" data-pin="0" aria-label="%s">'
         '<div class="carly-nav-head"><span class="carly-nav-badge" aria-hidden="true">≡</span>'
-        '<span class="carly-nav-title">页面导航</span></div>'
+        '<span class="carly-nav-title">%s</span></div>'
         '<ol class="carly-nav-list">%s</ol>'
         '<button class="carly-nav-toggle" type="button" aria-expanded="false" aria-pressed="false" '
-        'aria-label="固定页面导航" title="固定页面导航"><span aria-hidden="true">»</span></button>'
-        "</nav>" % "".join(links)
+        'aria-label="%s" title="%s"><span aria-hidden="true">»</span></button>'
+        "</nav>" % (esc(text["nav"]), esc(text["nav"]), "".join(links), esc(text["pin"]), esc(text["pin"]))
     )
 
 
-def inject(page: bytes | str, routes: dict[str, dict[str, Any]], current_view: str | None = None) -> bytes:
-    """在 <body> 开头插入导航，并给 body 打标记以留出左侧宽度。"""
+def inject(page: bytes | str, routes: dict[str, dict[str, Any]], current_view: str | None = None,
+           lang: str = "zh") -> bytes:
+    """Insert the nav right after <body> and mark the body so the left gutter is reserved."""
     text = page.decode("utf-8") if isinstance(page, (bytes, bytearray)) else str(page)
-    snippet = STYLE + nav_html(routes, current_view) + SCRIPT
+    snippet = STYLE + nav_html(routes, current_view, lang) + SCRIPT
     at = text.find("<body")
     if at >= 0:
         end = text.find(">", at)

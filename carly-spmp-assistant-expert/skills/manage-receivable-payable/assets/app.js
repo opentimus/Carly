@@ -5,7 +5,7 @@ const EDIT_PATH = "/internal/lowcode/normal/app/table/record/edit";
 const $ = id => document.getElementById(id);
 
 let araps=new Map(), subjectNames=new Map(), childrenByRoot=new Map();
-let projectMeta=new Map();   /* cid → {customer, name, unit}，来自签约项目表 */
+let projectMeta=new Map();   /* cid → {customer, name, unit}, from the contracted projects table */
 let billingByFid=new Map();
 let activeCid="";
 let activeL1="", activeSubj="", activeSide="", createState=null, calCursor=null, selectedDate="", dueEditId="";
@@ -51,7 +51,7 @@ function buildAraps(rows){
   m.forEach(list=>list.sort((a,b)=>cmpStr(a.deadline,b.deadline)||cmpStr(a.bid,b.bid)));
   return new Map([...m.entries()].sort((a,b)=>compare(a[0],b[0])));
 }
-/* 应收列表按「签约项目」全表铺开：没有收付明细的项目也显示为 0 */
+/* Receivable list is laid out over the whole "Contracted Projects" table: projects without ledger entries show 0 */
 async function addAllProjects(){
   const cfg=D.projects;
   if(!cfg||!cfg.table_name)return;
@@ -72,7 +72,7 @@ async function addAllProjects(){
       if(!araps.has(cid))araps.set(cid,[]);
     });
     araps=new Map([...araps.entries()].sort((a,b)=>compare(a[0],b[0])));
-  }catch(e){/* 签约项目读取失败时退回仅有明细的项目，不阻断页面 */}
+  }catch(e){/* If contracted projects fail to load, fall back to only projects with entries; page is not blocked */}
 }
 async function loadAll(silent){
   if(!silent)$("skeleton").classList.remove("hidden");
@@ -240,7 +240,7 @@ function renderDetail(cid){
     +'<div class="dleft">'+tabsHtml
     +'<div class="dlist">'+listHtml+'</div></div></div>';
 }
-/* 编辑接口的 DateTime 只认毫秒时间戳，传日期字符串会 403（table_data_update_failed） */
+/* Edit API DateTime only accepts millisecond timestamps; passing a date string returns 403 (table_data_update_failed) */
 function dateMs(v){
   const m=String(v||"").match(/(\d{4})-(\d{2})-(\d{2})/);
   if(!m)return null;
@@ -259,7 +259,7 @@ async function saveDue(id,val){
     dueEditId="";toast("已保存截止日");await loadAll(true);
   }catch(e){toast("保存失败："+e.message,true);}
 }
-/* 添加收付：按钮旁的小浮层，选收付类型、计费子项、填数量即创建 */
+/* Add ledger entry: small popover next to button; pick type, billing sub-item, enter quantity to create */
 function updatePop(){
   const s=createState;
   if(!s)return;
@@ -315,7 +315,7 @@ function toggleAddPop(open){
   loadPopLines(s);
 }
 function sleepMs(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-/* 创建成功后等待新记录可读（金额公式/读写延迟），自动刷新页面数据 */
+/* After creation wait for the new record to become readable (amount formula/read-write latency), then auto refresh page data */
 async function refreshAfterCreate(cid,beforeIds){
   for(let i=0;i<8;i++){
     if(i)await sleepMs(450);
@@ -372,7 +372,7 @@ function closeDetail(noHash){
 }
 function syncFromHash(){
   if(createState?.busy){history.pushState(null,"","#c="+encodeURIComponent(createState.cid));return;}
-  // 浏览器前进或后退时，浮层不能沿用上一个项目的定价。
+  // On browser forward or back, the popover must not reuse the previous project's pricing.
   closeAddPop();
   closeMask("maskRecords");
   const m=/^#c=(.+)$/.exec(location.hash||"");

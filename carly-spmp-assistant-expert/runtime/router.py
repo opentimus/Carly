@@ -1,4 +1,9 @@
-"""Small exact-match router. routes.yaml uses the JSON subset of YAML."""
+"""Small exact-match router. routes.yaml uses the JSON subset of YAML.
+
+Each route carries a Chinese title/aliases and an English title/aliases; both are indexed so
+open.py and /go resolve entry names in either language, while navigation and docs pick the
+title matching the active language.
+"""
 import json
 import os
 import re
@@ -6,16 +11,33 @@ from functools import lru_cache
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CONFIG = os.path.join(ROOT, "config", "routes.yaml")
+ZH_PREFIX = re.compile(r"^(?:请)?(?:打开|进入|查看|显示)")
+EN_PREFIX = re.compile(r"^(?:please\s+)?(?:open|enter|view|show|go\s+to|goto)\s+", re.I)
+ZH_SUFFIX = re.compile(r"(?:页面|界面|页)$")
+EN_SUFFIX = re.compile(r"\s+(?:page|view|screen)$", re.I)
+
+
+def title_of(row, lang="zh"):
+    if str(lang or "").strip().lower().startswith("en"):
+        return row.get("title_en") or row["title"]
+    return row["title"]
+
+
+def aliases_of(row):
+    return [*row.get("aliases", []), *row.get("aliases_en", [])]
 
 
 def index(routes):
     names = {}
     for key, row in routes.items():
-        values = [key, row["title"], row.get("view", key), *row["aliases"], row["skill"]]
+        values = [key, row["title"], row.get("title_en") or "", row.get("view", key),
+                  *aliases_of(row), row["skill"]]
         for value in values:
             token = value.strip().casefold()
             if not token:
-                raise ValueError(f"空白路由 {value}")
+                if value == "":
+                    continue
+                raise ValueError(f"blank route {value!r}")
             existing = names.get(token)
             if existing is None:
                 names[token] = key
@@ -24,7 +46,7 @@ def index(routes):
                 continue
             if value == row["skill"] and routes.get(existing, {}).get("skill") == row["skill"]:
                 continue
-            raise ValueError(f"重复或空白路由 {value}")
+            raise ValueError(f"duplicate or blank route {value!r}")
     return names
 
 
@@ -39,24 +61,33 @@ def registry():
     return _load(os.stat(CONFIG).st_mtime_ns)
 
 
-def resolve(value):
+def strip_entry(token):
+    """Drop a leading verb and trailing page word from a free-form entry name (Chinese or English)."""
+    token = ZH_PREFIX.sub("", token).strip()
+    token = EN_PREFIX.sub("", token).strip()
+    token = ZH_SUFFIX.sub("", token).strip()
+    token = EN_SUFFIX.sub("", token).strip()
+    return token
+
+
+def resolve(value, lang="zh"):
     routes, names = registry()
     token = value.strip().casefold()
     key = names.get(token)
     if not key:
-        token = re.sub(r"^(?:请)?(?:打开|进入|查看|显示)", "", token).strip()
-        key = names.get(re.sub(r"(?:页面|界面|页)$", "", token).strip())
+        key = names.get(strip_entry(token))
     if not key:
-        raise ValueError("没有匹配的页面。可用入口 " + "、".join(r["title"] for r in routes.values() if "view" in r))
+        titles = [title_of(row, lang) for row in routes.values() if "view" in row]
+        raise ValueError("no matching page. Available entries: " + ", ".join(titles))
     return key
 
 
-def guide():
+def guide(lang="en"):
     rows = registry()[0]
     lines = ["<!-- routes:start -->"]
     for key, row in rows.items():
         if "view" in row:
-            lines.append(f'- {row["title"]} `{key}` → `{row["skill"]}`')
+            lines.append(f'- {title_of(row, lang)} `{key}` → `{row["skill"]}`')
     return "\n".join([*lines, "<!-- routes:end -->"])
 
 
@@ -72,4 +103,4 @@ if __name__ == "__main__":
         if updated != current:
             path.write_text(updated, encoding="utf-8")
     elif updated != current:
-        sys.exit("路由表有变更，请运行 python3 runtime/router.py --write")
+        sys.exit("route table changed; run python3 runtime/router.py --write")

@@ -32,7 +32,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .hidden{display:none!important}
 ::selection{background:var(--line2)}
 
-/* ── 顶栏 ── */
+/* ── Top bar ── */
 .top{position:sticky;top:0;z-index:20;background:var(--bg)}
 .top-in{max-width:1120px;margin:0 auto;padding:32px 40px 20px;display:flex;align-items:center;gap:16px}
 .top-title{min-width:0}
@@ -49,7 +49,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--inverse);font-weight:500}
 .btn.primary:hover:not(:disabled){background:var(--hover);border-color:var(--hover);color:var(--inverse)}
 
-/* ── 详情页（二级页面，非弹窗） ── */
+/* ── Detail page (secondary page, not modal) ── */
 #detailView{padding-top:34px}
 .viewhead{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;
   padding:0 0 20px;margin-bottom:14px}
@@ -73,7 +73,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .vh-meta .meta-pair i{font-style:normal;color:var(--fg4);font-size:14px;margin:0 2px}
 .vh-meta .meta-sep{width:1px;height:16px;background:var(--line2);margin:0 4px;flex:none}
 
-/* ── 内容区 ── */
+/* ── Content area ── */
 .wrap{max-width:1120px;margin:0 auto;padding:0 40px 96px}
 .toolbar{display:flex;align-items:center;position:relative;padding:14px 0;border-top:1px solid var(--line)}
 .toolbar svg{position:absolute;left:14px;color:var(--fg4);pointer-events:none}
@@ -112,28 +112,28 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .empty{border:1px dashed var(--line2);border-radius:var(--r);padding:64px 20px;text-align:center;color:var(--fg3);font-size:12.5px;letter-spacing:.4px}
 
-/* ── 弹层 ── */
+/* ── Modal layer ── */
 .mask{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.76);display:flex;align-items:flex-start;
   justify-content:center;padding:56px 20px;overflow:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .hint{font-size:11px;color:var(--fg3);min-height:16px;margin-top:8px;letter-spacing:.2px}
 .hint.err{color:var(--red)}
 .hint.ok{color:var(--accent)}
 
-/* ── 收支类型分段选择 ── */
+/* ── Cash flow type segmented control ── */
 .seg{display:inline-flex;gap:4px;margin-top:8px;background:var(--accent-bg);border:1px solid var(--line);border-radius:8px;padding:3px}
 .seg button{padding:7px 20px;border-radius:6px;font-size:12.5px;color:var(--fg3);letter-spacing:.4px;transition:.16s var(--ease)}
 .seg button:hover{color:var(--fg)}
 .seg button.on{background:var(--accent);color:var(--inverse);font-weight:500}
 .seg button.on.pay{background:var(--blue);color:var(--inverse)}
 
-/* ── 创建表单 ── */
+/* ── Create form ── */
 .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px;align-items:end}
 .form-grid label.fld{margin-bottom:0}
 .amtbox{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:baseline;gap:12px;
   padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:11px;color:var(--fg3);letter-spacing:.5px}
 .amtbox b{font:500 17px/1 var(--mono);color:var(--fg);letter-spacing:-.4px;font-variant-numeric:tabular-nums}
 
-/* ── 详情：应收/应付 Tab + 一级科目标签 + 明细列表 ── */
+/* ── Detail: receivable/payable tab + level-1 subject tag + detail list ── */
 #dGroups{overflow:visible}
 .dbody{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .dleft{min-width:0}
@@ -175,7 +175,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .drow{padding:15px 0;border-bottom:1px solid var(--line);font-size:12px;transition:background .15s var(--ease);cursor:pointer}
 .drow:hover{background:var(--line)}
 
-/* ── 右侧滑出：收款 / 付款记录 ── */
+/* ── Slide-out on right: receipt / payment records ── */
 .mask.drawer-mask{align-items:stretch;justify-content:flex-end;padding:0;overflow:hidden;background:rgba(0,0,0,.6)}
 .drawer{width:min(440px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line2);
   box-shadow:-24px 0 70px rgba(0,0,0,.45);display:flex;flex-direction:column;animation:drawerIn .26s var(--ease)}
@@ -217,7 +217,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 .dbar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
 .dprog b{font:11px/1 var(--mono);color:var(--fg2);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
 
-/* ── 反馈 ── */
+/* ── Feedback ── */
 .toast{position:fixed;right:24px;bottom:24px;z-index:200;background:var(--panel2);
   border:1px solid var(--line2);border-left:2px solid var(--accent);color:var(--fg);
   padding:10px 14px;border-radius:8px;font-size:11.5px;letter-spacing:.3px;
@@ -239,11 +239,11 @@ h1{font-size:24px;font-weight:600;letter-spacing:0;margin:0;line-height:1.25;col
 button:focus-visible,.card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 ::selection{background:var(--blue-bg);color:var(--fg)}
 
-/* 弹层：遮罩加深；抽屉跟随主题配色（背景/边框/文字用变量，避免深底深字） */
+/* Modal layer: darker overlay; drawer follows theme colors (background/border/text use variables to avoid dark text on dark background) */
 .mask.drawer-mask,.dr-mask{background:rgba(0,0,0,.72);backdrop-filter:none}
 .dr-head{border-color:var(--line)}
 .drawer-head h2,.drawer .dh-title,.drawer .dr-t{font-size:16px;font-weight:600;color:var(--fg)}
-/* ── 添加收付：按钮旁的小浮层 ── */
+/* ── Add ledger entry: small popover next to button ── */
 .add-wrap{position:relative;flex:none}
 .add-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:60;width:min(340px,calc(100vw - 36px));
   display:grid;gap:12px;padding:16px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;
@@ -277,7 +277,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--blue);outline-o
  .pop-row{grid-template-columns:1fr}
 }
 
-/* 明细表上方：应收 / 应付类型标签 */
+/* Above detail table: receivable / payable type tabs */
 .side-tabs{display:flex;align-items:flex-end;gap:28px;border-bottom:1px solid var(--line);margin-bottom:14px;padding:0 2px}
 .side-tabs .dtab{position:relative;background:none;border:0;color:var(--fg3);font-size:13px;letter-spacing:.4px;
   padding:2px 0 12px;transition:color .18s var(--ease);white-space:nowrap;cursor:pointer;flex:none}

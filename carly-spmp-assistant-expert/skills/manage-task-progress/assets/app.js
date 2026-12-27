@@ -4,8 +4,8 @@ const CRED = window.__TIMUS_CRED__ || null;
 const CRED_MISSING = !LOCAL_PAGE && !(CRED?.token && CRED?.apiBase);
 const DATA=__PLAN_DATA__;
 const DAY=86400000;
-const MIN_DAYS=30;    /* 时间轴至少铺 30 天：列宽自适应，超长任务再多则按需延长 */
-const DAY_W_MAX=44;   /* 单元格宽度上限：列不再被拉宽 */
+const MIN_DAYS=30;    /* Timeline spans at least 30 days: column width adapts; long tasks extend as needed */
+const DAY_W_MAX=44;   /* Cell width upper limit: columns are no longer stretched */
 const COLS={idx:46,task:460,status:84,role:78,who:100,pt:56};
 const labelWidth=()=>matchMedia("(max-width:790px)").matches
   ?COLS.idx+COLS.task
@@ -34,7 +34,7 @@ const F_PLAN=FIELDS.plan||{};
 const MEM=DATA.member_table||{};
 const MF=MEM.fields||{};
 const F_PID=FIELDS.project_id||"sys.project.project_id";
-/* 缺陷问题表：卡片右下角标 + 右侧抽屉，按 S.任务ID 关联任务 */
+/* Defect issue table: card bottom-right badge + right drawer, linked to task by S.TaskID */
 const BUG=DATA.bug_table||{};
 const BF=BUG.fields||{};
 const BUG_DONE="已验收";
@@ -44,7 +44,7 @@ let editing=null;
 let loadSerial=0;
 let view="gantt";        /* gantt | board */
 
-/* 记住上次选的签约项目：只存项目 ID 在本机，不进令牌、不写平台 */
+/* Remember last selected contracted project: only the project ID stored locally, not in token, not written to platform */
 const LS_PROJECT="timus.progress.project";
 function lastProject(){try{return localStorage.getItem(LS_PROJECT)||""}catch(e){return ""}}
 function rememberProject(id){try{if(id)localStorage.setItem(LS_PROJECT,id)}catch(e){}}
@@ -81,7 +81,7 @@ function fieldNum(row,name){const value=fieldValue(row,name);if(Array.isArray(va
 function fieldRaw(row,name){const value=fieldValue(row,name);if(Array.isArray(value))return (value[0]&&value[0].text)||"";return value}
 function planDay(row,name){const raw=fieldRaw(row,name);if(raw===""||raw==null)return null;const n=Math.round(Number(raw));return Number.isFinite(n)?n:null}
 
-/* 兼容三种返回：Text/AutoNumber 直接值、Lookup/User 数组、Formula 的 {type,value:[...]} */
+/* Handle three return shapes: Text/AutoNumber direct value, Lookup/User array, Formula's {type,value:[...]} */
 function fieldPicks(row,name){
   const value=fieldValue(row,name);
   if(value==null||value==="")return [];
@@ -94,9 +94,9 @@ function fieldPicks(row,name){
 }
 function fieldUserName(row,name){const value=fieldValue(row,name);if(Array.isArray(value)&&value[0])return value[0].name||value[0].en_name||value[0].text||"";return fieldPicks(row,name)[0]||""}
 function fieldAvatar(row,name){const value=fieldValue(row,name);if(Array.isArray(value)&&value[0])return value[0].avatar_url||"";return ""}
-/* User 字段的 open_id：写回 S.负责人 必须用它 */
+/* open_id of User field: required when writing back S.Owner */
 function fieldUserId(row,name){const value=fieldValue(row,name);if(Array.isArray(value)&&value[0])return value[0].id||"";return ""}
-/* 风险系数 → high / mid / normal（取平台值里的关键字，未配置按正常处理） */
+/* Risk coefficient → high / mid / normal (match keywords in platform value; normalize when not configured) */
 function riskKey(row,name){
   const s=fieldPicks(row,name).join("");
   if(/高/.test(s))return "high";
@@ -120,7 +120,7 @@ function taskParts(value){
   const raw=String(value==null?"":value).trim();
   return raw?raw.split("-").map(p=>p.trim()).filter(Boolean):[];
 }
-/* 抽屉标题只取「工序细项：描述」，如「订单页：查看订单详情」 */
+/* Drawer title only takes "process detail: description", e.g. "Order page: view order details" */
 function taskShortTitle(value){
   const parts=taskParts(value);
   if(parts.length>=5){
@@ -149,7 +149,7 @@ function paintTaskView(view,value){
   });
   view.title=vm.raw||"点击查看任务分级";
 }
-/* 抽屉内任务字段：客户需求/专业分包/系统模块/模块结构，一行一个纯文本（工序细项与描述见标题） */
+/* Task fields in drawer: customer requirement/specialty subcontract/system module/module structure, one plain-text line each (process detail and description in title) */
 function renderTaskFields(el,value){
   if(!el)return;
   const rows=(taskView(value).tree||[]).slice(0,4);
@@ -193,11 +193,11 @@ function openTaskTree(anchor,value){
   box.style.left=left+"px";box.style.top=top+"px";
 }
 
-/* ---------- 改动基线 ----------
-   自动保存按字段比对：BASE_STATE 存 record id -> 上次落库时的字段快照，
-   写之前只挑出变化的字段，见后面的 changedFields()。 */
+/* ---------- Change baseline ----------
+   Auto-save compares fields: BASE_STATE stores record id -> snapshot of fields at last write,
+   only changed fields are picked before writing, see changedFields() later. */
 const BASE_STATE=new Map();
-const rowChain=new Map();   /* record id -> 该行写入串行链，连续拖动时后写覆盖前写 */
+const rowChain=new Map();   /* record id -> per-row serial write chain; consecutive drags let later writes override earlier ones */
 
 let lastTiming={tasks:null,plans:null,rows:0};
 function timingText(){
@@ -223,13 +223,13 @@ async function loadProject(id){
   const serial=++loadSerial;
   currentProject=id;
   rows=[];DATA.plans=[];plansLoaded=false;plansLoading=null;
-  allPlans=[];checkedPlans.clear();expandedMiles.clear();currentMileGroup="";   /* 计划页状态随项目切换清空 */
-  selectedTaskIds.clear();taskSelAnchor="";pendingTaskDelete=null;closeTaskMenu();closeTaskDeleteConfirm();closeAddTask();   /* 行选择随项目切换清空 */
+  allPlans=[];checkedPlans.clear();expandedMiles.clear();currentMileGroup="";   /* Plan page state is cleared when project switches */
+  selectedTaskIds.clear();taskSelAnchor="";pendingTaskDelete=null;closeTaskMenu();closeTaskDeleteConfirm();closeAddTask();   /* Row selection is cleared when project switches */
   lastTiming={tasks:null,plans:null,rows:0};
   document.getElementById("warn").classList.add("hidden");
   if(!id){render();setStatus("");return}
   const projName=(DATA.projects.find(p=>p.id===id)||{}).name||id;
-  /* 首屏优先吃生成页面时预取的任务：命中就是零等待直出，未命中再走 record/page */
+  /* First screen prefers tasks prefetched when generating page: hit means zero-wait direct render, miss falls back to record/page */
   let taskRows=null;
   if(DATA.prefill&&DATA.prefill.project===id&&Array.isArray(DATA.prefill.rows)){
     taskRows=DATA.prefill.rows;DATA.prefill=null;
@@ -254,7 +254,7 @@ async function loadProject(id){
       "start":fieldText(r,F_TASK.start).slice(0,10),
       "end":fieldText(r,F_TASK.end).slice(0,10)
     }));
-    /* 载入即视为「与平台一致」，保存时据此跳过未改动的行 */
+    /* On load treat as "consistent with platform", so saves skip unchanged rows */
     BASE_STATE.clear();
     rowChain.clear();
     rows.forEach(markClean);
@@ -268,7 +268,7 @@ async function loadProject(id){
   render();
 }
 
-/* 项目计划按需加载：只在打开「导入计划」时读一次，之后走缓存 */
+/* Project plan loads on demand: read once when opening "Import plan", then cached */
 let plansLoading=null;
 async function ensurePlans(){
   if(plansLoaded)return true;
@@ -279,7 +279,7 @@ async function ensurePlans(){
       const planRows=await fetchPage(CONF.planTable,Object.values(F_PLAN),pid);
       if(serial!==loadSerial)return false;
       DATA.plans=planRows.map(p=>({
-        id:p.id||"",                       /* 编辑/删除要用记录 ID */
+        id:p.id||"",                       /* Edit/delete requires record ID */
         project_id:pid,
         "里程碑":fieldText(p,F_PLAN.milestone),
         "任务":fieldText(p,F_PLAN.task),
@@ -287,7 +287,7 @@ async function ensurePlans(){
         "角色":fieldText(p,F_PLAN.role),
         "第几天开始":planDay(p,F_PLAN.day_start),
         "第几天结束":planDay(p,F_PLAN.day_end),
-        "状态":fieldText(p,F_PLAN.status)   /* S.状态：未下发可导入，导入后回写已下发 */
+        "状态":fieldText(p,F_PLAN.status)   /* S.Status: not issued means importable; after import write back issued */
       }));
       plansLoaded=true;
       return true;
@@ -309,10 +309,10 @@ function computeRange(){
   if(!isFinite(max)||max<min)max=min+DAY*9;
   min-=DAY;max+=DAY*2;
   let n=dayDiff(min,max)+1;
-  if(n<MIN_DAYS)n=MIN_DAYS;          /* 不足 30 天时向后补足，起点不动 */
+  if(n<MIN_DAYS)n=MIN_DAYS;          /* Pad at the end when under 30 days; start stays fixed */
   const scroll=document.getElementById("scroll");
   const avail=Math.max(320,(scroll?scroll.clientWidth:900)-labelWidth()-2);
-  dayWidth=Math.max(24,Math.min(DAY_W_MAX,Math.floor(avail/n)));   /* 列宽自适应：30 天更宽松，超宽则被 44px 上限约束 */
+  dayWidth=Math.max(24,Math.min(DAY_W_MAX,Math.floor(avail/n)));   /* Adaptive column width: 30 days is looser; over-wide is capped at 44px */
   trackW=n*dayWidth;
   startMs=min;dayCount=n;
 }
@@ -328,7 +328,7 @@ function renderHead(){
     while(i+len<dayCount){const d=new Date(startMs+(i+len)*DAY);if(d.getUTCFullYear()!==y||d.getUTCMonth()!==m)break;len++}
     const cell=document.createElement("div");
     cell.className="month";cell.style.width=(len*dayWidth)+"px";cell.style.flex="0 0 "+(len*dayWidth)+"px";
-    /* 月标签 sticky 钉在时间轴左缘：横向滚动时当前月份名始终可见 */
+    /* Month label sticky on timeline left edge: current month name always visible during horizontal scroll */
     const label=document.createElement("span");
     label.className="month-name";label.textContent=y+"年"+(m+1)+"月";
     cell.appendChild(label);
@@ -360,7 +360,7 @@ function renderBg(){
       el.style.left=(k*dayWidth)+"px";el.style.width=dayWidth+"px";
       bg.appendChild(el);
     }
-    /* 月初画分隔线：与表头月格边界对齐 */
+    /* Draw separator at month start: aligned with header month cell boundary */
     if(new Date(ms).getUTCDate()===1){
       const el=document.createElement("div");el.className="mline";
       el.style.left=(k*dayWidth)+"px";bg.appendChild(el);
@@ -378,7 +378,7 @@ function barGeom(row){
   return {s:s,e:e,left:dayDiff(startMs,s)*dayWidth,width:Math.max(dayWidth,dayDiff(s,e)*dayWidth+dayWidth)};
 }
 
-/* 条形文字随宽度自适应：宽条 "N天"，窄条只留数字，再窄就不显示 */
+/* Bar text adapts to width: wide bar "N days", narrow bar number only, narrower hides it */
 function setBarLabel(bar,width,days){
   const txt=bar.querySelector("span");
   if(!txt)return;
@@ -398,11 +398,11 @@ function groupMilestones(){
   return counts;
 }
 
-/* ---------- 行拖动：手柄拖动排序 ----------
-   仅左侧 ⠿ 手柄可拖；拖拽时生成紧凑浮层作为预览，
-   悬停行显示强调色插入线（上半 before / 下半 after），带中点滞回避免抖动；
-   组头与「+ 添加」行可作放置目标（整组高亮，移入该组末尾），
-   拖动到滚动容器边缘时自动滚动；落到其他里程碑的行/组头会把里程碑一并改写并落库。 */
+/* ---------- Row drag: drag handle to reorder ----------
+   Only the left ⠿ handle is draggable; while dragging a compact floating layer is used as preview,
+   hovered row shows an accent insertion line (upper half before / lower half after) with midpoint hysteresis to avoid jitter;
+   group headers and "+ Add" rows can be drop targets (whole group highlighted, inserted at group end),
+   dragging to the edge of a scroll container auto-scrolls; dropping on a row/group header of another milestone rewrites the milestone too and persists it. */
 function clearDropMarks(){
   if(!dropHover)return;
   dropHover.classList.remove("drop-before","drop-after","drop-target");
@@ -710,7 +710,7 @@ function renderGantt(){
   syncTaskSelectionUi();
 }
 
-/* ---------- 卡片视图：纵向负责人泳道 × 横向三状态列 ---------- */
+/* ---------- Card view: vertical owner swimlanes × horizontal three status columns ---------- */
 function statusOf(row){
   const s=row.任务状态;
   return STATUSES.indexOf(s)>=0?s:STATUSES[0];
@@ -726,8 +726,8 @@ function dateText(row){
   if(s==null&&e==null)return "未排期";
   return mdText(row.start)+" → "+mdText(row.end);
 }
-/* 两级汇总：先按角色分组，组内再按负责人分泳道；未填角色/未指派固定沉底。
-   先铺「组织成员」名单（没有任务也保留泳道），再把任务归入对应角色与负责人。 */
+/* Two-level grouping: group by role first, then swimlanes by owner within the group; missing role/unassigned sinks to the bottom.
+   Lay out "Organization Members" roster first (keep swimlane even with no tasks), then assign tasks to their role and owner. */
 function buildGroups(){
   const roles=new Map(),counts=Object.fromEntries(STATUSES.map(s=>[s,0]));
   function ensureRole(role){
@@ -820,7 +820,7 @@ function renderBoard(){
   groups.forEach((grp,gi)=>{
     const head=document.createElement("div");head.className="brole";
     const dot=document.createElement("i");
-    /* 按分组顺序取色，保证同屏角色颜色不撞 */
+    /* Pick colors in group order, ensuring role colors on screen do not clash */
     dot.style.background=grp.role?MILE_COLORS[gi%MILE_COLORS.length]:"var(--txt3)";
     const nm=document.createElement("span");nm.className="brole-name";
     nm.textContent=grp.role||"未设置角色";if(!grp.role)nm.style.color="var(--txt3)";
@@ -861,7 +861,7 @@ function renderBoard(){
   board.appendChild(grid);
 }
 
-/* ---------- 卡片缺陷：按任务ID 关联「缺陷问题」，右下角角标 + 右侧抽屉 ---------- */
+/* ---------- Card defect: link "Defect Issues" by TaskID, bottom-right badge + right drawer ---------- */
 function fBug(key,fallback){return BF[key]||fallback}
 function projectName(id){
   return (DATA.projects.find(p=>p.id===id)||{}).name||"";
@@ -884,8 +884,8 @@ function nextBugStatus(status){
 function bugStatusClass(status){
   return status==="已完成"?"done":(status==="处理中"?"doing":"todo");
 }
-/* 任务详情抽屉：卡片信息 + 缺陷列表合二为一，点卡片/角标都开同一抽屉 */
-let pointBase=0;   /* 打开抽屉时的原始估点，用于判断是否显示「还原 / 保存」 */
+/* Task detail drawer: card info + defect list combined; clicking card or badge opens the same drawer */
+let pointBase=0;   /* Original estimate points when opening drawer, used to decide whether to show "Revert / Save" */
 function openTaskDrawer(row){
   editing=row;
   bugRow=row;
@@ -916,7 +916,7 @@ function closeTaskDrawer(){
 function openBugDrawer(row){openTaskDrawer(row)}
 function closeBugDrawer(){closeTaskDrawer()}
 
-/* 状态胶囊：pending 时即时显示「更新中」，回写后落到新状态 */
+/* Status pill: show "Updating" immediately while pending; settles to new status after write-back */
 function paintStatusPill(pill,row,pending){
   if(!pill)return;
   const st=pending?"更新中":(row.任务状态||STATUSES[0]);
@@ -1013,7 +1013,7 @@ async function cycleBug(bug){
 function cardEl(row){
   const card=document.createElement("div");
   card.className="card risk-"+row.风险+(row.任务状态===DONE_STATUS?" done":"")+(row._writing?" writing":"");
-  card.dataset.rid=row.id||"";          /* 风险回查后按 id 就地改样式 */
+  card.dataset.rid=row.id||"";          /* Update style in place by id after risk recheck */
   card.dataset.id=row.id||"";
   const top=document.createElement("div");top.className="card-top";
   const nm=document.createElement("div");nm.className="card-name";
@@ -1036,7 +1036,7 @@ function cardEl(row){
   const dt=document.createElement("div");dt.className="card-date";dt.textContent=dateText(row);
   card.appendChild(dt);
 
-  /* 右下角：该任务的未验收缺陷数量，点开右侧抽屉 */
+  /* Bottom-right: count of unaccepted defects for this task, click to open right drawer */
   const openBugs=openBugsOf(row.任务ID).length;
   if(openBugs){
     const badge=document.createElement("button");
@@ -1053,7 +1053,7 @@ function cardEl(row){
   return card;
 }
 
-/* ---------- 卡片拖拽：改状态 / 改负责人，松手即写库 ---------- */
+/* ---------- Card drag: change status / owner, release to persist ---------- */
 let cardDragState=null;
 function startCardDrag(ev,row,card){
   if(ev.button!==0)return;
@@ -1109,7 +1109,7 @@ function startCardDrag(ev,row,card){
     if(!moved){openEditor(row);return}
     if(!commit||!cell)return;
     const st=cell.dataset.status,owner=cell.dataset.owner,ownerId=cell.dataset.ownerId,role=cell.dataset.role||"";
-    if(st===statusOf(row)&&row.负责人ID===ownerId&&(row.角色||"")===role)return;   /* 落回原位不发请求 */
+    if(st===statusOf(row)&&row.负责人ID===ownerId&&(row.角色||"")===role)return;   /* Dropping back in place sends no request */
     applyCardMove(row,{status:st,owner,ownerId,role,avatar:cell.dataset.avatar});
   }
   function onUp(){finish(true)}
@@ -1145,11 +1145,11 @@ function applyCardMove(row,patch){
   const task=prev.then(async()=>{
     try{
       await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.taskTable,record:{id:row.id,payloadFieldList:fields}});
-      markClean(row);        /* 状态已落库，基线跟上，避免被判成待保存 */
+      markClean(row);        /* Status persisted, baseline catches up to avoid being marked pending-save */
       row._writing=false;
       setStatus("已保存「"+label+"」："+changes.join("，"));
       render();
-      /* 状态/负责人变了，平台风险系数会重算，回查刷新 */
+      /* Status/owner changed, platform risk coefficient recalculates; recheck and refresh */
       refreshRisk(row,true);
       return;
     }catch(err){
@@ -1167,7 +1167,7 @@ function updateCount(){
   document.getElementById("count").textContent=rows.length?(rows.length+" 个任务 · "+Number(total.toFixed(2))+" 点"):"";
 }
 
-/* 甘特表行内编辑：点击单元格改为输入/下拉，失焦或回车保存，Esc 取消 */
+/* Gantt inline edit: click cell to switch to input/select; blur or Enter saves, Esc cancels */
 function restoreRow(row,old){
   row.任务状态=old.status;row.任务=old.task;row.角色=old.role;row.估点=old.point;
   row.负责人=old.owner;row.负责人ID=old.ownerId;row.头像=old.avatar;
@@ -1247,7 +1247,7 @@ async function beginInlineEdit(cell,row,kind){
   });
   editor.addEventListener("blur",()=>finish(true));
 }
-/* 按开始时间升序重排；未排期沉底，同开始时间按结束时间，再按原顺序（保持稳定） */
+/* Re-sort ascending by start time; unscheduled sinks to bottom; ties broken by end time, then original order (stable) */
 function sortByStart(){
   rows=rows.map((r,i)=>({r:r,i:i})).sort(function(a,b){
     const sa=parseDay(a.r.start),sb=parseDay(b.r.start);
@@ -1289,7 +1289,7 @@ function startDrag(event,row,bar,mode){
     const name=row.任务||"";
     sortByStart();
     render();
-    /* 松手即落库：只提交真正变化的起止/状态字段 */
+    /* Release to persist: only submit start/end/status fields that actually changed */
     autoSaveRow(row).then(ok=>{
       if(ok)setStatus("已保存「"+name+"」的排期，并按开始时间重排（早的在上）");
     });
@@ -1297,11 +1297,11 @@ function startDrag(event,row,bar,mode){
   window.addEventListener("mousemove",move);window.addEventListener("mouseup",up);
 }
 
-/* ---------- 编辑：在任务详情抽屉里就地改，不再单独弹框 ---------- */
+/* ---------- Edit: edit in place in task detail drawer, no separate dialog ---------- */
 function openEditor(row){openTaskDrawer(row)}
 function closeEditor(){closeTaskDrawer()}
 
-/* 估点改动后才显示「还原 / 保存」，与输入框同一行 */
+/* Show "Revert / Save" only after estimate points change, on the same line as input */
 function syncPointActions(){
   if(!editing)return;
   const cur=Number(document.getElementById("ePoint").value||0);
@@ -1324,7 +1324,7 @@ document.getElementById("editSave").addEventListener("click",async()=>{
   const btn=document.getElementById("editSave");btn.disabled=true;
   const before=Number(row.估点||0);
   row.估点=Number(point.toFixed(2));
-  /* 里程碑/任务只读，仅估点可改：没改就不发请求 */
+  /* Milestone/task read-only, only estimate points editable: no request if unchanged */
   const touched=before!==Number(point.toFixed(2));
   if(!touched && !isDirty(row)){
     btn.disabled=false;
@@ -1338,15 +1338,15 @@ document.getElementById("editSave").addEventListener("click",async()=>{
     pointBase=Number(row.估点||0);
     closeTaskDrawer();
   }else{
-    row.估点=before;   /* 写库失败回滚，按钮保持可见可重试 */
+    row.估点=before;   /* Roll back on write failure; button stays visible for retry */
   }
   render();
 });
 
 function textVal(v){return [{text:String(v==null?"":v),type:"text"}]}
 
-/* 网关的 DateTime 字段只认数字时间戳（毫秒），传 "YYYY-MM-DD HH:mm:ss" 会 403
-   （kits_lowcode_error_table_data_update_failed）。这里统一转成本地零点毫秒。 */
+/* Gateway DateTime field only accepts numeric timestamp (ms); passing "YYYY-MM-DD HH:mm:ss" returns 403
+   (kits_lowcode_error_table_data_update_failed). Convert to local midnight ms uniformly here. */
 function dateVal(v){
   if(v==null||v==="")return null;
   if(typeof v==="number")return isFinite(v)?v:null;
@@ -1357,10 +1357,10 @@ function dateVal(v){
 }
 function dayOf(base,n){return base+(Number(n)-1)*DAY}
 
-/* ---------- 项目计划页（导入计划）：列表可直接增删改 ----------
-   改动直接落「项目计划」表，改完即写；删除是真实删记录，先复述再确认。 */
-let allPlans=[];              /* 当前项目全部计划行（含已导入的） */
-let checkedPlans=new Set();   /* 勾选的计划行（按 id 或临时 key） */
+/* ---------- Project plan page (import plan): list supports create/update/delete ----------
+   Changes go straight to "Project Plan" table and persist on edit; delete really deletes the record, restate then confirm. */
+let allPlans=[];              /* All plan rows of current project (including imported ones) */
+let checkedPlans=new Set();   /* Checked plan rows (by id or temp key) */
 
 function planKey(p){return p.id?("id:"+p.id):("new:"+p._key)}
 function planDayOf(v){const n=Number(v);return (v==null||v===""||!isFinite(n))?null:Math.round(n)}
@@ -1370,23 +1370,23 @@ function setImportStatus(text,isErr){
   el.textContent=text||"";el.className="status"+(isErr?" err":"");
 }
 
-/* ---------- 列表按里程碑分组 ----------
-   里程碑是「单选」：同一时刻只有一个里程碑被选中，导入只针对它；
-   里程碑下的任务可多选。列表默认全部收起，点组头展开。 */
-const expandedMiles=new Set();      /* 处于展开状态的里程碑名（默认空＝全部收起） */
-let currentMileGroup="";            /* 当前选中的里程碑（单选） */
+/* ---------- List grouped by milestone ----------
+   Milestone is single-select: only one milestone selected at a time, import targets only it;
+   tasks under a milestone can be multi-selected. List collapsed by default, click group header to expand. */
+const expandedMiles=new Set();      /* Expanded milestone names (default empty = all collapsed) */
+let currentMileGroup="";            /* Currently selected milestone (single-select) */
 
-/* 计划是否已下发：只有「已下发」才从导入列表移除；空状态按未下发处理（兼容历史数据） */
+/* Whether plan is issued: only "issued" is removed from import list; empty treated as not issued (compatible with legacy data) */
 function planIssued(p){return String((p&&p.状态)||"").trim()==="已下发"}
-/* 导入成功后回写「项目计划」状态的字段；单独抽出便于测试 */
+/* Field written back to "Project Plan" status after successful import; extracted for testing */
 function planIssuePayload(){return [{name:F_PLAN.status||"sys.plan.status",value:"已下发"}]}
 function pendingPlanItems(){
   const key=p=>String(p.里程碑||"").trim()+"\u0000"+String(p.任务||"").trim();
   const used=new Set(rows.filter(r=>r.project_id===currentProject).map(key));
   const items=[];
   allPlans.forEach((p,idx)=>{
-    if(planIssued(p))return;               /* 「已下发」的计划不再进入导入列表 */
-    if(used.has(key(p)))return;            /* 兜底：已在任务进度里的不重复导入 */
+    if(planIssued(p))return;               /* "Issued" plans no longer enter import list */
+    if(used.has(key(p)))return;            /* Fallback: do not import items already in task progress */
     items.push({p,idx});
   });
   return items;
@@ -1402,19 +1402,19 @@ function groupPlans(items){
   return groups;
 }
 
-/* 选中一个里程碑（单选）：切换时清空上一组的勾选，并自动勾选本组全部任务
-   （等价于原来的「全选本组」，按钮已去掉：单选即全选，逐条取消可跳过个别任务） */
+/* Select a milestone (single-select): switching clears previous group's checks and auto-checks all tasks in this group
+   (equivalent to old "select all in group"; the button was removed: single-select means select all, uncheck individually to skip some tasks) */
 function selectMileGroup(mile,ids){
   if(currentMileGroup===mile)return false;
   currentMileGroup=mile;
   checkedPlans.clear();
-  expandedMiles.add(mile);           /* 选中即展开，省一次点击 */
+  expandedMiles.add(mile);           /* Selecting expands it, saving one click */
   ids.forEach(id=>checkedPlans.add(id));
   return true;
 }
 
-/* ---------- 行内编辑：单元格输入框 ----------
-   一次只写一个字段：校验通过才发 record/edit，payload 只带这一列，避免整行覆盖。 */
+/* ---------- Inline edit: cell input ----------
+   Write one field at a time: send record/edit only after validation passes, payload carries only this column to avoid whole-row overwrite. */
 function planCell(idx,field,val,opt){
   opt=opt||{};
   const inp=document.createElement("input");
@@ -1435,7 +1435,7 @@ function planCell(idx,field,val,opt){
   return inp;
 }
 
-/* 计划表时间轴：以所有计划的最大结束天为准，至少铺 15 天 */
+/* Plan table timeline: based on max end day of all plans, at least 15 days */
 function planTrackDays(){
   let max=15;
   allPlans.forEach(p=>{
@@ -1445,7 +1445,7 @@ function planTrackDays(){
   });
   return max;
 }
-/* 一次写回「第几天开始/结束」两个字段：拖拽松手时调用，避免逐字段写两次 */
+/* Write back "start day/end day" two fields at once: called on drag release to avoid two per-field writes */
 async function savePlanDays(idx,s,e){
   const p=allPlans[idx];if(!p)return;
   const oldA=planDayOf(p.第几天开始),oldB=planDayOf(p.第几天结束);
@@ -1474,7 +1474,7 @@ async function savePlanDays(idx,s,e){
   }
 }
 
-/* 时间轴轨道 + 时间条：整体左右拖动改起止、拉两端拉伸调整范围，松手写回项目计划表 */
+/* Timeline track + bar: drag whole left/right to change start/end, pull both ends to stretch, release writes back to project plan table */
 function makePlanTrack(p,days,idx,row){
   const track=document.createElement("div");track.className="pt-track";
   const a0=planDayOf(p.第几天开始),b0=planDayOf(p.第几天结束);
@@ -1557,7 +1557,7 @@ async function savePlanField(idx,field,raw){
     payload={name:field==="第几天开始"?"sys.plan.start_day":"sys.plan.end_day",value:value==null?0:value};
   }
   const backup=p[field];
-  p[field]=value;                       /* 先落本页，写平台失败再回滚 */
+  p[field]=value;                       /* Update local page first, roll back if platform write fails */
   const label=p.任务||"(未命名)";
   if(CRED_MISSING||!p.id){
     setImportStatus(CRED_MISSING?"未加载凭证，改动仅在本页生效（未写入平台）":"已改本页（该行尚未落库）",true);
@@ -1580,7 +1580,7 @@ function renderPlanTable(){
   const box=document.getElementById("planRows");box.innerHTML="";
   const items=pendingPlanItems();
 
-  /* 勾选集合只保留当前选中里程碑下、仍可见的已落库行 */
+  /* Checked set keeps only persisted rows under current milestone that are still visible */
   const visibleKeys=new Set(items.filter(it=>it.p.id&&planGroupName(it.p)===currentMileGroup).map(it=>planKey(it.p)));
   for(const k of checkedPlans)if(!visibleKeys.has(k))checkedPlans.delete(k);
 
@@ -1595,7 +1595,7 @@ function renderPlanTable(){
     box.appendChild(d);updateImportSummary(items.length);return;
   }
 
-  /* 时间轴表头：按天数铺 1..N，列宽与甘特条一致（28px/天） */
+  /* Timeline header: lay out 1..N by day, column width matches Gantt bar (28px/day) */
   const days=planTrackDays();
   const table=document.getElementById("planTable");
   if(table)table.style.setProperty("--days",days);
@@ -1605,12 +1605,12 @@ function renderPlanTable(){
   }}
 
   const groups=groupPlans(items);
-  /* 单选语义：选中项必须存在，切换项目后若已失效则清空 */
+  /* Single-select semantics: selected item must exist; clear if invalid after project switch */
   if(currentMileGroup&&!groups.has(currentMileGroup)){currentMileGroup="";checkedPlans.clear()}
 
-  let planSeq=0;   /* 表格 # 连续序号，与 allPlans 数组下标无关 */
+  let planSeq=0;   /* Table # sequential number, independent of allPlans array index */
   groups.forEach((list,mile)=>{
-    const expanded=expandedMiles.has(mile);      /* 默认收起 */
+    const expanded=expandedMiles.has(mile);      /* Collapsed by default */
     const selected=mile===currentMileGroup;
     const ids=list.filter(it=>it.p.id).map(it=>planKey(it.p));
 
@@ -1620,7 +1620,7 @@ function renderPlanTable(){
     const head=document.createElement("div");
     head.className="pg-head"+(selected?" selected":"")+(expanded?"":" collapsed");
 
-    /* 单选按钮：选中该里程碑（唯一） */
+    /* Radio button: select this milestone (unique) */
     const cbWrap=document.createElement("div");cbWrap.className="pt-cb";
     const radio=document.createElement("input");radio.type="radio";radio.name="mileGroup";
     radio.checked=selected;radio.disabled=!ids.length;
@@ -1645,12 +1645,12 @@ function renderPlanTable(){
     }
     updateCount();
 
-    /* 条数紧跟里程碑名称，避免掉到中段空列里 */
+    /* Count follows milestone name to avoid falling into an empty middle column */
     toggle.appendChild(caret);toggle.appendChild(name);toggle.appendChild(count);
 
     head.appendChild(cbWrap);head.appendChild(toggle);
 
-    /* 点组头：未选中→选中并展开；已选中→收起/展开切换 */
+    /* Click group header: unselected -> select and expand; selected -> toggle collapse/expand */
     head.addEventListener("click",ev=>{
       if(ev.target.closest("input"))return;
       if(selectMileGroup(mile,ids)){renderPlanTable();return}
@@ -1665,7 +1665,7 @@ function renderPlanTable(){
         const key=planKey(p);
         const row=document.createElement("div");row.className="pt-row";row.dataset.key=key;
 
-        /* 勾选列 */
+        /* Checkbox column */
         const cbWrap2=document.createElement("div");cbWrap2.className="pt-cb";
         const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected&&checkedPlans.has(key);
         cb.disabled=!p.id||!selected;
@@ -1678,17 +1678,17 @@ function renderPlanTable(){
         });
         cbWrap2.appendChild(cb);
 
-        /* # 序号 */
+        /* # index */
         planSeq++;
         const idxCell=document.createElement("div");idxCell.className="pt-idx";idxCell.textContent=String(planSeq);
 
-        /* 任务、角色、估点均为只读文本，仅可勾选导入 */
+        /* Task, role, estimate points are read-only text; only checkbox import allowed */
         const task=document.createElement("div");task.className="pt-ro ci-task";
         task.textContent=p.任务||"（未命名）";task.title=p.任务||"";
         const roleCell=document.createElement("div");roleCell.className="pt-ro pt-role";roleCell.textContent=p.角色||"";roleCell.title=p.角色||"";
         const pt=document.createElement("div");pt.className="pt-ro ci-pt";pt.textContent=Number(p.估点||0).toFixed(2);pt.title="估点";
 
-        /* 时间轴甘特条：只读展示起止范围 */
+        /* Timeline Gantt bar: read-only display of start/end range */
         const track=makePlanTrack(p,days,idx,row);
 
         row.appendChild(cbWrap2);row.appendChild(idxCell);
@@ -1702,7 +1702,7 @@ function renderPlanTable(){
   updateImportSummary(items.length);
 }
 
-/* 顶部：清空选择（「全选本组」已并入单选里程碑，不再单独提供） */
+/* Top: clear selection ("select all in group" merged into single-select milestone, no longer provided separately) */
 document.getElementById("planClearSel").addEventListener("click",()=>{
   checkedPlans.clear();renderPlanTable();
 });
@@ -1723,7 +1723,7 @@ function updateImportSummary(pendingCount){
   const clearBtn=document.getElementById("planClearSel");
   if(clearBtn)clearBtn.disabled=!checkedPlans.size;
 }
-/* 打开独立页面：惰性读项目计划 */
+/* Open standalone page: lazy-load project plan */
 async function openImport(){
   if(!currentProject){setStatus("请先选择签约项目",true);return}
   const sd=document.getElementById("startDate");
@@ -1741,17 +1741,17 @@ async function openImport(){
     setImportStatus("");
   }
   allPlans=DATA.plans.filter(p=>p.project_id===currentProject);
-  /* 默认展开所有里程碑分组，打开弹框即可看到全部计划 */
+  /* Expand all milestone groups by default so all plans are visible when dialog opens */
   expandedMiles.clear();
   pendingPlanItems().forEach(it=>expandedMiles.add(planGroupName(it.p)));
   renderPlanTable();
 }
 function closeImport(){
   document.getElementById("importPage").classList.add("hidden");
-  render();   /* 回到甘特时把可能新增的任务进度显示出来 */
+  render();   /* Show possibly added task progress when returning to Gantt */
 }
 
-/* 同步当前项目的计划，切换项目后从服务读取。 */
+/* Sync current project's plan; after switching project read from service. */
 function syncPlansBackend(){
   DATA.plans=allPlans.filter(p=>p.id).map(p=>({
     id:p.id,project_id:p.project_id,里程碑:p.里程碑,任务:p.任务,
@@ -1759,9 +1759,9 @@ function syncPlansBackend(){
   }));
 }
 
-/* ================= 批量导入计划 =================
-   文件不经过任何后端：浏览器内解析成行 → 校验 → 逐条 record/add 写「项目计划」表。
-   Excel 导出的 CSV 多为 GBK，UTF-8 解码出现替换符时自动回退按 GBK 再解一次。 */
+/* ================= Batch import plan =================
+   File never goes through any backend: parsed into rows in browser → validated → record/add one by one to "Project Plan" table.
+   CSV exported from Excel is often GBK; when UTF-8 decoding produces replacement chars, fall back and decode as GBK again. */
 const BATCH_ALIAS={
   "里程碑":["里程碑","milestone","模块","系统模块","阶段"],
   "角色":["角色","role"],
@@ -1784,7 +1784,7 @@ function batchSyncButton(){
   btn.disabled=!ok;
 }
 
-/* 分隔符：取首行出现最多的制表符 / 逗号 / 分号，都没有才退回逗号 */
+/* Delimiter: most frequent tab / comma / semicolon in first line; fall back to comma if none */
 function batchDelim(line){
   const cands=[["\t",(line.match(/\t/g)||[]).length],
                [",",(line.match(/,/g)||[]).length],
@@ -1792,7 +1792,7 @@ function batchDelim(line){
   cands.sort((a,b)=>b[1]-a[1]);
   return cands[0][1]>0?cands[0][0]:",";
 }
-/* 解析 CSV/TSV：支持双引号包裹、字段内逗号与换行、"" 转义 */
+/* Parse CSV/TSV: support double-quote wrapping, commas and newlines inside fields, "" escaping */
 function batchParseDelimited(text){
   const clean=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   if(!clean.trim())return [];
@@ -1811,7 +1811,7 @@ function batchParseDelimited(text){
   if(field!==""||row.length){row.push(field);out.push(row)}
   return out.filter(r=>r.some(c=>String(c==null?"":c).trim()!==""));
 }
-/* 表头识别：命中任一别名即认列；没有「任务」列则按固定列序（里程碑,任务,估点,开始,结束） */
+/* Header detection: any alias match recognizes a column; without a "Task" column use fixed order (milestone,task,estimate points,start,end) */
 function batchHeaderMap(cells){
   const map={};
   cells.forEach((cell,i)=>{
@@ -1838,7 +1838,7 @@ function batchJsonRows(list){
       第几天结束:pick("第几天结束","结束","endDay","end")};
   });
 }
-/* 校验：任务必填、估点非负数字、天数为 ≥1 的整数（可留空）、结束不早于开始 */
+/* Validate: task required, estimate points non-negative number, days integer >= 1 (may be empty), end not earlier than start */
 function batchValidate(raw){
   return raw.map(r=>{
     const why=[];
@@ -1851,7 +1851,7 @@ function batchValidate(raw){
       const s=String(v==null?"":v).trim();
       if(s==="")return null;
       const digits=s.replace(/[^\d]/g,"");
-      if(digits==="")return null;           /* 「未排期」这类无数字文本按留空处理 */
+      if(digits==="")return null;           /* Text without digits like "Unscheduled" is treated as empty */
       const n=Math.round(Number(digits));
       if(!isFinite(n)||n<1){why.push(label+"须为 ≥1 的整数或留空");return null}
       return n;
@@ -1933,14 +1933,14 @@ function batchAcceptText(text,name,asJson){
   document.getElementById("batchFileName").textContent=name+"（"+batchRows.length+" 行）";
 }
 
-/* UTF-8 优先，出现替换符则按 GBK 重解（Excel 中文 CSV 常见编码） */
+/* Prefer UTF-8; if replacement chars appear, re-decode as GBK (common encoding for Chinese CSV from Excel) */
 function batchReadFile(file){
   const reader=new FileReader();
   reader.onload=()=>{
     const buf=reader.result;
     let text=new TextDecoder("utf-8").decode(buf);
     if(/\uFFFD/.test(text)){
-      try{text=new TextDecoder("gbk").decode(buf)}catch(e){/* 浏览器不支持 gbk 时保留 utf-8 结果 */}
+      try{text=new TextDecoder("gbk").decode(buf)}catch(e){/* Keep utf-8 result when browser does not support gbk */}
     }
     batchAcceptText(text,file.name,/\.json$/i.test(file.name));
   };
@@ -1967,7 +1967,7 @@ document.getElementById("batchCancel").addEventListener("click",closeBatchImport
 document.getElementById("batchOverlay").addEventListener("click",ev=>{
   if(ev.target.id==="batchOverlay")closeBatchImport();
 });
-/* 拖拽上传 */
+/* Drag-and-drop upload */
 (function(){
   const drop=document.getElementById("batchDrop");
   ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,ev=>{ev.preventDefault();drop.classList.add("drag")}));
@@ -1977,7 +1977,7 @@ document.getElementById("batchOverlay").addEventListener("click",ev=>{
     if(f)batchReadFile(f);
   });
 })();
-/* 模板：带 BOM 的 CSV，Excel 双击打开不乱码 */
+/* Template: CSV with BOM so Excel opens it without garbled characters */
 document.getElementById("batchTpl").addEventListener("click",()=>{
   const content="\uFEFF里程碑,任务,角色,估点,第几天开始,第几天结束\n示例里程碑,示例任务,,3,1,2\n";
   const blob=new Blob([content],{type:"text/csv;charset=utf-8"});
@@ -1986,7 +1986,7 @@ document.getElementById("batchTpl").addEventListener("click",()=>{
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 });
 
-/* 写入：串行 record/add，逐条回报进度 */
+/* Write: serial record/add, report progress one by one */
 document.getElementById("batchWrite").addEventListener("click",async()=>{
   const picked=batchRows.filter(r=>!r.why.length);
   if(!picked.length)return;
@@ -1997,7 +1997,7 @@ document.getElementById("batchWrite").addEventListener("click",async()=>{
     const r=picked[i];
     batchSetStatus("写入中 "+(i+1)+"/"+picked.length+"："+r.任务);
     try{
-      /* 空值不传字段：payload 里出现 value:null 会让网关 500 */
+      /* Omit empty fields: value:null in payload makes gateway return 500 */
       const fields=[
         {name:F_PLAN.project_id||"sys.plan.project_id",value:textVal(currentProject)},
         {name:F_PLAN.task||"sys.plan.task",value:textVal(r.任务)},
@@ -2023,13 +2023,13 @@ document.getElementById("batchWrite").addEventListener("click",async()=>{
   batchSetStatus(msg,!!failed.length);
   setImportStatus(msg,!!failed.length);
   if(!failed.length){
-    /* 全部成功：关弹窗回列表，失败则留在弹窗里方便看原因 */
+    /* All succeeded: close dialog and return to list; on failure stay in dialog to inspect reason */
     setTimeout(()=>{if(!failed.length)closeBatchImport()},900);
     batchRows=[];batchRender();
   }
 });
 
-/* ---- 改 / 增 共用编辑框 ---- */
+/* ---- Shared edit box for edit / add ---- */
 let planEditingIndex=-1;
 function openPlanEditor(idx,isNew){
   planEditingIndex=idx;
@@ -2050,7 +2050,7 @@ function openPlanEditor(idx,isNew){
 }
 function closePlanEditor(){document.getElementById("planEditOverlay").classList.add("hidden");planEditingIndex=-1}
 
-/* 新增中途取消：把这条未落库的临时行丢掉，别留在列表里 */
+/* Cancel during add: drop this unsaved temp row, do not leave it in the list */
 function cancelPlanEdit(){
   const p=allPlans[planEditingIndex];
   if(p&&!p.id){allPlans.splice(planEditingIndex,1);renderPlanTable()}
@@ -2095,8 +2095,8 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
   const btn=document.getElementById("planEditSave");btn.disabled=true;
   const isNew=!p.id;
   try{
-    /* 网关实测：payload 里出现 value:null 会 500（网络不稳定，请稍后再试）。
-       「第几天」留空就不传这个字段，让它保持平台原值/空。 */
+    /* Gateway tested: value:null in payload returns 500 (network unstable, please retry later).
+      Leave "day N" blank to omit the field, keeping platform original value/empty. */
     const dayFields=[];
     if(dayA!=null)dayFields.push({name:"sys.plan.start_day",value:dayA});
     if(dayB!=null)dayFields.push({name:"sys.plan.end_day",value:dayB});
@@ -2114,7 +2114,7 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
       p.id=id;p.状态="未下发";
       setImportStatus("已新增「"+task+"」"+(id?("，记录 ID："+id):""));
     }else{
-      /* 只提真正变化的字段；清空「第几天」时传 0 表示未排期（不传 null） */
+      /* Only submit fields that actually changed; clearing "day N" sends 0 meaning unscheduled (not null) */
       const diff=[];
       if(before.里程碑!==mile)diff.push({name:"sys.plan.milestone",value:textVal(mile)});
       if(before.任务!==task)diff.push({name:"sys.plan.task",value:textVal(task)});
@@ -2138,7 +2138,7 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
   }
 });
 
-/* ---- 甘特图里程碑组「+ 添加」：在加行下方展开内联卡片，连续添加 ---- */
+/* ---- Gantt milestone group "+ Add": expand inline card below add row for consecutive adds ---- */
 let addTaskMile="";
 let addTaskOpen=false;
 let addTaskCardEl=null;
@@ -2194,7 +2194,7 @@ function closeAddTask(){
   if(!addTaskCardEl)addTaskCardEl=document.getElementById("addTaskCard");
   if(addTaskCardEl){
     addTaskCardEl.classList.add("hidden");
-    /* 收起后放回 body 隐藏，保持元素可被 getElementById 查到，便于再次展开 */
+    /* After collapse move back to body hidden, keep element findable by getElementById for re-expansion */
     if(addTaskCardEl.parentNode!==document.body)document.body.appendChild(addTaskCardEl);
   }
 }
@@ -2215,7 +2215,7 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
   const btn=document.getElementById("addTaskSave");btn.disabled=true;
   setAddTaskStatus("保存中…");
   try{
-    /* add 接口的 DateTime 只认 "YYYY-MM-DD HH:mm:ss" 字符串（传数字会 500），留空不传 */
+    /* add API DateTime only accepts "YYYY-MM-DD HH:mm:ss" string (number returns 500); omit when blank */
     const fields=[
       {name:F_PID,value:textVal(currentProject)},
       {name:fTask("milestone","sys.task.milestone"),value:textVal(addTaskMile)},
@@ -2230,7 +2230,7 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
     const doneMile=addTaskMile;
     const added={id:id,project_id:currentProject,里程碑:doneMile,任务状态:STATUSES[0],任务:task,角色:role,
       估点:Number(point.toFixed(2)),负责人:"",负责人ID:"",头像:"",风险:"normal",start:sv||"",end:ev||""};
-    /* 插到该里程碑最后一行之后，避免同组在列表底部重复出现 */
+    /* Insert after the last row of this milestone to avoid duplicate groups at list bottom */
     let at=rows.length;
     for(let k=rows.length-1;k>=0;k--){
       if((rows[k].里程碑||"未分里程碑")===doneMile){at=k+1;break}
@@ -2250,7 +2250,7 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
   }
 });
 
-/* ---- 删：真实删除记录，先复述再确认 ---- */
+/* ---- Delete: really delete record, restate then confirm ---- */
 async function removePlan(idx){
   const p=allPlans[idx];if(!p)return;
   const label=(p.里程碑?p.里程碑+" / ":"")+(p.任务||"(未命名)");
@@ -2269,7 +2269,7 @@ async function removePlan(idx){
   }
 }
 
-/* ---- 导入勾选：先弹确认对话框，选第 1 天对应日期后再写任务进度 ---- */
+/* ---- Import checks: confirm dialog first, pick date for day 1 before writing task progress ---- */
 function openImportDate(){
   if(CRED_MISSING){setImportStatus("未加载凭证，无法写入",true);return}
   if(!checkedPlans.size){setImportStatus("未勾选任何可导入的计划",true);return}
@@ -2280,9 +2280,9 @@ function openImportDate(){
 }
 function closeImportDate(){document.getElementById("importDateOverlay").classList.add("hidden")}
 
-/* ---------- 导入计划自动指派负责人 ----------
-   从「组织成员」表按 交付单元 + 角色 过滤取第一个成员写入 S.负责人；
-   创建成功后再 loadProject 反查，以平台返回的 User 字段为准。 */
+/* ---------- Auto-assign owner on import plan ----------
+   From "Organization Members" table filter by delivery unit + role, take first member and write to S.Owner;
+   after creation loadProject re-reads and platform-returned User field prevails. */
 let membersCache=null;
 let membersState="idle";   /* idle | loading | ready | error */
 async function fetchMembers(){
@@ -2340,7 +2340,7 @@ document.getElementById("importGo").addEventListener("click",async()=>{
   const btn=document.getElementById("importGo");btn.disabled=true;const btnLabel=btn.textContent;btn.textContent="提交中…";
   setImportStatus("导入中 0/"+picked.length+"…");
   let ok=0;const failed=[],issueFailed=[];
-  /* 按交付单元+角色从组织成员挑负责人；拉取失败不阻断导入，负责人留空 */
+  /* Pick owner from organization members by delivery unit+role; fetch failure does not block import, owner left empty */
   const proj=DATA.projects.find(p=>p.id===currentProject)||{};
   let members=[];
   try{members=await fetchMembers()}
@@ -2351,7 +2351,7 @@ document.getElementById("importGo").addEventListener("click",async()=>{
       const a=planDayOf(p.第几天开始),b=planDayOf(p.第几天结束);
       const start=a==null?fallback:fmtDay(dayOf(base,a));
       const end=b==null?fallback:fmtDay(dayOf(base,b));
-      /* add 接口的 DateTime 只认 "YYYY-MM-DD HH:mm:ss" 字符串（传数字会 500） */
+      /* add API DateTime only accepts "YYYY-MM-DD HH:mm:ss" string (number returns 500) */
       const fields=[
         {name:"sys.task.project_id",value:textVal(currentProject)},
         {name:"sys.task.milestone",value:textVal(p.里程碑)},
@@ -2370,7 +2370,7 @@ document.getElementById("importGo").addEventListener("click",async()=>{
       rows.push(added);
       markClean(added);
       ok++;setImportStatus("导入中 "+ok+"/"+picked.length+"…");
-      /* 任务已入进度：把「项目计划」状态回写为「已下发」，避免该计划被重复导入 */
+      /* Task entered progress: write "Project Plan" status back to "issued" to avoid duplicate import */
       try{
         await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.planTable,
           record:{id:p.id,payloadFieldList:planIssuePayload()}});
@@ -2381,19 +2381,19 @@ document.getElementById("importGo").addEventListener("click",async()=>{
   btn.disabled=false;btn.textContent=btnLabel;
   checkedPlans.clear();
   syncPlansBackend();
-  if(ok){closeImportDate();closeImport()}   /* 执行导入后跳回任务进度页 */
+  if(ok){closeImportDate();closeImport()}   /* Return to task progress page after import */
   let msg=failed.length?("导入成功 "+ok+" 条，失败 "+failed.length+" 条："+failed.join("；")):("导入成功 "+ok+" 条");
   if(issueFailed.length)msg+="；其中 "+issueFailed.length+" 条计划状态回写失败（"+issueFailed.join("；")+"），请到项目计划页手动标记「已下发」";
-  /* 创建成功后从任务进度表反查：重读项目，负责人/头像以平台返回为准 */
+  /* After creation re-read from task progress table: reload project, owner/avatar from platform response */
   let reloaded=true;
   if(ok){try{await loadProject(currentProject)}catch(e){reloaded=false}}
   setImportStatus(msg,!!failed.length||!!issueFailed.length);setStatus(msg,!!failed.length||!!issueFailed.length);
   if(!ok)renderPlanTable();
 });
 
-/* ---------- 自动保存：无保存按钮，改动即落库，只写真正变了的字段 ----------
-   BASE_STATE 存每行「上次落库时的字段快照」，写之前逐字段比对，
-   只把差异字段发给 record/edit，避免整行重写把别人的改动覆盖掉。 */
+/* ---------- Auto-save: no save button, persist on change, write only truly changed fields ----------
+   BASE_STATE stores each row's "field snapshot at last write"; compare field by field before writing,
+   send only differing fields to record/edit to avoid overwriting others' changes with a whole-row rewrite. */
 function rowSnapshot(r){
   return {
     milestone:r.里程碑||"",
@@ -2408,10 +2408,10 @@ function rowSnapshot(r){
 }
 function markClean(r){if(r&&r.id)BASE_STATE.set(r.id,rowSnapshot(r))}
 
-/* 平台字段名统一从语义包解析结果取，取不到才用字面值兜底 */
+/* Platform field names come from semantic pack resolution; fall back to literal only if unavailable */
 function fTask(key,fallback){return F_TASK[key]||fallback}
 
-/* 返回该行与基线相比真正变化的字段；无基线（如界面新增未落库）返回 null */
+/* Return fields that truly changed vs baseline for this row; null when no baseline (e.g. added in UI, not persisted) */
 function changedFields(row){
   const base=BASE_STATE.get(row.id);
   if(!base)return null;
@@ -2431,7 +2431,7 @@ function changedFields(row){
   return out;
 }
 
-// 风险公式异步重算，回查只更新当前项目、当前版本的记录。
+// Risk formula recalculates asynchronously; recheck only updates records of current project and version.
 const RISK_RETRY=[0,450,900];
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 
@@ -2454,24 +2454,24 @@ async function refreshRisk(row,quiet){
     if(stale())return false;
     const fresh=raw.find(x=>x.id===row.id);
     if(!fresh)return false;
-    if(fieldValue(fresh,name)==null)continue;      /* Formula 还没算完，重试 */
+    if(fieldValue(fresh,name)==null)continue;      /* Formula not calculated yet, retry */
     const next=riskKey(fresh,name);
     if(next===prev)return true;
     row.风险=next;
-    patchRowRisk(row);                             /* 只改这一条形/卡片，不重建整个 DOM */
+    patchRowRisk(row);                             /* Update only this bar/card, do not rebuild whole DOM */
     if(!quiet)setStatus("「"+(row.任务||"")+"」已保存，风险更新为"+riskLabel(row));
     return true;
   }
   return false;
 }
 
-/* 风险变化只改一个条形/一张卡片的 class（与卡片角标），不重建 DOM */
+/* Risk change only updates a bar/card's class (and card badge), no DOM rebuild */
 function patchRowRisk(row){
   const el=document.querySelector((view==="board"?"#board ":"#gantt-rows ")+'[data-rid="'+CSS.escape(row.id)+'"]');
   if(!el)return;
   el.classList.remove("risk-high","risk-mid","risk-normal");
   el.classList.add("risk-"+row.风险);
-  if(!el.classList.contains("card"))return;      /* 甘特条形只有左端色条，无需角标 */
+  if(!el.classList.contains("card"))return;      /* Gantt bar has only a left color strip, no badge needed */
   const top=el.querySelector(".card-top");
   if(!top)return;
   let chip=top.querySelector(".risk-chip");
@@ -2495,7 +2495,7 @@ function autoSaveRow(row){
   }
   const fields=changedFields(row);
   if(!fields)return Promise.resolve(false);
-  if(!fields.length)return Promise.resolve(true);          /* 值与平台一致，不发请求 */
+  if(!fields.length)return Promise.resolve(true);          /* Value matches platform, send no request */
   const prev=rowChain.get(row.id)||Promise.resolve();
   const task=prev.then(async()=>{
     const now=changedFields(row);
@@ -2518,11 +2518,11 @@ function autoSaveRow(row){
   return task;
 }
 
-/* 切换前等待已发出的写入，失败或结果未知时不重复提交。 */
+/* Wait for in-flight writes before switching; do not resubmit when failed or result unknown. */
 function isDirty(row){
   if(!row||!row.id)return false;
   const diff=changedFields(row);
-  return !!(diff&&diff.length);      /* 无基线（尚未落库）也视为不脏 */
+  return !!(diff&&diff.length);      /* No baseline (not persisted yet) also counts as clean */
 }
 async function flushDirty(){
   const dirty=rows.filter(isDirty);
@@ -2535,7 +2535,7 @@ async function flushDirty(){
 
 function isDirtyAny(){return rows.some(isDirty)}
 
-/* ---------- 路由：项目卡列表 ⇄ 详情 ---------- */
+/* ---------- Routing: project card list ⇄ detail ---------- */
 function hashProject(){try{return new URLSearchParams(location.hash.slice(1)).get("project")||""}catch(e){return ""}}
 function findProject(id){return (DATA.projects||[]).find(p=>p.id===id)||null}
 let homeStatus="";
@@ -2643,7 +2643,7 @@ function route(){
   showHome();
 }
 
-/* ---------- 视图切换 ---------- */
+/* ---------- View switch ---------- */
 function applyView(next){
   view=next;
   if(next!=="gantt"){selectedTaskIds.clear();taskSelAnchor="";closeTaskMenu();closeTaskDeleteConfirm()}
@@ -2662,7 +2662,7 @@ document.querySelectorAll(".seg-btn").forEach(btn=>{
   btn.addEventListener("click",()=>switchView(btn.dataset.view));
 });
 
-/* ---------- 表格行选择、右键菜单与批量删除 ---------- */
+/* ---------- Table row selection, context menu and batch delete ---------- */
 function taskRowIndex(id){
   if(!id)return -1;
   for(let i=0;i<rows.length;i++)if(rows[i]&&rows[i].id===id)return i;
@@ -2903,7 +2903,7 @@ async function deleteSelectedTasks(){
   },true);
   document.getElementById("bugClose").addEventListener("click",closeBugDrawer);
   document.getElementById("drawerScrim").addEventListener("click",closeBugDrawer);
-  /* 表格行选择（Shift 连选 / Ctrl·Cmd 增减）、右键菜单与批量删除 */
+  /* Table row selection (Shift range / Ctrl·Cmd toggle), context menu and batch delete */
   document.addEventListener("dragover",ev=>{
     if(dragIndex===null)return;
     dragPointer.x=ev.clientX;dragPointer.y=ev.clientY;
@@ -2921,7 +2921,7 @@ async function deleteSelectedTasks(){
     if(!line)return;
     const id=line.dataset.rid||"";
     if(!id)return;
-    /* 时间轴日期列不可选，只能拖动/拉伸时间柱 */
+    /* Timeline date columns not selectable; only drag/stretch time bars */
     if(ev.target.closest&&ev.target.closest(".track"))return;
     const editing=ev.target.closest&&ev.target.closest("input:not(.sel-box),select,textarea");
     if(editing)return;
@@ -3020,7 +3020,7 @@ async function deleteSelectedTasks(){
     if(pop&&!pop.classList.contains("hidden")){closeTaskDeleteConfirm();return}
     if(selectedTaskIds.size)clearTaskSelection();
   });
-  /* 项目卡列表 ⇄ 详情：hash 驱动，返回列表前先核对在途改动 */
+  /* Project card list ⇄ detail: hash driven; check in-flight changes before returning to list */
   const goHome=async()=>{
     if(isDirtyAny()){
       setStatus("正在核对当前项目的改动…");
@@ -3052,7 +3052,7 @@ async function deleteSelectedTasks(){
     renderCards();
   });
   window.addEventListener("hashchange",route);
-  /* 关页/刷新前提醒：仍有未落库改动时浏览器会拦一次 */
+  /* Before close/refresh: browser prompts once if there are unsaved changes */
   window.addEventListener("beforeunload",ev=>{
     if(!isDirtyAny())return;
     ev.preventDefault();ev.returnValue="";

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""界面主题注入：按 init.theme 给页面根元素写 data-theme，并强制 color-scheme。纯标准库。
+"""Theme injection: set data-theme on the root element from init.theme and enforce color-scheme. Stdlib only.
 
-主题取值见 pack_lib.THEME_OPTIONS；所有页面（含中文页与配置页）都注入，
-主题随首字节下发、不依赖脚本执行，无闪烁。
+Theme values live in pack_lib.THEME_OPTIONS; every page (Chinese pages and the config page included) gets it.
+The theme ships with the first byte, needs no script and never flickers.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 
 from pack_lib import DEFAULT_THEME, THEME_OPTIONS
 
-# html[data-theme] 权重高于页面 :root{color-scheme:light dark}，且注入在内联样式之后。
+# html[data-theme] outranks the page :root{color-scheme:light dark} and is injected after inline styles.
 STYLE = ('<style>html[data-theme="light"]{color-scheme:light}'
          'html[data-theme="dark"]{color-scheme:dark}</style>')
 

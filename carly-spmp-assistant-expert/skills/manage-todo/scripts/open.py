@@ -1,4 +1,4 @@
-"""兼容旧待办命令，直接进入统一启动脚本。"""
+"""Legacy todo command; forwards straight to the unified launcher."""
 from pathlib import Path
 import runpy
 import sys

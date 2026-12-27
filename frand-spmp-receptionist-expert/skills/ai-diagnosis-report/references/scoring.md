@@ -1,24 +1,24 @@
-# 五题评分
+# Five-question scoring
 
-评分键与访谈轮次不是一套编号：q6←第 2、4 轮、q7←第 3、8 轮、q8←第 3、5 轮、q9←第 7 轮、q10←第 5 轮，映射以 `data/scoring.json` 的 `interview` 为准。按 `data/scoring.json` 对 q6–q10 逐题给 1–5 分，按权重（AI 深度 35%、管理方式 20%、留痕与治理 20%、经营口径 15%、质量闭环 10%）标记门槛；报告不合成总分，判断只看单题是否过门槛。
+The scoring keys and the interview rounds are not one numbering: q6←rounds 2, 4; q7←rounds 3, 8; q8←rounds 3, 5; q9←round 7; q10←round 5, and the mapping follows `interview` in `data/scoring.json`. Score q6–q10 from 1 to 5 according to `data/scoring.json`, and mark thresholds by weight (AI depth 35%, management approach 20%, traceability and governance 20%, business measurement 15%, quality loop 10%); the report does not compose a total score, and the judgment only looks at whether a single question passes its threshold.
 
-评的是管理结构与 AI 转型位置，不是单个项目的执行细节：问的是这一类事现在由哪一层管、AI 管到哪一段。第 1、6、9、10 轮不打分：定行业与目标态模板、人力盘子、期望 ROI 与优先级。
+What is assessed is the management structure and the position of the AI transformation, not the execution details of a single project: the question is which layer governs this kind of work today and how far AI reaches. Rounds 1, 6, 9 and 10 are not scored: they set the industry and target-state template, the payroll pool, the expected ROI and the priority.
 
-- q6 管理方式：仍靠人盯、计划一次定死记 1 分；瀑布为主、个别项目试敏捷记 2 分；团队级敏捷稳定运行记 3 分；规模化协同（SAFe 或多团队）有统一节奏与度量记 4 分；管理方式由 AI 承载、人只拍板记 5 分。位置取自 `ladder.management`。
-- q7 AI 深度：说不清用在哪或个人偶尔试用记 1 分；个人单点用、团队流程不变记 2 分；团队统一工具、嵌入一两个环节但结果仍靠人汇总记 3 分；多环节串联、数据自动流转且产出可直接用记 4 分；全链路 AI 管控、有量化收益与回退机制记 5 分。位置取自 `ladder.ai`。
-- q8 留痕与治理：改动靠口头或群里说记 1 分；有表格但字段与责任人不统一、核对靠问人记 2 分；记录口径统一、改动有人核记 3 分；改动可追溯到人或智能体、与任务变更挂得上记 4 分；记录由智能体维护校验、异常自动提示记 5 分。
-- q9 经营口径：算不出单项目盈亏记 1 分；结案后手工汇总、口径不一记 2 分；一周内按实际成本算出单项目毛利记 3 分；定价、变更与损益同口径且可预警记 4 分；由 AI 核算并预警记 5 分。
-- q10 质量闭环：问题口头提、关没关没人统计记 1 分；有记录但发现到关闭的路径不固定记 2 分；问题进同一处记录、关闭前有人验收记 3 分；能回挂任务与变更、重复问题有统计记 4 分；质量数据由智能体汇总、复发与返工自动预警记 5 分。
+- q6 Management approach: still watched by people with plans fixed once and for all = 1; mostly waterfall with a few agile trials = 2; team-level agile running steadily = 3; scaled coordination (SAFe or multiple teams) with a shared cadence and metrics = 4; the management approach carried by AI with people only deciding = 5. The position comes from `ladder.management`.
+- q7 AI depth: cannot say where it is used or only occasional personal trials = 1; used at individual single points while team processes stay unchanged = 2; a team-wide tool embedded in one or two steps but results still summed up by people = 3; several steps chained with data flowing automatically and output directly usable = 4; end-to-end AI control with quantified benefits and a rollback mechanism = 5. The position comes from `ladder.ai`.
+- q8 Traceability and governance: changes only spoken or posted in chat = 1; tables exist but fields and owners are inconsistent and checking means asking people = 2; a unified recording standard with someone reviewing changes = 3; changes traceable to a person or an agent and linked to task changes = 4; records maintained and validated by an agent with automatic exception alerts = 5.
+- q9 Business measurement: cannot calculate profit or loss per project = 1; manual roll-up after closing with inconsistent measures = 2; gross margin per project calculated from actual cost within a week = 3; pricing, changes and profit and loss on the same measure with early warning = 4; calculated and alerted by AI = 5.
+- q10 Quality loop: issues raised verbally and nobody counts whether they were closed = 1; records exist but the path from discovery to closure is not fixed = 2; issues go into one place and someone accepts before closing = 3; can be linked back to tasks and changes with statistics on recurring issues = 4; quality data aggregated by an agent with automatic alerts on recurrence and rework = 5.
 
-每题 `evidence` 必须引用对应轮次的原话或数字：q6←第 2、4 轮、q7←第 3、8 轮、q8←第 3、5 轮、q9←第 7 轮、q10←第 5 轮；数据类要带数字，记录类要写清谁维护、谁验收。客户说不出 AI 触点或关闭验收人时按“未证实”落 1–2 分，写入 `gaps`。q7 未达 2 分时报告置顶“AI 仍停在个人单点”的前置缺口，q6 未达 2 分时置顶“仍是瀑布排期”，都不因其他题高分抵消。
+Each `evidence` must quote the wording or numbers from the corresponding rounds: q6←rounds 2, 4; q7←rounds 3, 8; q8←rounds 3, 5; q9←round 7; q10←round 5; data types must carry numbers, and record types must state who maintains and who accepts. When the customer cannot name AI touchpoints or the closing acceptance owner, score 1–2 as “未证实” (unverified) and write it into `gaps`. When q7 is below 2, the report pins the prerequisite gap “AI still stuck at individual single points”; when q6 is below 2, it pins “still waterfall scheduling”; neither is offset by high scores on other questions.
 
-不要求客户打开系统或台账：判断只依据他描述的过程。说得具体还是空泛进兑现系数 `reliability`，不改变维度得分；两者分工是——分说位置，系数说这份描述能兑现多少。
+The customer is not asked to open systems or ledgers: the judgment relies only on the process they describe. Whether it is specific or vague goes into the realization coefficient `reliability` and does not change the dimension scores; the division of labour is—the scores state the position, the coefficient states how much of this description can be realized.
 
-价值口径（由 `data/scoring.json` 的 `value` 段决定，评分只提供差距）：
+Value measurement (determined by the `value` section of `data/scoring.json`; scoring only supplies the gap):
 
-- 差距 = 1 − 加权成熟度（五维加权分 ÷ 5）。分越低差距越大，可释放产能越高；分越高可释放越少。
-- 可释放产能 = 年人力盘子（人数 × 月薪 × 12）× 带宽释放 40%（`value.bandwidth`）× 差距 × 兑现系数。带宽释放按产品口径固定 40%，不再按行业档位打折。
-- 兑现系数 `reliability`：阐述具体度 0.4 + 责任人明确 0.3 + 首项可验证 0.3，下限 0.3。
-- 首年投入 = 年人力盘子的固定比例（`pricing.json` 的 `payrollShare`，当前 4%）且不低于成本底价；成本底价（产品年费 + 维护 + 实施人天 + 变革培训）只作下限与两周试点覆盖校验。测算 ROI = 可释放产能 ÷ 首年投入，按实际结果计算，不取区间；3–6 倍只作内部取值参考，不写进报告。
+- Gap = 1 − weighted maturity (five-dimension weighted score ÷ 5). The lower the score, the larger the gap and the higher the releasable capacity; the higher the score, the less can be released.
+- Releasable capacity = annual payroll pool (headcount × monthly salary × 12) × bandwidth release 40% (`value.bandwidth`) × gap × realization coefficient. Bandwidth release is fixed at 40% by product definition and is no longer discounted by industry tier.
+- Realization coefficient `reliability`: specificity 0.4 + clear owners 0.3 + verifiable first item 0.3, floor 0.3.
+- First-year investment = a fixed share of the annual payroll pool (`payrollShare` in `pricing.json`, currently 4%) and not below the cost floor; the cost floor (product annual fee + maintenance + implementation person-days + change training) only serves as a lower bound and the two-week pilot coverage check. Calculated ROI = releasable capacity ÷ first-year investment, computed on actual results and never given as a range; 3–6× is only an internal reference and never enters the report.
 
-落地口径：成本底价里的变革与培训成本 = 首个改进项人天 + 培训人天，不从预算倒推；预算只作两周试点覆盖校验；首年不按稳态承诺，不另放大；增量收入须有订单与承接，不计入 ROI。评分档位、追问模板、权重、门槛、两条阶梯、带宽释放与投入占比只改 `data/`（`scoring.json` 与 `pricing.json`）。
+Landing rules: the change and training cost inside the cost floor = person-days of the first improvement + training person-days, never back-calculated from the budget; the budget is only for the two-week pilot coverage check; the first year is not promised on a steady state and is not amplified otherwise; incremental revenue must have orders and delivery capacity to carry it and is not counted in ROI. Scoring tiers, follow-up templates, weights, thresholds, the two ladders, bandwidth release and the investment share may only be changed in `data/` (`scoring.json` and `pricing.json`).
