@@ -1488,7 +1488,7 @@ async function fetchImportData(projectId) {
   const features = [];
   (results[1] || []).forEach(function (row, index) {
     const status = String(pick(getRowField(row, "sys.step.status")) || "").trim();
-    const reqId = String(pick(getRowField(row, "sys.need.need_id")) || "").trim();
+    const reqId = String(pick(getRowField(row, "sys.step.need_id")) || "").trim();
     const req = reqById.get(reqId);
     if (!req) return;
     const structId = String(pick(getRowField(row, "sys.step.structure_id")) || "").trim();
@@ -1501,7 +1501,7 @@ async function fetchImportData(projectId) {
       key: String(row.id || ""),
       feaId: String(pick(getRowField(row, "sys.step.step_id")) || "").trim(),
       reqId: reqId,
-      客户需求: req.name || String(pick(getRowField(row, "sys.need.requirement")) || "").trim(),
+      客户需求: req.name || String(pick(getRowField(row, "sys.step.requirement")) || "").trim(),
       专业分包: String((layerRow && pick(getRowField(layerRow, "sys.subcontract.subcontract"))) || (blockRow && pick(getRowField(blockRow, "sys.module.subcontract"))) || "").trim(),
       角色: String((layerRow && pick(getRowField(layerRow, "sys.subcontract.role"))) || "").trim(),
       系统模块: String((blockRow && pick(getRowField(blockRow, "sys.module.module"))) || (structRow && pick(getRowField(structRow, "sys.structure.module"))) || "").trim(),

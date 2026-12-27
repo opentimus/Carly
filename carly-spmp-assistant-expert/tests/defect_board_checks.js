@@ -52,12 +52,12 @@ function checkBoard(){
   assert.equal(rec.status, "处理中");
   assert.equal(tx.get(rec.id).cls, "ok");
   assert.deepEqual(writes[0], {
-    path: EDIT_PATH, appName: "SPMP", tableName: "缺陷问题",
-    record: {id: "1", payloadFieldList: [{name: "S.状态", value: "处理中"}]}
+    path: EDIT_PATH, appName: "SPMP", tableName: "sys.defect",
+    record: {id: "1", payloadFieldList: [{name: "sys.defect.status", value: "处理中"}]}
   });
   const task = parseTask({id: "t1", payloadFieldList: [
-    {name: "S.任务ID", value: "T01"}, {name: "S.任务", value: [{text: "检查"}]},
-    {name: "S.项目", value: [{text: "甲"}]}
+    {name: "sys.task.task_id", value: "T01"}, {name: "sys.task.task", value: [{text: "检查"}]},
+    {name: "sys.task.project", value: [{text: "甲"}]}
   ]});
   assert.deepEqual(task, {id: "T01", name: "检查", project: "甲"});
   tasks = [task, {id:"T02", project:"乙"}, {id:"T03", project:""}];
@@ -78,12 +78,12 @@ function checkBoard(){
   await createDefects();
   assert.equal(writes.length, 2);
   assert.deepEqual(writes[1], {
-    path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
+    path: ADD_PATH, appName: "SPMP", tableName: "sys.defect",
     record: {payloadFieldList: [
-      {name:"S.任务ID", value:[{text:"T01", type:"text"}]},
-      {name:"S.问题级别", value:"B+"},
-      {name:"S.缺陷", value:[{text:"按钮不可用", type:"text"}]},
-      {name:"S.描述", value:[{text:"复现步骤", type:"text"}]}
+      {name:"sys.defect.task_id", value:[{text:"T01", type:"text"}]},
+      {name:"sys.defect.level", value:"B+"},
+      {name:"sys.defect.bug", value:[{text:"按钮不可用", type:"text"}]},
+      {name:"sys.defect.description", value:[{text:"复现步骤", type:"text"}]}
     ]}
   });
   /* 多选：每选一个任务右侧多一条缺陷，再次点击该任务撤掉它那一行 */
@@ -104,19 +104,19 @@ function checkBoard(){
   await Promise.all([createDefects(), createDefects()]);
   assert.equal(writes.length, 4);
   assert.deepEqual(writes[2], {
-    path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
+    path: ADD_PATH, appName: "SPMP", tableName: "sys.defect",
     record: {payloadFieldList: [
-      {name:"S.任务ID", value:[{text:"T01", type:"text"}]},
-      {name:"S.问题级别", value:"B+"},
-      {name:"S.缺陷", value:[{text:"按钮不可用", type:"text"}]}
+      {name:"sys.defect.task_id", value:[{text:"T01", type:"text"}]},
+      {name:"sys.defect.level", value:"B+"},
+      {name:"sys.defect.bug", value:[{text:"按钮不可用", type:"text"}]}
     ]}
   });
   assert.deepEqual(writes[3], {
-    path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
+    path: ADD_PATH, appName: "SPMP", tableName: "sys.defect",
     record: {payloadFieldList: [
-      {name:"S.任务ID", value:[{text:"T02", type:"text"}]},
-      {name:"S.问题级别", value:"A"},
-      {name:"S.缺陷", value:[{text:"列表错位", type:"text"}]}
+      {name:"sys.defect.task_id", value:[{text:"T02", type:"text"}]},
+      {name:"sys.defect.level", value:"A"},
+      {name:"sys.defect.bug", value:[{text:"列表错位", type:"text"}]}
     ]}
   });
   /* 项目卡片首页：签约项目编号倒序 + 缺陷统计 + hash 路由 */

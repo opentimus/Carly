@@ -1,6 +1,9 @@
 let directoryReady = Promise.resolve();
 const creator = $("creator");
 let drafts, working = false;
+const QC_PRIO_ORDER = ["低", "中", "高"];
+const QC_HAS_PRIORITY = (typeof F !== "undefined") && !!F.priority;
+const QC_PRIO_DEFAULT = "中";
 
 function positionCreator(){
   if(!creator.open) return;
@@ -17,7 +20,7 @@ function positionCreator(){
 }
 
 function newRow(task="", who=""){
-  return {task, who, points:"", priority:PRIORITY_DEFAULT, selected:true, error:""};
+  return {task, who, points:"", priority:QC_PRIO_DEFAULT, selected:true, error:""};
 }
 
 function groupMembers(){
@@ -127,8 +130,8 @@ function creationFields(row,unit,people){
     {name:F.unit,value:[{text:unit,type:"text"}]},
     {name:F.status,value:"待处理"}
   ];
-  if(HAS_PRIORITY){
-    const priority = PRIORITY_ORDER.includes(row.priority) ? row.priority : PRIORITY_DEFAULT;
+  if(QC_HAS_PRIORITY){
+    const priority = QC_PRIO_ORDER.includes(row.priority) ? row.priority : QC_PRIO_DEFAULT;
     list.push({name:F.priority,value:priority});
   }
   const raw = row.points.trim();
@@ -232,7 +235,7 @@ function openQuickCreate(btn){
   quickWho = who; quickBtn = btn;
   $("qcWho").textContent = "负责人：" + (btn.dataset.label || MEMBER_NAME[who] || who) + " · 组织：" + (unitNameOf(currentUnit) || "");
   $("qcTask").value = ""; $("qcError").textContent = "";
-  const defaultPrio = document.querySelector('#qcPrio input[value="' + PRIORITY_DEFAULT + '"]');
+  const defaultPrio = document.querySelector('#qcPrio input[value="' + QC_PRIO_DEFAULT + '"]');
   if(defaultPrio) defaultPrio.checked = true;
   pop.classList.remove("hidden");
   positionQuickCreate();
@@ -255,7 +258,7 @@ async function submitQuickCreate(event){
   const people = MEMBERS.filter(m => m.unitId === unitId);
   let fields;
   const picked = document.querySelector('#qcPrio input:checked');
-  const priority = picked ? picked.value : PRIORITY_DEFAULT;
+  const priority = picked ? picked.value : QC_PRIO_DEFAULT;
   try{ fields = creationFields({task, who: quickWho, points: "", priority}, unit, people); }
   catch(err){ errEl.textContent = err.message; return; }
   quickWorking = true;

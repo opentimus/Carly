@@ -12,8 +12,6 @@ const HAS_POINTS = !!F.points;
 const HAS_UNIT = !!F.unit;
 const HAS_CREATED = !!F.created;
 const HAS_PRIORITY = !!F.priority;
-const PRIORITY_ORDER = ["低", "中", "高"];
-const PRIORITY_DEFAULT = "中";
 const STATUSES = Array.isArray(B.statuses) ? B.statuses : [];
 const HIDDEN_STATUSES = new Set(["已验收"]);
 const BOARD_STATUSES = STATUSES.filter(s => !HIDDEN_STATUSES.has(s));

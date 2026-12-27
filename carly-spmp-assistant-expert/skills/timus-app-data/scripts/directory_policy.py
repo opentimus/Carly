@@ -1,7 +1,12 @@
 """组织和成员共用查询权限，写入按页面、操作及字段限定。"""
 from __future__ import annotations
 
+from pathlib import Path
+
 import timus_api
+
+PATH = Path(__file__).resolve()
+APP = "03.SPMP.TIMUS"
 
 
 class DirectoryError(ValueError):
@@ -54,8 +59,17 @@ def authorize(view, operation, data, config):
         seen.add(name)
 
 
+def _app_meta():
+    """目录配置里存的是系统键，取数前用语义包把 sys.* 翻成平台中文名。"""
+    from pack_lib import load_pack
+    pack = load_pack(str(PATH.parent / "references" / "timus-team.yaml"), target_app=APP)
+    return pack["apps"][APP]
+
+
 def snapshot(config, source):
-    rows = timus_api.fetch_all(config["app_name"], source["table"], [], list(source["fields"].values()))
+    from pack_lib import Bridge
+    fetch = Bridge(_app_meta(), timus_api.fetch_all)
+    rows = fetch(config["app_name"], source["table"], [], list(source["fields"].values()))
     return {str(row["id"]): {f["name"]: f.get("value") for f in row["payloadFieldList"]}
             for row in rows}
 

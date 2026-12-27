@@ -81,7 +81,7 @@ class RuntimeTests(unittest.TestCase):
         path, _ = pages.launch({"route": "todo"})
         with patch("pages.assets", side_effect=AssertionError("static asset scan")):
             page, _, _ = pages.locate(path + server.API_PREFIX + "page")
-            self.assertTrue(page.allowed("page", {"appName":"SPMP", "tableName":"组织成员", "record":{}}))
+            self.assertTrue(page.allowed("page", {"appName":"SPMP", "tableName":"sys.member", "record":{}}))
 
     def test_legacy_parameters_and_isolation(self):
         pages = Pages()
@@ -144,17 +144,19 @@ class RuntimeTests(unittest.TestCase):
                 "chatbot": "OTER", "connector": "timus-runtime",
                 "apps": {"A": {
                     "team_code": "SPMP",
-                    "tables": {"T": ["S.ID", "S.Del"]},
-                    "table_ids": {"T": "tbl1"},
-                    "field_types": {"T": {"S.ID": "Text", "S.Del": "Text"}},
-                    "i18n": {"T": {"S.ID": {"en": "ID"}, "S.Del": {"en": "Del"},
-                                   "表单": {"en": "Form"}},
-                             "Gone": {"X": {"en": "X"}}},
-                    "options": {"T.S.ID": ["旧"], "T.S.Del": ["删"], "Gone.X": ["x"]},
-                    "option_i18n": {"T.S.ID": {"旧": {"en": "old"}, "不存在": {"en": "x"}},
-                                    "T.S.Del": {"删": {"en": "del"}}},
-                    "roles": {"T": {"id": "S.ID", "bad": "S.Del"}, "Gone": {"id": "X"}},
+                    "tables": {"sys.t": ["sys.t.id", "sys.t.del"]},
+                    "table_ids": {"sys.t": "tbl1"},
+                    "field_types": {"sys.t": {"sys.t.id": "Text", "sys.t.del": "Text"}},
+                    "i18n": {"sys.t": {"sys.t.id": {"en": "ID"}, "sys.t.del": {"en": "Del"},
+                                       "表单": {"en": "Form"}},
+                             "sys.gone": {"x": {"en": "X"}}},
+                    "options": {"sys.t.id": ["旧"], "sys.t.del": ["删"], "sys.gone.x": ["x"]},
+                    "option_i18n": {"sys.t.id": {"旧": {"en": "old"}, "不存在": {"en": "x"}},
+                                    "sys.t.del": {"删": {"en": "del"}}},
+                    "roles": {"sys.t": {"id": "sys.t.id", "bad": "sys.t.del"}, "sys.gone": {"id": "x"}},
                     "members": {"张三": "ou_1"},
+                    "sources": {"sys.t": "T", "sys.t.id": "S.ID", "sys.t.del": "S.Del", "sys.gone": "Gone"},
+                    "pending": [],
                 }},
             },
             "init": {"billing_item": {"id": "TJF-1", "name": "计费项"}},
@@ -164,14 +166,25 @@ class RuntimeTests(unittest.TestCase):
              "property": {"options": [{"name": "新"}, {"name": "旧"}, {"name": "旧"}]}},
         ]}])
         app = config["metadata"]["apps"]["A"]
-        self.assertEqual(app["tables"], {"T": ["S.ID"]})
-        self.assertEqual(app["field_types"], {"T": {"S.ID": "SingleSelect"}})
-        self.assertEqual(app["options"], {"T.S.ID": ["旧", "新"]})
-        self.assertEqual(app["i18n"], {"T": {"S.ID": {"en": "ID"}, "表单": {"en": "Form"}}})
-        self.assertEqual(app["option_i18n"], {"T.S.ID": {"旧": {"en": "old"}}})
-        self.assertEqual(app["roles"], {"T": {"id": "S.ID"}})
+        self.assertEqual(app["tables"], {"sys.t": ["sys.t.id"]})
+        self.assertEqual(app["field_types"], {"sys.t": {"sys.t.id": "SingleSelect"}})
+        self.assertEqual(app["options"], {"sys.t.id": ["旧", "新"]})
+        self.assertEqual(app["i18n"], {"sys.t": {"sys.t.id": {"en": "ID"}, "表单": {"en": "Form"}}})
+        self.assertEqual(app["option_i18n"], {"sys.t.id": {"旧": {"en": "old"}}})
+        self.assertEqual(app["roles"], {"sys.t": {"id": "sys.t.id"}})
         self.assertEqual(app["members"], {"张三": "ou_1"})
+        self.assertEqual(app["sources"], {"sys.t.id": "S.ID", "sys.t": "T"})
+        self.assertEqual(app["pending"], [])
         self.assertEqual(config["init"]["billing_item"]["id"], "TJF-1")
+        # 远端新增未知字段：生成 unknown_ 占位并标待确认
+        config_page.merge_remote(config, "A", [{"id": "tbl1", "name": "T", "fieldConfigList": [
+            {"name": "S.ID", "type": "Text"},
+            {"name": "S.新增", "type": "Text"},
+        ]}])
+        app = config["metadata"]["apps"]["A"]
+        new_key = next(k for k in app["tables"]["sys.t"] if k.startswith("sys.t.unknown_"))
+        self.assertEqual(app["sources"][new_key], "S.新增")
+        self.assertIn(new_key, app["pending"])
 
     def test_diagnostics(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -244,23 +257,23 @@ class MockServiceTests(unittest.TestCase):
 
     @patch("server.upstream_post", return_value=(200,b'{"data":{"rows":[]}}',{}))
     def test_policy_and_cache(self,upstream):
-        self.assertEqual(self.request("todo","待办任务",origin="https://example.invalid"),403)
-        self.assertEqual(self.request("analysis","应收应付","add"),403)
-        self.assertEqual(self.request("org","组织成员","add"),403)
-        self.assertEqual(self.request("member","组织单元","delete"),403)
-        self.assertEqual(self.request("task","客户关系"),403)
+        self.assertEqual(self.request("todo","sys.todo",origin="https://example.invalid"),403)
+        self.assertEqual(self.request("analysis","sys.due","add"),403)
+        self.assertEqual(self.request("org","sys.member","add"),403)
+        self.assertEqual(self.request("member","sys.org","delete"),403)
+        self.assertEqual(self.request("task","sys.customer"),403)
         upstream.assert_not_called()
         for _ in range(2):
-            self.assertEqual(self.request("todo","待办任务"),200)
+            self.assertEqual(self.request("todo","sys.todo"),200)
         self.assertEqual(upstream.call_count,1)
         self.assertEqual(upstream.call_args.args[0],"/internal/lowcode/normal/app/table/record/page")
-        self.assertEqual(self.request("todo","待办任务","add"),200)
+        self.assertEqual(self.request("todo","sys.todo","add"),200)
         self.assertFalse(upstream.call_args.kwargs["retry"])
-        self.assertEqual(self.request("todo","待办任务"),200)
+        self.assertEqual(self.request("todo","sys.todo"),200)
         self.assertEqual(upstream.call_count,3)
         self.service.pages.queries=QueryCache()
         for _ in range(2):
-            self.assertEqual(self.request("analysis","应收应付"),200)
+            self.assertEqual(self.request("analysis","sys.due"),200)
         self.assertEqual(upstream.call_count,5)
 
     def test_bootstrap_error_messages(self):
@@ -350,14 +363,14 @@ class MockServiceTests(unittest.TestCase):
                 for table, fields in app["tables"].items():
                     items = []
                     for field in fields:
-                        item = {"id": "fld-" + field, "name": field,
+                        item = {"id": "fld-" + field, "name": app["sources"][field],
                                 "type": app["field_types"][table][field], "required": False}
                         if item["type"] == "SingleSelect":
                             item["property"] = {"options": [
                                 {"id": "opt-" + str(i), "name": name}
-                                for i, name in enumerate(app["options"].get(table + "." + field, []))]}
+                                for i, name in enumerate(app["options"].get(field, []))]}
                         items.append(item)
-                    remote.append({"id": app["table_ids"][table], "name": table, "fieldConfigList": items})
+                    remote.append({"id": app["table_ids"][table], "name": app["sources"][table], "fieldConfigList": items})
                 plan = next(item for item in remote if item["name"] == "项目计划")
                 plan["fieldConfigList"].append({"id": "fld-new", "name": "S.同步测试", "type": "Text"})
                 signed = next(item for item in remote if item["name"] == "签约项目")
@@ -380,9 +393,11 @@ class MockServiceTests(unittest.TestCase):
                     self.assertNotEqual(result["version"], version)
                     self.assertEqual(result["summary"]["tables"], len(remote))
                     synced = result["config"]["metadata"]["apps"]["03.SPMP.TIMUS"]
-                    self.assertIn("S.同步测试", synced["tables"]["项目计划"])
-                    self.assertEqual(synced["field_types"]["项目计划"]["S.同步测试"], "Text")
-                    self.assertIn("待启动", synced["options"]["签约项目.S.状态"])
+                    new_key = next(k for k in synced["tables"]["sys.plan"] if k.startswith("sys.plan.unknown_"))
+                    self.assertEqual(synced["sources"][new_key], "S.同步测试")
+                    self.assertEqual(synced["field_types"]["sys.plan"][new_key], "Text")
+                    self.assertIn(new_key, synced["pending"])
+                    self.assertIn("待启动", synced["options"]["sys.project.status"])
                     self.assertEqual(synced["members"], app["members"])
                     self.assertEqual(result["config"]["init"], state["config"]["init"])
                     self.assertEqual(post.call_args_list[0].args[2], config_page.REMOTE_SYNC_PATH)

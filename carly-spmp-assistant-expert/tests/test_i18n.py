@@ -64,7 +64,7 @@ class InjectTest(unittest.TestCase):
     def test_metadata_labels_merged(self):
         payload = page_i18n.payload(pack_with("en"))
         self.assertEqual(payload["text"]["组织单元"].lower(), "organization unit")
-        self.assertEqual(payload["text"]["S.负责人"], "Owner")
+        self.assertEqual(payload["text"]["负责人"], "Owner")
         self.assertEqual(payload["text"]["进行中"], "In progress")
 
 

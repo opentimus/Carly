@@ -17,6 +17,21 @@ WORKSPACE = HERE.parents[2]
 DEFAULT_TEMPLATE = HERE.parent / "assets" / "app.html.tpl"
 
 
+def source_map_script() -> str:
+    """注入 sys.* ↔ 平台中文名映射，供非本机模式（静态导出页直连网关）在客户端翻译。"""
+    try:
+        from pack_lib import load_pack
+        pack = load_pack(str(HERE.parent / "references" / "timus-team.yaml"))
+        app = pack["apps"].get("03.SPMP.TIMUS", {})
+        mapping = app.get("sources") or {}
+    except Exception:
+        return ""
+    if not mapping:
+        return ""
+    blob = json.dumps(mapping, ensure_ascii=False).replace("</", "<\\/")
+    return "window.__TIMUS_SOURCES__=" + blob + ";\n"
+
+
 class BuildError(Exception):
     pass
 
@@ -40,7 +55,7 @@ def render_html(payload: dict[str, Any], template: str) -> str:
         if marker in text:
             text = text.replace(marker, (HERE.parent / "assets" / asset).read_text(encoding="utf-8"))
     if "__API_JS__" in text:
-        text = text.replace("__API_JS__", (HERE.parent / "assets/api.js").read_text(encoding="utf-8"))
+        text = text.replace("__API_JS__", source_map_script() + (HERE.parent / "assets/api.js").read_text(encoding="utf-8"))
     if "__THEME_CSS__" in text:
         theme = Path(template).parent / "theme.css"
         if not theme.is_file():

@@ -30,19 +30,19 @@ class FinancePageTests(unittest.TestCase):
     def test_write_scope(self):
         self.assertEqual(finance.writes("analytics", self.app), {})
         self.assertEqual(finance.writes("pricing", self.app), {
-            ("定价标准", "add"): {"S.项目ID", "S.计费项ID", "S.计费项", "S.计费子项", "S.单价"},
-            ("定价标准", "edit"): {"S.计费子项", "S.单价"},
+            ("sys.pricing", "add"): {"sys.pricing.project_id", "sys.pricing.item_id", "sys.pricing.item", "sys.pricing.unit", "sys.pricing.price"},
+            ("sys.pricing", "edit"): {"sys.pricing.unit", "sys.pricing.price"},
         })
-        ledger_add = {("应收应付", "add"): {"S.定价ID", "S.收支类型", "S.数量", "S.截止日"}}
+        ledger_add = {("sys.due", "add"): {"sys.due.pricing_id", "sys.due.kind", "sys.due.qty", "sys.due.deadline"}}
         # 应收应付页支持就地改截止日（只有 deadline 一个可写字段）
         self.assertEqual(finance.writes("receivable", self.app), {
-            **ledger_add, ("应收应付", "edit"): {"S.截止日"},
+            **ledger_add, ("sys.due", "edit"): {"sys.due.deadline"},
         })
         # 实收实付页不改应收应付，只写实收实付的挂账与新增
         self.assertEqual(finance.writes("payment", self.app), {
-            **ledger_add, ("实收实付", "edit"): {"S.记账ID"},
-            ("实收实付", "add"): {"S.记账ID", "S.收支类型", "S.金额", "S.备注"},
+            **ledger_add, ("sys.cash", "edit"): {"sys.cash.ledger"},
+            ("sys.cash", "add"): {"sys.cash.ledger", "sys.cash.kind", "sys.cash.amount", "sys.cash.note"},
         })
-        self.app["roles"]["应收应付"]["pricing"] = "S.合约ID"
+        self.app["roles"]["sys.due"]["pricing"] = "sys.due.contract_id"
         with self.assertRaises(ValueError):
             finance.writes("receivable", self.app)

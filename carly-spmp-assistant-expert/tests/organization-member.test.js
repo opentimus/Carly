@@ -10,7 +10,7 @@ test('同组织去重、多组织归属、筛选与调动保留成员编号',()=
   assert.equal(run('matches("A","测试","外包","小林").length'),1);
   assert.equal(run('matches("A","测试","正式","小林").length'),0);
   assert.deepEqual(JSON.parse(run('JSON.stringify(memberFields("B","p","测试","外包",members[0]))')),
-    [{name:"S.组织单元ID",value:[{text:"B",type:"text"}]}]);
+    [{name:"sys.member.unit_id",value:[{text:"B",type:"text"}]}]);
 });
 test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
   const {run,node,requests}=directory("members");
@@ -28,7 +28,7 @@ test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
   const result=await run('save()');
   assert.equal(requests.length,1);
   assert.deepEqual(requests[0][1].record,{id:'r1',payloadFieldList:[
-    {name:'S.角色',value:[{text:'后端研发',type:'text'}]}
+    {name:'sys.member.role',value:[{text:'后端研发',type:'text'}]}
   ]});
   assert.equal(result.check(),false);
   run('members[0].role="后端研发"');
@@ -42,6 +42,6 @@ test('批量逐人提交，遇到失败停止，不重复写入',async()=>{
   const result=await run('addPeople("A",["p1","p2","p3"],"测试","正式")');
   assert.match(result.message,/已添加 1 人/);
   assert.equal(requests.length,1);
-  assert.equal(requests[0][1].tableName,"组织成员");
+  assert.equal(requests[0][1].tableName,"sys.member");
   assert.equal(requests[0][1].record.payloadFieldList[0].value[0].id,"p1");
 });

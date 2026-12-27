@@ -13,8 +13,19 @@ import directory_policy as policy
 from build_html import local_html, render_html
 
 
-def fields(**kwargs):
-    return [{"name": "S." + key, "value": value} for key, value in kwargs.items()]
+TABLES = {"组织单元": "sys.org", "组织成员": "sys.member", "待办任务": "sys.todo"}
+FIELDS = {
+    "sys.org": {"组织单元ID": "unit_id", "组织单元": "unit", "负责人": "owner", "备注": "note"},
+    "sys.member": {"成员ID": "member_id", "成员": "member", "组织单元ID": "unit_id", "组织单元": "unit",
+                   "角色": "role", "类型": "type"},
+    "sys.todo": {"状态": "status"},
+}
+
+
+def fields(table_key, **kwargs):
+    names = FIELDS.get(table_key, {})
+    return [{"name": table_key + "." + names.get(key, key), "value": value}
+            for key, value in kwargs.items()]
 
 
 class DirectoryTests(unittest.TestCase):
@@ -22,9 +33,9 @@ class DirectoryTests(unittest.TestCase):
         pack = build_page.load_pack(str(build_page.PACK))
         self.data = build_page.BUILDERS["organization"](Namespace(title="组织管理"), pack)
         self.cfg = self.data["master"]
-        self.units = {"u1": {"S.组织单元ID": "A", "S.组织单元": [{"text": "研发"}], "S.负责人": [{"id": "p"}]},
-                      "u2": {"S.组织单元ID": "B", "S.组织单元": [{"text": "交付"}]}}
-        self.members = {"m1": {"S.成员": [{"id": "p"}], "S.组织单元ID": [{"text": "A"}]}}
+        self.units = {"u1": {"sys.org.unit_id": "A", "sys.org.unit": [{"text": "研发"}], "sys.org.owner": [{"id": "p"}]},
+                      "u2": {"sys.org.unit_id": "B", "sys.org.unit": [{"text": "交付"}]}}
+        self.members = {"m1": {"sys.member.member": [{"id": "p"}], "sys.member.unit_id": [{"text": "A"}]}}
         mock = patch.object(policy, "snapshot", side_effect=lambda c, s: self.units if s == c["unit"] else self.members)
         self.snapshot = mock.start()
         self.addCleanup(mock.stop)
@@ -33,9 +44,10 @@ class DirectoryTests(unittest.TestCase):
         record = {}
         if rid:
             record["id"] = rid
+        key = TABLES.get(table, table)
         if values:
-            record["payloadFieldList"] = fields(**values)
-        policy.authorize(view, op, {"appName": "SPMP", "tableName": table, "record": record}, self.cfg)
+            record["payloadFieldList"] = fields(key, **values)
+        policy.authorize(view, op, {"appName": "SPMP", "tableName": key, "record": record}, self.cfg)
         policy.validate(view, op, record, self.cfg)
 
     def test_separate_pages_and_compatibility(self):
@@ -62,7 +74,7 @@ class DirectoryTests(unittest.TestCase):
     def test_scope(self):
         for view in ["organization", "members"]:
             for table in ["组织单元", "组织成员"]:
-                policy.authorize(view, "page", {"appName": "SPMP", "tableName": table, "record": {}}, self.cfg)
+                policy.authorize(view, "page", {"appName": "SPMP", "tableName": TABLES[table], "record": {}}, self.cfg)
         for view, table, values in [("organization", "组织成员", {"角色": "研发"}),
                                     ("members", "组织单元", {"备注": "x"}),
                                     ("members", "组织成员", {"成员": [{"id": "new"}]}),
@@ -83,15 +95,15 @@ class DirectoryTests(unittest.TestCase):
         self.check("organization", "delete", "组织单元", "u2")
 
     def test_edit_existing_roles_without_changing_membership(self):
-        self.members["m1"]["S.角色"] = "测试"
-        self.members["m2"] = {**self.members["m1"], "S.角色": "产品"}
+        self.members["m1"]["sys.member.role"] = "测试"
+        self.members["m2"] = {**self.members["m1"], "sys.member.role": "产品"}
         self.check("members", "edit", "组织成员", "m1", 角色="后端研发")
         self.check("members", "edit", "组织成员", "m1", 组织单元ID="A", 角色="后端研发", 类型="正式")
         with self.assertRaisesRegex(policy.DirectoryError, "类型"):
             self.check("members", "edit", "组织成员", "m1", 类型="无效")
         with self.assertRaisesRegex(policy.DirectoryError, "已在"):
             self.check("members", "add", "组织成员", 成员=[{"id":"p"}], 组织单元ID="A")
-        self.members["m3"] = {**self.members["m1"], "S.组织单元ID": "B"}
+        self.members["m3"] = {**self.members["m1"], "sys.member.unit_id": "B"}
         with self.assertRaisesRegex(policy.DirectoryError, "已在"):
             self.check("members", "edit", "组织成员", "m3", 组织单元ID="A")
 
@@ -107,6 +119,6 @@ class DirectoryTests(unittest.TestCase):
             self.check("members", "delete", "组织成员", "m1")
         with self.assertRaisesRegex(policy.DirectoryError, "负责人"):
             self.check("members", "edit", "组织成员", "m1", 组织单元ID="B")
-        self.units["u1"]["S.负责人"] = []
+        self.units["u1"]["sys.org.owner"] = []
         self.check("members", "edit", "组织成员", "m1", 组织单元ID="B")
         self.check("members", "delete", "组织成员", "m1")

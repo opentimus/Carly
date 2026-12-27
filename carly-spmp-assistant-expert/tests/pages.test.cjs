@@ -32,14 +32,20 @@ for (const [skill, port, count] of [
         requests.push(url);
         const {appName,tableName,record} = JSON.parse(opts.body);
         assert.equal(appName,'SPMP');
-        assert.ok(['定价标准','应收应付','实收实付','签约项目'].includes(tableName));
-        assert.ok(record.payloadFieldList.every(f=>f.name.startsWith("S.")));
+        assert.ok(['sys.pricing','sys.due','sys.cash','sys.project'].includes(tableName));
+        assert.ok(record.payloadFieldList.every(f=>f.name.startsWith("sys.")));
         assert.ok(url.startsWith("./api/"));
+        const kind = tableName === 'sys.cash' ? '实收' : '应收';
         const fields = {
-          'S.合约ID':[{text:'TEST-10'}], 'S.计费项ID':'B', 'S.定价ID':'D-01','S.项目ID':'TEST-10',
-          'S.计费项':'产品开发-开发服务','S.计费子项':'项目管理', 'S.收支类型':tableName==='实收实付'?'实收':'应收',
-          'S.记账ID':'N1', 'S.收支ID':'N1', 'S.截止日':'2026-01-01',
-          'S.金额':{value:[20]}, 'S.数量':2, 'S.单价':10
+          'sys.due.contract_id':[{text:'TEST-10'}], 'sys.due.item_id':'B', 'sys.due.pricing_id':'D-01',
+          'sys.project.project_id':'TEST-10', 'sys.project.project':'项目TEST',
+          'sys.due.item':'产品开发-开发服务', 'sys.due.kind':kind, 'sys.cash.kind':kind,
+          'sys.pricing.unit':'项目管理', 'sys.pricing.item':'产品开发-开发服务', 'sys.pricing.item_id':'B',
+          'sys.pricing.price_id':'R', 'sys.pricing.project_id':'TEST-10', 'sys.pricing.project':'TEST-10',
+          'sys.due.ledger_id':'N1', 'sys.cash.cash_id':'N1', 'sys.cash.ledger':'N1',
+          'sys.due.deadline':'2026-01-01',
+          'sys.due.amount':{value:[20]}, 'sys.cash.amount':{value:[20]},
+          'sys.due.qty':2, 'sys.due.price':10, 'sys.pricing.price':10
         };
         const payloadFieldList = Object.entries(fields).map(([name,value])=>({name,value}));
         return {ok:true,json:async()=>({rows:[{id:'1',payloadFieldList}]})};
@@ -65,7 +71,7 @@ for (const [skill, port, count] of [
     }
     if(skill==='manage-project-pricing'){
       const edit=vm.runInContext('editPayload({_id:"R",cid:"TEST-10",b:{name:"开发",fid:"B"},unit:"子项",price:12})',context);
-      assert.deepEqual(Array.from(edit.record.payloadFieldList,f=>f.name),["S.计费子项","S.单价"]);
+      assert.deepEqual(Array.from(edit.record.payloadFieldList,f=>f.name),["sys.pricing.unit","sys.pricing.price"]);
     }else if(skill==='manage-receivable-payable'){
       assert.equal(vm.runInContext('araps.get("TEST-10")[0].amount',context),20);
       assert.equal(vm.runInContext('araps.get("TEST-10")[0].item',context),"项目管理");

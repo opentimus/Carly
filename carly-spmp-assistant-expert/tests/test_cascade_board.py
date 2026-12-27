@@ -19,23 +19,26 @@ class BoardTests(unittest.TestCase):
     def test_spmp_fields(self):
         self.assertEqual(self.config["app"], "SPMP")
         self.assertEqual(self.config["project"]["source_app"], "SPMP")
-        self.assertEqual(self.config["project"]["source_table"], "签约项目")
+        self.assertEqual(self.config["project"]["source_table"], "sys.project")
         self.assertEqual(self.config["requirements"]["app"], "SPMP")
         self.assertEqual([c["pk"] for c in self.config["columns"]],
-                         ["S.领域ID", "S.专业ID", "S.模块ID", "S.结构ID", "S.工序ID"])
-        self.assertEqual(self.writes["客户需求", "add"], {"S.项目ID", "S.客户需求", "S.描述"})
-        self.assertEqual(self.writes["工序细项", "add"],
-                         {"S.结构ID", "S.需求ID", "S.工序细项", "S.估点", "S.描述"})
-        self.assertNotIn(("签约项目", "add"), self.writes)
-        self.assertNotIn("S.结构ID", self.writes["工序细项", "edit"])
+                         ["sys.domain.domain_id", "sys.subcontract.subcontract_id", "sys.module.module_id",
+                          "sys.structure.structure_id", "sys.step.step_id"])
+        self.assertEqual(self.writes["sys.need", "add"],
+                         {"sys.need.project_id", "sys.need.requirement", "sys.need.description"})
+        self.assertEqual(self.writes["sys.step", "add"],
+                         {"sys.step.structure_id", "sys.step.need_id", "sys.step.step", "sys.step.points", "sys.step.description"})
+        self.assertNotIn(("sys.project", "add"), self.writes)
+        self.assertNotIn("sys.step.structure_id", self.writes["sys.step", "edit"])
 
     def test_mismatched_config_rejected(self):
         text = board.DEFAULT_CONFIG.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "invalid.yaml"
-            for old, new in [("source_app: SPMP", "source_app: DEV"), ("fk: S.模块ID", "fk: S.结构ID"),
-                             ("name: S.估点", "name: S.模块结构"),
-                             ("source_table: 签约项目", "source_table: 客户需求")]:
+            for old, new in [("source_app: SPMP", "source_app: DEV"),
+                             ("fk: sys.module.subcontract_id", "fk: sys.module.module_id"),
+                             ("name: sys.step.points", "name: sys.step.structure"),
+                             ("source_table: sys.project", "source_table: sys.need")]:
                 path.write_text(text.replace(old, new), encoding="utf-8")
                 with self.assertRaises(board.BoardError):
                     board.load_board(path)

@@ -66,11 +66,11 @@ async function fetch(){ throw Error('Unexpected network call'); }
   const saved = [];
   api = async (op, query, body) => saved.push({op,body});
   state.cols.structure.sel = state.cols.structure.items[0];
-  state.cols.subcontract.items[0]['S.角色'] = '测试';
+  state.cols.subcontract.items[0]['sys.subcontract.role'] = '测试';
   assert.match(cardHtml(feature, state.cols.process.all[0], 0), /测试/);
   document.querySelector('[data-newreq="0"]').value = '需求';
   document.querySelector('[data-newreq="1"]').value = '';
-  assert.deepEqual(reqPayload('newreq', 'P').map(f => f.name), ['S.项目ID','S.客户需求']);
+  assert.deepEqual(reqPayload('newreq', 'P').map(f => f.name), ['sys.need.project_id','sys.need.requirement']);
   for(const [i,value] of ['R','细项','描述','2.5'].entries()){
     document.querySelector('[data-field="' + i + '"]').value = value;
   }
@@ -78,12 +78,12 @@ async function fetch(){ throw Error('Unexpected network call'); }
   await submitForm('process', null, feature);
   assert.equal(saved[0].body.appName, 'SPMP');
   assert.deepEqual(saved[0].body.record.payloadFieldList.map(f=>f.name),
-    ['S.结构ID','S.需求ID','S.工序细项','S.描述','S.估点']);
+    ['sys.step.structure_id','sys.step.need_id','sys.step.step','sys.step.description','sys.step.points']);
   assert.equal(saved[0].body.record.payloadFieldList.at(-1).value, 2.5);
   state.cols.structure.sel = null;
   await submitForm('process', {__id:'F'}, feature);
   assert.equal(saved[1].op, 'edit');
-  assert.ok(!saved[1].body.record.payloadFieldList.some(f=>f.name==='S.结构ID'));
+  assert.ok(!saved[1].body.record.payloadFieldList.some(f=>f.name==='sys.step.structure_id'));
   const deleted = [];
   api = async (_, query, body) => { deleted.push(body.tableName); throw Error('failed'); };
   const result = await batchDelete(jobs);

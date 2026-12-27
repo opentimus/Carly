@@ -29,14 +29,14 @@ if (CONF.taskTable) {
   row.任务状态="设计";
   row.start="2026-01-02 00:00:00";
   assert.deepEqual(changedFields(row), [
-    {name:"S.任务状态",value:"设计"},{name:"S.开始时间",value:new Date(2026,0,2).getTime()}]);
+    {name:"sys.task.status",value:"设计"},{name:"sys.task.created",value:new Date(2026,0,2).getTime()}]);
   row.start="";
-  assert.deepEqual(changedFields(row), [{name:"S.任务状态",value:"设计"}]);
+  assert.deepEqual(changedFields(row), [{name:"sys.task.status",value:"设计"}]);
   assert.equal(fmtDay(dayOf(parseDay("2026-01-01"), 2)), "2026-01-02 00:00:00");
   assert.equal(planIssued({状态:"已下发"}), true);
   assert.equal(planIssued({状态:"未下发"}), false);
   assert.equal(planIssued({状态:""}), false);
-  assert.deepEqual(planIssuePayload(), [{name:"S.状态",value:"已下发"}]);
+  assert.deepEqual(planIssuePayload(), [{name:"sys.plan.status",value:"已下发"}]);
   /* 批量导入计划：表头识别与校验保留角色字段 */
   assert.equal(batchHeaderMap(["里程碑","任务","角色","估点","开始","结束"]).角色, 2);
   assert.deepEqual(
@@ -169,16 +169,16 @@ if (CONF.taskTable) {
   insertRow().then(() => {
     assert.equal(calls.length, 1);
     assert.ok(calls[0].path.endsWith("/add"));
-    assert.equal(calls[0].payload.tableName, "项目计划");
+    assert.equal(calls[0].payload.tableName, "sys.plan");
     const fields = calls[0].payload.record.payloadFieldList;
     assert.equal(fields[0].name, F.project_id);
     assert.equal(fields[0].value[0].text, "A");
-    assert.equal(F.status, "S.状态");
-    assert.equal(F.priority, "S.备注");
+    assert.equal(F.status, "sys.plan.status");
+    assert.equal(F.priority, "sys.plan.note");
     assert.deepEqual(fieldValueFor("优先级", 3), [{text:"3",type:"text"}]);
     assert.deepEqual(fields.find(f => f.name === F.priority).value, [{text:"3",type:"text"}]);
     assert.equal(fields.find(f => f.name === F.status).value, "未下发");
-    assert.equal(fieldNameFor("状态"), "S.状态");
+    assert.equal(fieldNameFor("状态"), "sys.plan.status");
     assert.deepEqual(fieldValueFor("任务", "x"), [{text:"x",type:"text"}]);
     assert.equal(fields.find(f => f.name === F.day_start).value, 0);
     assert.equal(fields.find(f => f.name === F.day_end).value, 0);
@@ -251,7 +251,7 @@ if (CONF.taskTable) {
         return new Promise(r => setTimeout(r, 30)).then(() => {
           const edits = calls.filter(c => c.path.endsWith("/edit")).map(c => c.payload.record);
           const movedEdits = edits.filter(r => r.id === "rec-9" &&
-            r.payloadFieldList.some(f => f.name === "S.里程碑"));
+            r.payloadFieldList.some(f => f.name === "sys.plan.milestone"));
           assert.ok(movedEdits.length);
           assert.ok(movedEdits.some(r => {
             const field = r.payloadFieldList.find(f => f.name === F.priority);
@@ -259,18 +259,18 @@ if (CONF.taskTable) {
           }));
           const mkRow = (id, fields) => ({id, payloadFieldList: Object.entries(fields).map(([name, value]) => ({name, value}))});
           const mockImport = {
-            "客户需求": [
-              mkRow("rq1", {"S.需求ID":"REQ-1","S.项目ID":[{text:"A",type:"text"}],"S.客户需求":[{text:"需求一",type:"text"}]}),
-              mkRow("rq2", {"S.需求ID":"REQ-2","S.项目ID":[{text:"B",type:"text"}],"S.客户需求":[{text:"别的项目",type:"text"}]})
+            "sys.need": [
+              mkRow("rq1", {"sys.need.need_id":"REQ-1","sys.need.project_id":[{text:"A",type:"text"}],"sys.need.requirement":[{text:"需求一",type:"text"}]}),
+              mkRow("rq2", {"sys.need.need_id":"REQ-2","sys.need.project_id":[{text:"B",type:"text"}],"sys.need.requirement":[{text:"别的项目",type:"text"}]})
             ],
-            "工序细项": [
-              mkRow("f1", {"S.工序ID":"FEA-1","S.需求ID":[{text:"REQ-1",type:"text"}],"S.客户需求":{value:[{text:"需求一"}]},"S.结构ID":[{text:"STR-1",type:"text"}],"S.工序细项":[{text:"细项1",type:"text"}],"S.描述":[{text:"描述1",type:"text"}],"S.估点":2,"S.状态":"未下发"}),
-              mkRow("f3", {"S.工序ID":"FEA-3","S.需求ID":[{text:"REQ-1",type:"text"}],"S.客户需求":{value:[{text:"需求一"}]},"S.结构ID":[{text:"STR-1",type:"text"}],"S.工序细项":[{text:"细项3",type:"text"}],"S.描述":[{text:"描述3",type:"text"}],"S.估点":4,"S.状态":"已下发"}),
-              mkRow("f2", {"S.工序ID":"FEA-2","S.需求ID":[{text:"REQ-2",type:"text"}],"S.客户需求":{value:[{text:"别的项目"}]},"S.结构ID":[{text:"STR-1",type:"text"}],"S.工序细项":[{text:"细项2",type:"text"}],"S.描述":[{text:"描述2",type:"text"}],"S.估点":1,"S.状态":"未下发"})
+            "sys.step": [
+              mkRow("f1", {"sys.step.step_id":"FEA-1","sys.step.need_id":[{text:"REQ-1",type:"text"}],"sys.step.requirement":{value:[{text:"需求一"}]},"sys.step.structure_id":[{text:"STR-1",type:"text"}],"sys.step.step":[{text:"细项1",type:"text"}],"sys.step.description":[{text:"描述1",type:"text"}],"sys.step.points":2,"sys.step.status":"未下发"}),
+              mkRow("f3", {"sys.step.step_id":"FEA-3","sys.step.need_id":[{text:"REQ-1",type:"text"}],"sys.step.requirement":{value:[{text:"需求一"}]},"sys.step.structure_id":[{text:"STR-1",type:"text"}],"sys.step.step":[{text:"细项3",type:"text"}],"sys.step.description":[{text:"描述3",type:"text"}],"sys.step.points":4,"sys.step.status":"已下发"}),
+              mkRow("f2", {"sys.step.step_id":"FEA-2","sys.step.need_id":[{text:"REQ-2",type:"text"}],"sys.step.requirement":{value:[{text:"别的项目"}]},"sys.step.structure_id":[{text:"STR-1",type:"text"}],"sys.step.step":[{text:"细项2",type:"text"}],"sys.step.description":[{text:"描述2",type:"text"}],"sys.step.points":1,"sys.step.status":"未下发"})
             ],
-            "模块结构": [mkRow("st1", {"S.结构ID":"STR-1","S.模块ID":[{text:"MOD-1",type:"text"}],"S.模块结构":[{text:"结构1",type:"text"}],"S.系统模块":{value:[{text:"模块1"}]}})],
-            "系统模块": [mkRow("md1", {"S.模块ID":"MOD-1","S.分包ID":[{text:"SUB-1",type:"text"}],"S.系统模块":[{text:"模块1",type:"text"}],"S.专业分包":{value:[{text:"分包1"}]}})],
-            "专业分包": [mkRow("sb1", {"S.专业ID":"SUB-1","S.专业分包":[{text:"分包1",type:"text"}],"S.角色":[{text:"后端开发",type:"text"}]})]
+            "sys.structure": [mkRow("st1", {"sys.structure.structure_id":"STR-1","sys.structure.module_id":[{text:"MOD-1",type:"text"}],"sys.structure.structure":[{text:"结构1",type:"text"}],"sys.structure.module":{value:[{text:"模块1"}]}})],
+            "sys.module": [mkRow("md1", {"sys.module.module_id":"MOD-1","sys.module.subcontract_id":[{text:"SUB-1",type:"text"}],"sys.module.module":[{text:"模块1",type:"text"}],"sys.module.subcontract":{value:[{text:"分包1"}]}})],
+            "sys.subcontract": [mkRow("sb1", {"sys.subcontract.subcontract_id":"SUB-1","sys.subcontract.subcontract":[{text:"分包1",type:"text"}],"sys.subcontract.role":[{text:"后端开发",type:"text"}]})]
           };
           readRows = async (app, table) => mockImport[table] || [];
           return fetchImportData("A").then(data => {

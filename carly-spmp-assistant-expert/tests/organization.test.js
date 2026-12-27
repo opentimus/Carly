@@ -18,6 +18,6 @@ test('编辑组织只写改动的负责人及备注',async()=>{
   node("name").value="一组";node("owner").value="b";node("note").value="说明";
   await run("save()");
   assert.deepEqual(requests[0][1].record,{id:"r",payloadFieldList:[
-    {name:"S.负责人",value:[{id:"b"}]}, {name:"S.备注",value:[{text:"说明",type:"text"}]}
+    {name:"sys.org.owner",value:[{id:"b"}]}, {name:"sys.org.note",value:[{text:"说明",type:"text"}]}
   ]});
 });

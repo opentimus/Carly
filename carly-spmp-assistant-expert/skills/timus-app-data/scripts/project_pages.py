@@ -60,7 +60,8 @@ def render_template(path: Path, dynamic=False) -> str:
                     + script.replace("__PLAN_DATA__", "initialData") + "\n}\n"
                     + bootstrap + "</script>" + tail)
     api = (SKILLS / "timus-app-data/assets/api.js").read_text(encoding="utf-8")
-    return template.replace("__API_JS__", api)
+    from build_html import source_map_script
+    return template.replace("__API_JS__", source_map_script() + api)
 
 
 def export_html(page: str, target: Path, relay_port: int) -> dict:
