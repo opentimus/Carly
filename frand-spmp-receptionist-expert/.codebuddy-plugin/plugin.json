@@ -1,0 +1,73 @@
+{
+  "name": "frand-timus-expert",
+  "version": "1.0.0",
+  "description": "Project management and AI division-of-labor assessment expert. One interview, one report: qualification screening, then a fixed ten-round interview that scores management maturity and AI depth, and returns a five-dimension HTML diagnosis report with released capacity, first-year investment and ROI once the client submits company name and contact details.",
+  "author": {
+    "name": "timus",
+    "email": "info@timus.chat"
+  },
+  "license": "Apache-2.0",
+  "agents": [
+    "./agents/frand-timus-expert.md"
+  ],
+  "skills": [
+    "./skills/ai-diagnosis-report"
+  ],
+  "expertType": "agent",
+  "agentName": "frand-timus-expert",
+  "displayName": {
+    "en": "Frand",
+    "zh": "弗兰德"
+  },
+  "profession": {
+    "en": "Project Management and AI Division of Labor Expert",
+    "zh": "项目管理与 AI 分工诊断专家"
+  },
+  "displayDescription": {
+    "en": "Project management and AI division-of-labor assessment expert. Qualification screening plus a fixed ten-round interview, then a five-dimension diagnosis report covering management stage, AI depth, released capacity, first-year investment and ROI.",
+    "zh": "项目管理与 AI 分工测评专家。资格确认后走固定十问，出五维诊断报告：管理方式与 AI 深度所处层级、可释放产能、首年投入与测算 ROI。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "12-IndustryConsultant",
+  "defaultInitPrompt": {
+    "en": "Start the AI division-of-labor assessment",
+    "zh": "开始 AI 分工测评"
+  },
+  "plugin": "frand-timus-expert",
+  "tags": [
+    {
+      "en": "Project Management Assessment",
+      "zh": "项目管理诊断"
+    },
+    {
+      "en": "AI Division of Labor",
+      "zh": "AI 分工"
+    },
+    {
+      "en": "Ten-Round Interview",
+      "zh": "十问测评"
+    },
+    {
+      "en": "Transformation Roadmap",
+      "zh": "转型路径"
+    },
+    {
+      "en": "ROI Estimate",
+      "zh": "ROI 测算"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "en": "Start the assessment",
+      "zh": "开始测评"
+    },
+    {
+      "en": "Just chat first, no assessment",
+      "zh": "先聊聊，不做测评"
+    },
+    {
+      "en": "What is in the report",
+      "zh": "报告里有什么"
+    }
+  ]
+}

@@ -57,31 +57,46 @@ __STYLE_CSS__</style>
       <div class="grid-unknown" id="unknownCells"></div>
     </section>
   </section>
-</div>
 
-<div class="modal-mask hidden" id="createMask">
-  <div class="modal create-modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
-    <div class="modal-head">
-      <h2 id="createTitle" tabindex="-1" aria-describedby="createHelp">创建缺陷</h2>
+  <section id="createView" class="create-page hidden">
+    <div class="create-head">
+      <button class="ghost small" id="btnBackCreate" type="button">← 返回缺陷看板</button>
+      <h2 id="createTitle" tabindex="-1">创建缺陷</h2>
+      <span class="page-sub" id="createSub"></span>
     </div>
-    <p hidden id="createHelp">点击左侧任务即可追加缺陷，可对多个任务连续添加；项目、状态与负责人由系统关联。</p>
+
     <div class="create-split">
-      <section class="create-tasks" aria-label="任务">
-        <div class="pane-title">任务<span class="pane-count" id="createTaskCount"></span></div>
-        <div class="task-list" id="createTaskList" role="listbox" aria-label="任务列表"></div>
+      <section class="create-pane tasks-pane" aria-label="全部任务">
+        <div class="ct-bar">
+          <b>全部任务</b>
+          <span class="ct-sum" id="createTaskCount"></span>
+          <span class="spacer"></span>
+          <label class="search task-search">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>
+            <input type="search" id="createSearch" aria-label="搜索任务" placeholder="搜索任务、模块、结构" autocomplete="off">
+          </label>
+        </div>
+        <div class="task-list" id="createTaskList" role="group" aria-label="任务列表"></div>
       </section>
-      <section class="create-side" aria-label="缺陷">
-        <div class="pane-title" id="createTaskTitle">缺陷明细</div>
+
+      <section class="create-pane draft-pane" aria-label="缺陷明细">
+        <div class="ct-bar">
+          <b id="createTaskTitle">缺陷明细</b>
+          <span class="ct-sum" id="createSummary">已选 0 个任务 · 待创建 0 条</span>
+          <span class="spacer"></span>
+          <button class="ghost small" id="btnClearRows" type="button">清空</button>
+        </div>
+        <div class="draft-cols" aria-hidden="true"><span>任务</span><span>级别</span><span>缺陷</span><span></span></div>
         <div class="defect-rows" id="defectRows"></div>
-        <button class="ghost small add-row" id="btnAddRow" type="button">+ 添加缺陷</button>
+        <div class="draft-foot">
+          <span class="hint" id="createHint"></span>
+          <span class="spacer"></span>
+          <button class="ghost" id="btnCloseCreate">取消</button>
+          <button class="primary" id="btnSubmitCreate">创建</button>
+        </div>
       </section>
     </div>
-    <div class="modal-foot">
-      <span class="hint" id="createHint"></span>
-      <button class="ghost" id="btnCloseCreate">取消</button>
-      <button class="primary" id="btnSubmitCreate">创建</button>
-    </div>
-  </div>
+  </section>
 </div>
 
 <div class="detail-mask hidden" id="detailMask">

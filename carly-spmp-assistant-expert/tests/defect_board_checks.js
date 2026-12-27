@@ -68,26 +68,15 @@ function checkBoard(){
   renderCreateTasks();
   assert.match($("createTaskList").innerHTML, /T01/);
   assert.doesNotMatch($("createTaskList").innerHTML, /T02|T03/);
-  addCreateRowFor("T01");
+  pickCreateTask("T01");
   assert.equal(createRows.length, 1);
   assert.equal(createRows[0].task, "T01");
-  assert.equal($("createTaskTitle").textContent, "已添加 1 条缺陷");
+  assert.equal($("createSummary").textContent, "已选 1 个任务 · 待创建 1 条");
   createRows[0].level = "B+";
-  createRows[0].bug = "  ";
+  createRows[0].bug = "按钮不可用";
   createRows[0].desc = "复现步骤";
   await createDefects();
-  assert.equal(writes.length, 1);
-  /* 一轮内跨任务：T01 + T02 各一条，一次提交 */
-  currentProject = "";
-  createRows = [];
-  addCreateRowFor("T01");
-  addCreateRowFor("T02");
-  createRows[0] = {task:"T01", level:"B+", bug:"按钮不可用", desc:"复现步骤"};
-  createRows[1] = {task:"T02", level:"A", bug:"列表错位", desc:""};
-  assert.equal($("createTaskTitle").textContent, "已添加 2 条缺陷");
-  assert.equal($("btnSubmitCreate").textContent, "创建 2 条");
-  await Promise.all([createDefects(), createDefects()]);
-  assert.equal(writes.length, 3);
+  assert.equal(writes.length, 2);
   assert.deepEqual(writes[1], {
     path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
     record: {payloadFieldList: [
@@ -97,7 +86,32 @@ function checkBoard(){
       {name:"S.描述", value:[{text:"复现步骤", type:"text"}]}
     ]}
   });
+  /* 多选：每选一个任务右侧多一条缺陷，再次点击该任务撤掉它那一行 */
+  currentProject = "";
+  createRows = [];
+  pickCreateTask("T01");
+  pickCreateTask("T02");
+  assert.equal(createRows.length, 2);
+  assert.deepEqual(createRows.map(r => r.task), ["T01", "T02"]);
+  assert.equal($("createSummary").textContent, "已选 2 个任务 · 待创建 2 条");
+  assert.equal($("btnSubmitCreate").textContent, "创建 2 条");
+  pickCreateTask("T01");
+  assert.equal(createRows.length, 1);
+  assert.equal(createRows[0].task, "T02");
+  pickCreateTask("T01");
+  createRows[0] = {task:"T01", level:"B+", bug:"按钮不可用", desc:""};
+  createRows[1] = {task:"T02", level:"A", bug:"列表错位", desc:""};
+  await Promise.all([createDefects(), createDefects()]);
+  assert.equal(writes.length, 4);
   assert.deepEqual(writes[2], {
+    path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
+    record: {payloadFieldList: [
+      {name:"S.任务ID", value:[{text:"T01", type:"text"}]},
+      {name:"S.问题级别", value:"B+"},
+      {name:"S.缺陷", value:[{text:"按钮不可用", type:"text"}]}
+    ]}
+  });
+  assert.deepEqual(writes[3], {
     path: ADD_PATH, appName: "SPMP", tableName: "缺陷问题",
     record: {payloadFieldList: [
       {name:"S.任务ID", value:[{text:"T02", type:"text"}]},
@@ -131,4 +145,43 @@ function checkBoard(){
   route();
   assert.equal($("pageTitle").textContent, "质量管理");
   assert.equal($("projectCards").children.length, 2);
+
+  /* 创建页任务名解析：末两段拼「工序细项：版本」，缺段时右对齐补位 */
+  const vm6 = parseTaskName("论坛模块开发-APP端-论坛模块-擂台-商品详情卡（正面）-初始化版本开发");
+  assert.deepEqual([vm6.need, vm6.sub, vm6.module, vm6.struct, vm6.item, vm6.version],
+                   ["论坛模块开发", "APP端", "论坛模块", "擂台", "商品详情卡（正面）", "初始化版本开发"]);
+  assert.equal(taskTitle(vm6), "商品详情卡（正面）");
+  assert.equal(taskTitle(parseTaskName("需求A-分包A-模块A-结构A-版本A")), "结构A");
+  assert.equal(taskTitle(parseTaskName("擂台Demo演示")), "擂台Demo演示");
+
+  /* 全部任务按四级分组列出；勾选即加一行，再点撤掉最后一条；搜索按空格分词 */
+  tasks = [
+    {id:"T01", name:"需求A-分包A-模块A-结构A-细项A-版本A", project:"甲"},
+    {id:"T02", name:"需求A-分包A-模块B-结构B-细项B-版本B", project:"甲"},
+    {id:"T03", name:"需求B-分包B-模块C-结构C-细项C-版本C", project:"甲"}
+  ];
+  currentProject = "甲";
+  createRows = [];
+  resetCreateFilters();
+  renderCreateTasks();
+  const tree = $("createTaskList").innerHTML;
+  assert.match(tree, /需求A/);
+  assert.match(tree, /需求B/);
+  assert.match(tree, /task-title">细项A</);
+  assert.match(tree, /class="task-item"[^>]*data-tid="T01"/);
+  assert.equal($("createTaskCount").textContent, "3 个任务 · 已选 0");
+  pickCreateTask("T01");
+  assert.equal(createRows.length, 1);
+  assert.match($("createTaskList").innerHTML, /class="task-item selected"[^>]*data-tid="T01"/);
+  assert.equal($("createSummary").textContent, "已选 1 个任务 · 待创建 1 条");
+  assert.equal($("btnSubmitCreate").textContent, "创建");
+  pickCreateTask("T01");
+  assert.equal(createRows.length, 0);
+  createQuery = "模块B 结构B";
+  renderCreateTasks();
+  assert.match($("createTaskList").innerHTML, /T02/);
+  assert.doesNotMatch($("createTaskList").innerHTML, /T01|T03/);
+  createQuery = "";
+  renderCreateTasks();
+  assert.equal($("createTaskCount").textContent, "3 个任务 · 已选 0");
 })().catch(err => {console.error(err); process.exitCode = 1;});

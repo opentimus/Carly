@@ -24,6 +24,7 @@ let tasks = [];
 let contractProjects = [];
 let homeStatus = "";
 let currentProject = "";
+let currentProjectId = "";
 const tx = new Map();
 const busy = new Set();
 let drag = null;
@@ -409,10 +410,10 @@ function toggleUnknown(){
 }
 
 /* ---------- 创建缺陷：左侧任务泳道，点选即追加一条缺陷，一轮可跨多条任务 ---------- */
-const MAX_CREATE_ROWS = 20;
 let createTask = "";
 let createRows = [];
 let creating = false;
+let createOpen = false;
 
 function blankCreateRow(taskId){
   return {task: taskId || "", level: LEVELS[0] || "", bug: "", desc: ""};
@@ -423,18 +424,99 @@ function createCandidates(){
 function setCreateHint(text){
   $("createHint").textContent = text || "";
 }
+/* 任务名按「客户需求-专业分包-系统模块-模块结构-工序细项-版本」用 - 分段。
+   段数不足时从右往左补位，标题取「工序细项：版本」；四级结构做折叠分组，勾选任务即加一条缺陷。 */
+const TASK_LEVELS = [
+  {key: "need", label: "客户需求"},
+  {key: "sub", label: "专业分包"},
+  {key: "module", label: "系统模块"},
+  {key: "struct", label: "模块结构"}
+];
+let createQuery = "";
+const collapsedGroups = new Set();
+const collator = new Intl.Collator("zh", {numeric: true});
+
+function parseTaskName(name){
+  const raw = String(name == null ? "" : name).trim();
+  const parts = raw ? raw.split("-").map(p => p.trim()).filter(Boolean) : [];
+  const pick = offset => (parts.length > offset ? parts[parts.length - 1 - offset] : "");
+  return {
+    need: pick(5), sub: pick(4), module: pick(3), struct: pick(2), item: pick(1), version: pick(0),
+    parts, raw
+  };
+}
+function taskTitle(vm){
+  return vm.item || vm.raw || "未命名任务";
+}
+function resetCreateFilters(){
+  createQuery = "";
+  collapsedGroups.clear();
+  const search = $("createSearch");
+  if(search) search.value = "";
+}
+function countRowsFor(taskId){
+  return createRows.reduce((n, r) => n + (r.task === taskId ? 1 : 0), 0);
+}
+function createItems(){
+  const tokens = createQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return createCandidates()
+    .map(task => ({task, vm: parseTaskName(task.name), queued: countRowsFor(task.id)}))
+    .filter(item => !tokens.length || tokens.every(tok => item.vm.raw.toLowerCase().includes(tok)));
+}
+function taskGroups(items){
+  const root = {key: "", level: -1, label: "", children: [], items: []};
+  items.forEach(item => {
+    let node = root;
+    TASK_LEVELS.forEach((lv, level) => {
+      const label = item.vm[lv.key];
+      if(!label) return; /* 缺这一级就跳过，不生成「未分类」空壳 */
+      let child = node.children.find(c => c.label === label);
+      if(!child){
+        child = {key: node.key + "|" + label, level, label, children: [], items: []};
+        node.children.push(child);
+      }
+      node = child;
+    });
+    node.items.push(item);
+  });
+  return root;
+}
+function groupLeaves(node){
+  return node.items.length + node.children.reduce((n, child) => n + groupLeaves(child), 0);
+}
+function taskRowHtml(item){
+  const queued = item.queued;
+  return '<button type="button" class="task-item' + (queued ? " selected" : "") + '" role="checkbox"' +
+    ' aria-checked="' + (queued ? "true" : "false") + '" data-tid="' + esc(item.task.id) +
+    '" title="' + esc(item.vm.raw) + '">' +
+    '<i class="tick" aria-hidden="true">' + (queued ? "✓" : "") + '</i>' +
+    '<b>' + esc(item.task.id) + '</b>' +
+    '<span class="task-title">' + esc(taskTitle(item.vm)) + '</span>' +
+    (queued ? '<em title="已添加 ' + queued + ' 条">' + queued + '</em>' : "") +
+    '</button>';
+}
+function groupsHtml(node, out){
+  node.children
+    .slice()
+    .sort((a, b) => collator.compare(a.label, b.label))
+    .forEach(child => {
+      const closed = !createQuery && collapsedGroups.has(child.key);
+      out.push('<button type="button" class="tg-head l' + child.level + '" data-g="' + esc(child.key) + '" aria-expanded="' +
+        (closed ? "false" : "true") + '"><i class="tg-caret">' + (closed ? "▸" : "▾") + '</i>' +
+        '<span>' + esc(child.label) + '</span><em>' + groupLeaves(child) + '</em></button>');
+      if(!closed) groupsHtml(child, out);
+    });
+  node.items.forEach(item => out.push(taskRowHtml(item)));
+  return out;
+}
 function renderCreateTasks(){
-  const el = $("createTaskList");
-  const list = createCandidates();
-  const queued = {};
-  createRows.forEach(r => { queued[r.task] = (queued[r.task] || 0) + 1; });
-  $("createTaskCount").textContent = list.length ? list.length + " 条" : "";
-  el.innerHTML = list.length
-    ? list.map(t => '<button type="button" class="task-item' + (t.id === createTask ? " active" : "") +
-        '" data-tid="' + esc(t.id) + '"><b>' + esc(t.id) + '</b><span>' + esc(t.name || "未命名任务") + '</span>' +
-        (queued[t.id] ? '<em title="已添加 ' + queued[t.id] + ' 条">' + queued[t.id] + '</em>' : "") +
-        '</button>').join("")
-    : '<div class="task-empty">当前项目暂无可选任务</div>';
+  const items = createItems();
+  const total = createCandidates().length;
+  const selected = new Set(createRows.map(r => r.task)).size;
+  $("createTaskCount").textContent = (items.length === total ? total + " 个任务" : items.length + "/" + total + " 个任务") +
+    " · 已选 " + selected;
+  const html = groupsHtml(taskGroups(items), []);
+  $("createTaskList").innerHTML = html.length ? html.join("") : '<div class="task-empty">没有匹配的任务</div>';
   renderCreateRows();
 }
 function renderCreateRows(){
@@ -443,7 +525,7 @@ function renderCreateRows(){
   if(!createRows.length){
     const empty = document.createElement("div");
     empty.className = "rows-empty";
-    empty.textContent = "点击左侧任务开始添加，可对多个任务连续添加";
+    empty.textContent = "勾选下方任务即可添加缺陷，可对多个任务连续勾选";
     box.appendChild(empty);
   }
   createRows.forEach((row, i) => {
@@ -460,51 +542,54 @@ function renderCreateRows(){
     bug.className = "bug"; bug.placeholder = "一句话描述缺陷"; bug.value = row.bug;
     bug.setAttribute("aria-label", "缺陷");
     bug.oninput = () => { row.bug = bug.value; setCreateHint(""); };
-    /* 回车即为同一任务再追加一条，连续录入不用离开键盘 */
-    bug.onkeydown = ev => {
-      if((ev.key === "Enter" || ev.key === "NumpadEnter") && !ev.isComposing){ ev.preventDefault(); addCreateRowFor(row.task); }
-    };
-    const desc = document.createElement("input");
-    desc.className = "desc"; desc.placeholder = "描述（可留空）"; desc.value = row.desc;
-    desc.setAttribute("aria-label", "描述");
-    desc.oninput = () => { row.desc = desc.value; };
     const del = document.createElement("button");
     del.type = "button"; del.className = "del"; del.textContent = "×"; del.title = "删除这条缺陷";
     del.setAttribute("aria-label", "删除这条缺陷");
     del.onclick = () => removeCreateRow(i);
-    line.appendChild(tid); line.appendChild(lv); line.appendChild(bug); line.appendChild(desc); line.appendChild(del);
+    line.appendChild(tid); line.appendChild(lv); line.appendChild(bug); line.appendChild(del);
     box.appendChild(line);
   });
+  const selected = new Set(createRows.map(r => r.task)).size;
+  $("createSummary").textContent = "已选 " + selected + " 个任务 · 待创建 " + createRows.length + " 条";
   $("btnSubmitCreate").disabled = !createRows.length;
   $("btnSubmitCreate").textContent = createRows.length > 1 ? "创建 " + createRows.length + " 条" : "创建";
-  $("createTaskTitle").textContent = createRows.length ? "已添加 " + createRows.length + " 条缺陷" : "缺陷明细";
 }
 function focusLastBug(){
   const bugs = $("defectRows").querySelectorAll ? $("defectRows").querySelectorAll(".bug") : [];
   const last = bugs[bugs.length - 1];
   if(last && last.focus) last.focus();
 }
-function addCreateRowFor(taskId){
-  if(!taskId) return;
-  if(createRows.length >= MAX_CREATE_ROWS){ setCreateHint("单次最多添加 " + MAX_CREATE_ROWS + " 条"); return; }
-  createRows.push(blankCreateRow(taskId));
-  createTask = taskId;
-  renderCreateTasks();
-  setCreateHint("");
-  focusLastBug();
-}
-function addCreateRow(){
-  const taskId = createRows.length ? createRows[createRows.length - 1].task : createTask;
-  if(!taskId) return setCreateHint("请先从左侧选择任务");
-  addCreateRowFor(taskId);
-}
 function removeCreateRow(index){
   createRows.splice(index, 1);
   renderCreateTasks();
   setCreateHint("");
 }
+function clearCreateRows(){
+  if(!createRows.length) return;
+  createRows = [];
+  renderCreateTasks();
+  setCreateHint("");
+}
+/* 多选：每个任务对应右侧一条缺陷，勾选即追加一行，再次点击该任务撤掉它那一行 */
 function pickCreateTask(id){
-  addCreateRowFor(id);
+  if(!id) return;
+  const index = createRows.findIndex(r => r.task === id);
+  if(index >= 0){ removeCreateRow(index); return; }
+  createRows.push(blankCreateRow(id));
+  createTask = id;
+  renderCreateTasks();
+  setCreateHint("");
+  focusLastBug();
+}
+
+function createPageOpen(){
+  return createOpen;
+}
+
+/* 创建页整屏工作区：隐藏顶部项目栏，让内容贴顶 */
+function setCreateMode(on){
+  const body = typeof document !== "undefined" ? document.body : null;
+  if(body && body.classList) body.classList.toggle("create-mode", !!on);
 }
 
 function openCreate(){
@@ -514,14 +599,24 @@ function openCreate(){
   }
   createTask = "";
   createRows = [];
+  resetCreateFilters();
   renderCreateTasks();
   setCreateHint(tasks.length ? "" : "未加载到任务进度，请刷新后重试");
-  $("createMask").classList.remove("hidden");
+  $("homeView").classList.add("hidden");
+  $("detailView").classList.add("hidden");
+  $("createView").classList.remove("hidden");
+  $("createSub").textContent = [currentProject, currentProjectId].filter(Boolean).join(" · ");
+  createOpen = true;
+  setCreateMode(true);
   $("createTitle").focus();
 }
 
 function closeCreate(){
-  $("createMask").classList.add("hidden");
+  if(!createOpen) return;
+  createOpen = false;
+  setCreateMode(false);
+  $("createView").classList.add("hidden");
+  route();
 }
 
 async function createDefects(){
@@ -823,8 +918,11 @@ function renderCards(){
   });
 }
 function showHome(){
+  createOpen = false;
+  setCreateMode(false);
   $("homeView").classList.remove("hidden");
   $("detailView").classList.add("hidden");
+  $("createView").classList.add("hidden");
   $("backBtn").classList.add("hidden");
   $("titleDivider").classList.add("hidden");
   $("pageTitle").textContent = "质量管理";
@@ -832,8 +930,11 @@ function showHome(){
   renderCards();
 }
 function showDetail(project){
+  createOpen = false;
+  setCreateMode(false);
   $("homeView").classList.add("hidden");
   $("detailView").classList.remove("hidden");
+  $("createView").classList.add("hidden");
   $("backBtn").classList.remove("hidden");
   $("titleDivider").classList.remove("hidden");
   $("pageTitle").textContent = project.name || "质量管理";
@@ -841,6 +942,7 @@ function showDetail(project){
   sub.textContent = [project.id, project.unit].filter(Boolean).join(" · ");
   sub.classList.remove("hidden");
   currentProject = project.name || "";
+  currentProjectId = project.id || "";
   render();
 }
 function hashProject(){
@@ -866,27 +968,37 @@ function init(){
   $("btnCancelDetail").onclick = closeDetail;
   $("btnSaveDetail").onclick = saveDetail;
   $("btnSubmitCreate").onclick = createDefects;
-  $("btnAddRow").onclick = addCreateRow;
-  /* 任务泳道用事件委托：重渲染后无需重新绑定 */
+  $("btnClearRows").onclick = clearCreateRows;
+  /* 任务树用事件委托：折叠分组与勾选任务，重渲染后无需重新绑定 */
   $("createTaskList").addEventListener("click", event => {
-    const item = event.target && event.target.closest ? event.target.closest(".task-item") : null;
+    const target = event.target && event.target.closest ? event.target : null;
+    if(!target) return;
+    const head = target.closest("[data-g]");
+    if(head){
+      const key = head.dataset.g;
+      if(collapsedGroups.has(key)) collapsedGroups.delete(key); else collapsedGroups.add(key);
+      renderCreateTasks();
+      return;
+    }
+    const item = target.closest(".task-item");
     if(item && item.dataset.tid) pickCreateTask(item.dataset.tid);
   });
-  $("createMask").addEventListener("pointerdown", event => {
-    if(event.target === $("createMask")) closeCreate();
+  $("createSearch").addEventListener("input", event => {
+    createQuery = event.target.value || "";
+    renderCreateTasks();
   });
+  $("btnBackCreate").onclick = closeCreate;
   $("detailMask").addEventListener("pointerdown", event => {
     if(event.target === $("detailMask")) closeDetail();
   });
   document.addEventListener("keydown", event => {
-    if((event.metaKey || event.ctrlKey) && event.key === "Enter"
-       && !$("createMask").classList.contains("hidden")){
+    if((event.metaKey || event.ctrlKey) && event.key === "Enter" && createPageOpen()){
       event.preventDefault();
       createDefects();
       return;
     }
     if(event.key !== "Escape") return;
-    if(!$("createMask").classList.contains("hidden")) closeCreate();
+    if(createPageOpen()) closeCreate();
     if(!$("detailMask").classList.contains("hidden")) closeDetail();
   });
   document.addEventListener("pointerdown", onDown);

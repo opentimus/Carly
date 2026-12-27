@@ -90,46 +90,60 @@
   #toast{margin:0 0 10px;border:1px solid var(--err);background:var(--panel);color:var(--err);border-radius:8px;padding:8px 12px;font-size:12.5px}
   #toast.ok{border-color:var(--ok);color:var(--ok)}
 
-  .modal-mask{position:fixed;inset:0;background:rgba(6,6,8,.66);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60}
-  .modal{width:min(460px,100%);background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:16px 18px 14px;box-shadow:0 18px 48px rgba(0,0,0,.55);max-height:calc(100vh - 40px);overflow:auto}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
-  .modal-head h2{font-size:14.5px;font-weight:600;margin:0}
-  #createMask{background:rgba(0,0,0,.64);padding:12px}
-  #createMask .modal{width:min(780px,100%);max-height:calc(100dvh - 24px);background:light-dark(#fff,#191919);border-radius:14px;padding:21px 20px 16px;box-shadow:0 12px 36px #0003}
-  #createMask .modal-head{margin-bottom:21px}
-  #createTitle{font-size:17px;line-height:25px;outline:none}
-  /* 创建缺陷：左任务泳道 + 右同一任务的多条缺陷 */
-  .create-split{display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px;margin-bottom:14px}
-  .pane-title{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:8px;font-size:12.5px;line-height:20px;color:light-dark(#555,#ccc)}
-  .pane-count{margin-left:auto;font-size:11px;color:var(--hint)}
-  .task-list{border:1px solid var(--line);border-radius:10px;padding:4px;max-height:330px;min-height:210px;overflow:auto}
-  .task-item{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:var(--text);font-size:12.5px;text-align:left;cursor:pointer}
+  /* 创建缺陷：左右双栏，左侧全部任务（四级折叠 + 勾选即加行），右侧缺陷明细 */
+  .create-page{display:flex;flex-direction:column;gap:14px;min-height:calc(100dvh - 150px)}
+  .create-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .create-head h2{margin:0;font-size:17px;line-height:25px;font-weight:600;outline:none}
+  .create-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(560px,62%);gap:16px;flex:1 1 auto;min-height:0;align-items:stretch}
+  .create-pane{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;padding:14px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--cell)}
+  .ct-bar{display:flex;align-items:center;gap:10px;min-height:26px;font-size:12.5px;color:var(--muted)}
+  .ct-bar b{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap}
+  .ct-sum{font-size:11.5px;color:var(--hint);white-space:nowrap}
+  .task-search{flex:0 0 auto;width:min(100%,220px);height:30px}
+
+  .task-list{flex:1 1 auto;min-height:240px;max-height:calc(100dvh - 258px);overflow:auto;padding:2px}
+  .tg-head{display:flex;align-items:center;gap:6px;width:100%;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:var(--hint);font-size:11.5px;text-align:left;cursor:pointer}
+  .tg-head:hover{background:var(--head);color:var(--muted)}
+  .tg-head.l0{padding-left:8px}
+  .tg-head.l1{padding-left:24px}
+  .tg-head.l2{padding-left:40px}
+  .tg-head.l3{padding-left:56px}
+  .tg-caret{flex:0 0 10px;font-style:normal;font-size:9px;line-height:1;opacity:.8}
+  .tg-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tg-head em{flex:0 0 auto;margin-left:auto;font-style:normal;font-size:10.5px;color:var(--hint)}
+  .task-item{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:6px 8px 6px 54px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;transition:background .12s,box-shadow .12s}
   .task-item:hover{background:var(--head)}
-  .task-item.active{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
-  .task-item b{flex:0 0 auto;font-size:11.5px;font-weight:600;color:var(--muted)}
-  .task-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .task-item em{flex:0 0 auto;margin-left:auto;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;border-radius:9px;background:var(--accent-soft);color:var(--text);font-style:normal;font-size:10.5px;font-weight:600}
+  .task-item.selected{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+  .task-item:hover .tick{border-color:var(--line-soft)}
+  .task-item .tick{flex:0 0 16px;width:16px;height:16px;display:grid;place-items:center;border:1px solid var(--line-soft);border-radius:5px;color:var(--bg);font-size:10px;font-style:normal;line-height:1;transition:.12s}
+  .task-item.selected .tick{background:var(--accent);border-color:var(--accent)}
+  .task-item b{flex:0 0 auto;padding:1px 6px;border-radius:6px;background:var(--head);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:600;line-height:17px;letter-spacing:.01em}
+  .task-item.selected b{background:transparent;color:var(--muted)}
+  .task-title{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .task-item em{flex:0 0 auto;min-width:19px;height:19px;padding:0 6px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:var(--bg);font-style:normal;font-size:10.5px;font-weight:700}
   .task-empty{padding:26px 10px;text-align:center;font-size:12px;color:var(--hint)}
-  .rows-empty{padding:34px 12px;text-align:center;font-size:12px;line-height:1.7;color:var(--hint);border:1px dashed var(--line);border-radius:10px}
-  .defect-rows{display:flex;flex-direction:column;gap:8px;max-height:258px;padding:1px;overflow:auto}
-  .defect-row{display:grid;grid-template-columns:84px 70px minmax(0,1fr) minmax(0,1fr) 26px;gap:8px;align-items:center}
-  .defect-row .tid{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 6px;border-radius:6px;background:var(--head);color:var(--muted);font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .defect-row :is(select,input){width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#f6f6f6,#2a2a2a);color:var(--text);font-family:inherit;font-size:13px;line-height:18px;outline:none}
-  .defect-row :is(select,input):focus{border-color:var(--hint);box-shadow:0 0 0 2px var(--accent-soft)}
-  .defect-row select{appearance:none;cursor:pointer;padding-right:24px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23999999' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
-  .defect-row .del{width:26px;height:26px;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--hint)}
+
+  .defect-rows{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:calc(100dvh - 336px);overflow:auto;padding:2px}
+  .draft-cols{display:grid;grid-template-columns:68px 58px minmax(0,1fr) 30px;gap:10px;padding:0 6px;font-size:11px;line-height:16px;color:var(--hint)}
+  .defect-row{display:grid;grid-template-columns:68px 58px minmax(0,1fr) 30px;gap:10px;align-items:center;padding:4px 6px;border-radius:10px}
+  .defect-row:hover{background:var(--head)}
+  .defect-row .tid{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 6px;border-radius:7px;background:var(--head);color:var(--muted);font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .defect-row :is(select,input){width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;line-height:18px;outline:none}
+  .defect-row :is(select,input):focus{border-color:var(--line-soft);box-shadow:0 0 0 2px var(--accent-soft)}
+  .defect-row select{appearance:none;cursor:pointer;padding-right:22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23999999' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+  .defect-row .del{width:30px;height:30px;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--hint);font-size:14px;line-height:1}
   .defect-row .del:hover{background:var(--head);border-color:var(--line);color:var(--text)}
-  .add-row{align-self:flex-start;margin-top:8px;color:var(--hint)}
-  .add-row:hover{color:var(--text)}
-  @media(max-width:700px){.create-split{grid-template-columns:1fr}}
+  .rows-empty{padding:26px 12px;text-align:center;font-size:12px;line-height:1.8;color:var(--hint);border:1px dashed var(--line);border-radius:10px}
+  .draft-foot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+  .draft-foot button{height:34px;min-width:58px;border-radius:9px;color:var(--text);font-size:13.5px}
+  .draft-foot button.primary{color:var(--bg)}
+
+  @media(max-width:960px){.create-split{grid-template-columns:1fr}.task-list{max-height:44vh}.defect-rows{max-height:44vh}}
   .field{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
   .field span{font-size:12.5px;line-height:20px;color:light-dark(#555,#ccc)}
   .field :is(textarea,input,select){width:100%;background:light-dark(#f6f6f6,#2a2a2a);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 12px;font-family:inherit;font-size:14px;line-height:20px;outline:none;resize:vertical}
   .field select{appearance:none;cursor:pointer;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23999999' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
   .field :is(textarea,input,select):focus{border-color:var(--hint);box-shadow:0 0 0 2px var(--accent-soft)}
-  .modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px}
-  .modal-foot button{height:35px;min-width:58px;border-radius:9px;color:var(--text);font-size:14px}
-  .modal-foot button.primary{color:var(--bg)}
   #createHint{margin-right:auto;overflow-wrap:anywhere}
   .hint{font-size:12px;color:var(--hint)}
   .kv{display:flex;gap:8px;margin-bottom:7px;font-size:12.5px}
@@ -160,6 +174,9 @@
 
   /* 项目卡片首页 ⇄ 质量管理详情（与任务进度页同构） */
   .topbar{display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,36px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  /* 创建缺陷：整页工作区，隐藏顶部项目栏，内容直接顶到最上方 */
+  body.create-mode .topbar{display:none}
+  body.create-mode .wrap{padding-top:clamp(12px,2vw,20px)}
   .topbar h1{font-size:20px}
   .topbar .spacer,.detail-bar .spacer{flex:1}
   .topbar button{height:30px;padding:0 12px;font-size:12px;border-radius:8px}
