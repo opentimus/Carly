@@ -1,7 +1,7 @@
 {
   "name": "carly-expert",
-  "version": "1.0.0",
-  "description": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and authorized chatbot notifications.",
+  "version": "1.1.0",
+  "description": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and Feishu direct messaging.",
   "author": {
     "name": "timus",
     "email": "info@timus.chat"
@@ -15,7 +15,7 @@
     "./skills/manage-organization",
     "./skills/manage-organization-member",
     "./skills/manage-todo",
-    "./skills/send-chatbot-notification",
+    "./skills/send-feishu-message",
     "./skills/manage-defect",
     "./skills/manage-project-plan",
     "./skills/manage-task-progress",
@@ -45,8 +45,8 @@
     "zh": "卡利"
   },
   "displayDescription": {
-    "en": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and authorized chatbot notifications.",
-    "zh": "个人事务助理，支持合作渠道、客户关系、签约项目、项目定价、应收应付、实收实付、经营分析、需求拆解、项目计划、任务进度、待办派发、缺陷管理、组织管理、成员管理及会话通知。"
+    "en": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and Feishu direct messaging.",
+    "zh": "个人事务助理，支持合作渠道、客户关系、签约项目、项目定价、应收应付、实收实付、经营分析、需求拆解、项目计划、任务进度、待办派发、缺陷管理、组织管理、成员管理及飞书消息发送。"
   },
   "avatar": "avatars/expert.png",
   "categoryId": "10-ProjectQuality",
@@ -69,8 +69,8 @@
       "zh": "数据录入"
     },
     {
-      "en": "Chatbot Notifications",
-      "zh": "会话通知"
+      "en": "Feishu Messages",
+      "zh": "飞书消息"
     },
     {
       "en": "Defect Management",

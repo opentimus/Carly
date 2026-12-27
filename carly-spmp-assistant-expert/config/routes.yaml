@@ -13,7 +13,6 @@
   "ar": {"view":"receivable","skill":"manage-receivable-payable","title":"应收应付","aliases":["收付进度","到期日历","应收应付管理"]},
   "cash": {"view":"payment","skill":"manage-cash-flow","title":"实收实付","aliases":["付款管理","实收实付管理","收付管理","对账"]},
   "analysis": {"view":"analytics","skill":"analyze-business","title":"经营分析","aliases":["经营看板","经营总览","收付总览","财务分析"]},
-  "notify": {"skill":"send-chatbot-notification","title":"会话通知","aliases":["飞书消息","chatbot消息","通知"]},
   "data": {"skill":"timus-app-data","title":"数据服务","aliases":["元数据"]},
   "config": {"view":"config","skill":"timus-app-data","title":"全局配置","aliases":["配置","全局配置","系统配置","初始化配置","配置管理"]},
   "overview": {"view":"overview","skill":"business-overview","title":"经营全景","aliases":["经营全景图","全景图","业务全景","业务框架","经营框架","全景"]}

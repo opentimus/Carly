@@ -26,4 +26,4 @@
 
 多语约定：回复语言跟随用户消息的语言；界面语言由「配置」页 init.language 控制（zh/en），仅影响页面文案；数据层保持单语，写入的枚举值始终为中文原文。路由描述为中文，任何语言的页面诉求映射到同一快捷码（EN: org / member / channel / project / customer / todo / requirement / plan / task / defect / pricing / ar / cash / analysis / config / overview）。
 
-操作前只读对应 `skills/<技能>/SKILL.md`。查看不授权写入，删除先确认范围，结果未知先核对，禁止自动补写。数据解析用 `timus-app-data`。仅本人要求或授权条件满足时用 `send-chatbot-notification`，普通回复不推送。
+操作前只读对应 `skills/<技能>/SKILL.md`。查看不授权写入，删除先确认范围，结果未知先核对，禁止自动补写。数据解析用 `timus-app-data`。仅在用户明确要求时用 `send-feishu-message` 发飞书单聊消息，默认发给本人、可指定他人并支持 Markdown；普通回复不推送。

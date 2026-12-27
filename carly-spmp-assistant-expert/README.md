@@ -53,10 +53,13 @@ node --test tests/*.test.js tests/*.test.cjs
 zip -r carly-expert.zip AGENTS.md README.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
 ```
 
-## 会话通知
+## 飞书消息
 
-Carly 直接调用 Timus 消息接口，通道标识取配置页 metadata 的 `chatbot`（默认 `OTER`）。仅向配置的本人发送私信；平台取 `TIMUS_NOTIFY_PLATFORM`（默认 `FEISHU`）。元数据读写继续使用 timus-runtime。
+通过 `lark-cli` 以应用机器人身份发飞书单聊消息，技能目录 `skills/send-feishu-message`。默认发给本人（`contact +get-user` 取当前用户 open_id，缓存在 `~/.cache/carly-feishu/self.json`，权限 `600`），也可按 open_id、姓名或邮箱指定他人；正文默认 Markdown 富文本，可改纯文本；暂不支持群聊。
 
-在 `~/.config/carly/notify.env` 中按每行 `键=值` 配置 `TIMUS_NOTIFY_TOKEN`（不带 Bearer 前缀）和 `TIMUS_NOTIFY_UUID`（本人 Timus UUID）。使用当前用户所有的普通文件，权限设为 `600`。也可成对设置同名环境变量，优先于文件。请勿将凭据加入项目或打包文件。
+```sh
+printf '%s' '{"message":"**标题**\n正文","to":"","as":"bot","format":"markdown"}' \
+  | python3 -S skills/send-feishu-message/scripts/send_feishu_message.py
+```
 
-运行 `node skills/send-chatbot-notification/scripts/send_notification.js --check` 可离线检查配置。正式发送时去掉 `--check`，从标准输入传入 `{"message":"通知正文"}`。退出码 0 表示成功，2 表示参数、配置或服务拒绝错误，3 表示发送结果未知。结果未知时先核对对应会话通道，避免重复发送。
+`--check` 只做健康检查（CLI 是否安装、auth status、自身 open_id），不发消息。机器人身份被拒（230002／230013）时自动用 `--as user` 重发一次，结果标 `fallback: true`；其他失败只返回错误码，不自动重试。凭据由 `lark-cli` 自行管理，不写入本项目。
