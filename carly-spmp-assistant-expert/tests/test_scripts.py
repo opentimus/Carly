@@ -15,7 +15,7 @@ SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
 PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
 PAGE = SCRIPTS / "build_page.py"
 APP = "03.SPMP.TIMUS"
-TABLE = "待办任务"
+TABLE = "sys.todo"
 BARRY_ID = "on_9586d8c62af05dd143b0b1719fce0b35"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -47,31 +47,30 @@ class PackTests(unittest.TestCase):
 
     def test_roles_members_options(self) -> None:
         pack = load_pack(str(self.pack))["apps"][APP]
-        self.assertEqual(pack["roles"][TABLE]["task"], "S.待办")
+        self.assertEqual(pack["roles"][TABLE]["task"], "sys.todo.task")
         self.assertEqual(pack["members"]["Barry"], BARRY_ID)
-        self.assertEqual(pack["options"]["组织成员.S.类型"], ["试用期", "正式", "外包"])
+        self.assertEqual(pack["options"]["sys.member.type"], ["试用期", "正式", "外包"])
 
     def test_table_metadata(self) -> None:
         app = load_pack(str(self.pack))["apps"][APP]
         self.assertEqual(len(app["tables"]), 18)
         self.assertEqual(sum(map(len, app["tables"].values())), 136)
-        self.assertEqual(app["table_ids"]["项目计划"], "tbl8r7W4DSqPtYxB")
-        self.assertEqual(app["field_types"]["项目计划"]["S.状态"], "SingleSelect")
-        self.assertEqual(app["field_types"]["业务领域"]["S.项目"], "Text")
-        self.assertEqual(app["field_types"]["客户需求"]["S.项目"], "Lookup")
+        self.assertEqual(app["table_ids"]["sys.plan"], "tbl8r7W4DSqPtYxB")
+        self.assertEqual(app["field_types"]["sys.plan"]["sys.plan.status"], "SingleSelect")
+        self.assertEqual(app["field_types"]["sys.domain"]["sys.domain.project"], "Text")
+        self.assertEqual(app["field_types"]["sys.need"]["sys.need.project"], "Lookup")
 
     def test_missing_field_type(self) -> None:
         raw = self.pack.read_text(encoding="utf-8")
-        needle = ('          S.第几天结束: "Number"\n          S.状态: "SingleSelect"\n'
-                  '          S.备注: "Text"\n        任务进度:')
+        needle = '            sys.plan.status:\n              source: "S.状态"\n              type: "SingleSelect"\n'
         self.assertIn(needle, raw)
-        text = raw.replace(needle, '          S.第几天结束: "Number"\n          S.备注: "Text"\n        任务进度:', 1)
+        text = raw.replace(needle, '            sys.plan.status:\n              source: "S.状态"\n', 1)
         self.pack.write_text(text, encoding="utf-8")
-        with self.assertRaisesRegex(PackError, "项目计划.*field_types"):
+        with self.assertRaisesRegex(PackError, "缺少 type"):
             load_pack(str(self.pack))
 
     def test_role_field_must_exist(self) -> None:
-        text = re.sub(r'(?m)^(          task: )"?S\.待办"?$', r"\1S.不存在", self.pack.read_text(encoding="utf-8"), count=1)
+        text = self.pack.read_text(encoding="utf-8").replace('task: "sys.todo.task"', 'task: "sys.todo.missing"', 1)
         self.pack.write_text(text, encoding="utf-8")
         with self.assertRaises(PackError):
             load_pack(str(self.pack))
@@ -95,56 +94,56 @@ class PackTests(unittest.TestCase):
         config = load_config(str(self.pack))
         text = dump_config(config)
         self.assertEqual(parse_config_text(text), config)
-        self.assertTrue(text.startswith("# 表名"))
+        self.assertTrue(text.startswith("# 系统字段键"))
         write_config(str(self.pack), config)
         self.assertEqual(load_config(str(self.pack)), config)
-        self.assertTrue(self.pack.read_text(encoding="utf-8").startswith("# 表名"))
+        self.assertTrue(self.pack.read_text(encoding="utf-8").startswith("# 系统字段键"))
 
     def test_i18n_round_trip_and_validation(self) -> None:
         config = load_config(str(self.pack))
         app = config["metadata"]["apps"][APP]
-        app["i18n"] = {TABLE: {"S.待办": {"en": "To-do", "ja": "やること", "ko": ""}}}
+        app["i18n"] = {"sys.todo": {"sys.todo.task": {"en": "To-do", "ja": "やること", "ko": ""}}}
         text = dump_config(config)
         self.assertNotIn('ko: ""', text)
         parsed = parse_config_text(text)
-        self.assertEqual(parsed["metadata"]["apps"][APP]["i18n"], {TABLE: {"S.待办": {"en": "To-do", "ja": "やること"}}})
+        self.assertEqual(parsed["metadata"]["apps"][APP]["i18n"], {"sys.todo": {"sys.todo.task": {"en": "To-do", "ja": "やること"}}})
         write_config(str(self.pack), config)
-        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"][TABLE]["S.待办"]["ja"], "やること")
+        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"]["sys.todo"]["sys.todo.task"]["ja"], "やること")
         form = load_config(str(self.pack))
-        form["metadata"]["apps"][APP]["i18n"][TABLE]["表单"] = {"en": "To-do Form"}
+        form["metadata"]["apps"][APP]["i18n"]["sys.todo"]["表单"] = {"en": "To-do Form"}
         write_config(str(self.pack), form)
-        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"][TABLE]["表单"]["en"], "To-do Form")
+        self.assertEqual(load_config(str(self.pack))["metadata"]["apps"][APP]["i18n"]["sys.todo"]["表单"]["en"], "To-do Form")
         bad = load_config(str(self.pack))
-        bad["metadata"]["apps"][APP]["i18n"] = {TABLE: {"S.不存在": {"en": "x"}}}
+        bad["metadata"]["apps"][APP]["i18n"] = {"sys.todo": {"sys.todo.nope": {"en": "x"}}}
         with self.assertRaisesRegex(PackError, "i18n"):
             write_config(str(self.pack), bad)
-        bad["metadata"]["apps"][APP]["i18n"] = {TABLE: {"S.待办": {"fr": "x"}}}
+        bad["metadata"]["apps"][APP]["i18n"] = {"sys.todo": {"sys.todo.task": {"fr": "x"}}}
         with self.assertRaisesRegex(PackError, "语种"):
             write_config(str(self.pack), bad)
-        bad["metadata"]["apps"][APP]["i18n"] = {"不存在表": {"S.待办": {"en": "x"}}}
+        bad["metadata"]["apps"][APP]["i18n"] = {"sys.nope": {"sys.todo.task": {"en": "x"}}}
         with self.assertRaisesRegex(PackError, "i18n"):
             write_config(str(self.pack), bad)
 
     def test_option_i18n_round_trip_and_validation(self) -> None:
         config = load_config(str(self.pack))
         app = config["metadata"]["apps"][APP]
-        app["option_i18n"] = {"组织成员.S.类型": {"试用期": {"en": "Probation", "ja": "試用期間", "ko": ""}}}
+        app["option_i18n"] = {"sys.member.type": {"试用期": {"en": "Probation", "ja": "試用期間", "ko": ""}}}
         text = dump_config(config)
         self.assertNotIn('ko: ""', text)
         parsed = parse_config_text(text)
         self.assertEqual(parsed["metadata"]["apps"][APP]["option_i18n"],
-                         {"组织成员.S.类型": {"试用期": {"en": "Probation", "ja": "試用期間"}}})
+                         {"sys.member.type": {"试用期": {"en": "Probation", "ja": "試用期間"}}})
         write_config(str(self.pack), config)
         saved = load_config(str(self.pack))
-        self.assertEqual(saved["metadata"]["apps"][APP]["option_i18n"]["组织成员.S.类型"]["试用期"]["ja"], "試用期間")
+        self.assertEqual(saved["metadata"]["apps"][APP]["option_i18n"]["sys.member.type"]["试用期"]["ja"], "試用期間")
         bad = load_config(str(self.pack))
-        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.类型": {"不存在": {"en": "x"}}}
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"sys.member.type": {"不存在": {"en": "x"}}}
         with self.assertRaisesRegex(PackError, "option_i18n"):
             write_config(str(self.pack), bad)
-        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.不存在": {"试用期": {"en": "x"}}}
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"sys.member.nope": {"试用期": {"en": "x"}}}
         with self.assertRaisesRegex(PackError, "option_i18n"):
             write_config(str(self.pack), bad)
-        bad["metadata"]["apps"][APP]["option_i18n"] = {"组织成员.S.类型": {"试用期": {"fr": "x"}}}
+        bad["metadata"]["apps"][APP]["option_i18n"] = {"sys.member.type": {"试用期": {"fr": "x"}}}
         with self.assertRaisesRegex(PackError, "语种"):
             write_config(str(self.pack), bad)
 
@@ -175,18 +174,18 @@ class PageTests(unittest.TestCase):
     def test_board(self) -> None:
         result, page = self._page("board")
         self.assertEqual(Path(result["output"]).name, "board.html")
-        for token in ("S.状态", "已验收", "组织单元", "组织成员", "timus-cred.js"):
+        for token in ("sys.todo.status", "已验收", "sys.org", "sys.member", "timus-cred.js"):
             self.assertIn(token, page)
         data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
         self.assertEqual(data["board"]["statuses"], ["待处理", "进行中", "已完成", "已验收"])
-        self.assertEqual(data["board"]["unit_table"]["fields"]["unit_id"], "S.组织单元ID")
+        self.assertEqual(data["board"]["unit_table"]["fields"]["unit_id"], "sys.org.unit_id")
 
     def test_master(self) -> None:
         _, page = self._page("master")
         data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
         self.assertEqual(data["master"]["types"], ["试用期", "正式", "外包"])
-        self.assertEqual(data["master"]["unit"]["fields"]["unit"], "S.组织单元")
-        self.assertEqual(data["master"]["member"]["fields"]["unit_id"], "S.组织单元ID")
+        self.assertEqual(data["master"]["unit"]["fields"]["unit"], "sys.org.unit")
+        self.assertEqual(data["master"]["member"]["fields"]["unit_id"], "sys.member.unit_id")
 
     def test_channel(self):
         from build_page import customer_writes
@@ -194,7 +193,7 @@ class PageTests(unittest.TestCase):
         cards = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])["cards"]
         self.assertTrue(cards["channelPage"])
         self.assertEqual(set(customer_writes(cards)), {
-            (table, op) for table in ("合作渠道", "客户关系") for op in ("add", "edit")
+            (table, op) for table in ("sys.channel", "sys.customer") for op in ("add", "edit")
         })
 
     def test_customer(self) -> None:
@@ -203,26 +202,26 @@ class PageTests(unittest.TestCase):
         cards = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])["cards"]
         self.assertEqual(cards["app_name"], "SPMP")
         self.assertEqual([cards[key]["table"] for key in ("channel", "customer", "project", "unit")],
-                         ["合作渠道", "客户关系", "签约项目", "组织单元"])
+                         ["sys.channel", "sys.customer", "sys.project", "sys.org"])
         self.assertEqual(cards["statuses"]["customer"], ["正常", "公海", "对接中"])
         self.assertEqual(cards["statuses"]["project"], ["进行中", "已结束", "待启动"])
         self.assertEqual(cards["defaults"]["project_status"], "进行中")
         writes = customer_writes(cards)
-        self.assertEqual(writes["签约项目", "add"], {"S.客户ID", "S.项目", "S.交付单元ID", "S.状态", "S.备注"})
-        self.assertNotIn("S.客户ID", writes["签约项目", "edit"])
-        self.assertNotIn("S.渠道", writes["客户关系", "edit"])
-        self.assertNotIn(("合作渠道", "edit"), writes)
-        self.assertNotIn(("合作渠道", "add"), writes)
-        self.assertNotIn(("组织单元", "add"), writes)
+        self.assertEqual(writes["sys.project", "add"], {"sys.project.customer_id", "sys.project.project", "sys.project.unit_id", "sys.project.status", "sys.project.note"})
+        self.assertNotIn("sys.project.customer_id", writes["sys.project", "edit"])
+        self.assertNotIn("sys.customer.channel", writes["sys.customer", "edit"])
+        self.assertNotIn(("sys.channel", "edit"), writes)
+        self.assertNotIn(("sys.channel", "add"), writes)
+        self.assertNotIn(("sys.org", "add"), writes)
 
     def test_defect(self) -> None:
         _, page = self._page("defect")
         data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
-        self.assertEqual(data["defect"]["table_name"], "缺陷问题")
+        self.assertEqual(data["defect"]["table_name"], "sys.defect")
         self.assertEqual(data["defect"]["statuses"], ["待启动", "处理中", "已完成", "已验收"])
         self.assertEqual(data["defect"]["levels"], ["S", "A", "B+", "B", "C"])
-        self.assertEqual(data["task"]["table_name"], "任务进度")
-        self.assertEqual(data["task"]["fields"]["task"], "S.任务")
+        self.assertEqual(data["task"]["table_name"], "sys.task")
+        self.assertEqual(data["task"]["fields"]["task"], "sys.task.task")
         script = page.split("<script>", 1)[1].split("</script>", 1)[0]
         checks = Path(__file__).with_name("defect_board_checks.js").read_text(encoding="utf-8")
         subprocess.run(["node", "-"], input=checks.replace("// BOARD_SCRIPT", script.rsplit("init();", 1)[0]),
