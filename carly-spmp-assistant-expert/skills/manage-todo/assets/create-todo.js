@@ -17,7 +17,7 @@ function positionCreator(){
 }
 
 function newRow(task="", who=""){
-  return {task, who, points:"", selected:true, error:""};
+  return {task, who, points:"", priority:PRIORITY_DEFAULT, selected:true, error:""};
 }
 
 function groupMembers(){
@@ -127,6 +127,10 @@ function creationFields(row,unit,people){
     {name:F.unit,value:[{text:unit,type:"text"}]},
     {name:F.status,value:"待处理"}
   ];
+  if(HAS_PRIORITY){
+    const priority = PRIORITY_ORDER.includes(row.priority) ? row.priority : PRIORITY_DEFAULT;
+    list.push({name:F.priority,value:priority});
+  }
   const raw = row.points.trim();
   if(HAS_POINTS && raw){
     if(!/^(?:\d+|\d*\.\d+)$/.test(raw)) throw Error("估点须为正数");
@@ -228,6 +232,8 @@ function openQuickCreate(btn){
   quickWho = who; quickBtn = btn;
   $("qcWho").textContent = "负责人：" + (btn.dataset.label || MEMBER_NAME[who] || who) + " · 组织：" + (unitNameOf(currentUnit) || "");
   $("qcTask").value = ""; $("qcError").textContent = "";
+  const defaultPrio = document.querySelector('#qcPrio input[value="' + PRIORITY_DEFAULT + '"]');
+  if(defaultPrio) defaultPrio.checked = true;
   pop.classList.remove("hidden");
   positionQuickCreate();
   try{ $("qcTask").focus(); }catch(e){}
@@ -248,7 +254,9 @@ async function submitQuickCreate(event){
   if(!unit || !unitId || unitId === ORPHAN){ errEl.textContent = "请先在右上角选择组织单元"; return; }
   const people = MEMBERS.filter(m => m.unitId === unitId);
   let fields;
-  try{ fields = creationFields({task, who: quickWho, points: ""}, unit, people); }
+  const picked = document.querySelector('#qcPrio input:checked');
+  const priority = picked ? picked.value : PRIORITY_DEFAULT;
+  try{ fields = creationFields({task, who: quickWho, points: "", priority}, unit, people); }
   catch(err){ errEl.textContent = err.message; return; }
   quickWorking = true;
   $("quickForm").inert = true;

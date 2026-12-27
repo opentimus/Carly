@@ -43,6 +43,11 @@ __STYLE_CSS__</style>
     <div class="qc-head"><b>新增待办</b><button type="button" id="qcClose" aria-label="关闭">×</button></div>
     <div class="qc-who" id="qcWho"></div>
     <input id="qcTask" type="text" placeholder="输入待办内容" autocomplete="off">
+    <div class="qc-prio" id="qcPrio" role="radiogroup" aria-label="优先级">
+      <label><input type="radio" name="qcPriority" value="低"><span>低</span></label>
+      <label><input type="radio" name="qcPriority" value="中" checked><span>中</span></label>
+      <label><input type="radio" name="qcPriority" value="高"><span>高</span></label>
+    </div>
     <div id="qcError" role="alert"></div>
     <div class="qc-actions"><button type="button" id="qcCancel">取消</button><button type="submit" id="qcSubmit" class="create-primary">创建</button></div>
   </form>

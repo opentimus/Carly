@@ -32,8 +32,10 @@ function blankApp(){
 function normalizeConfig(){
   const cfg = STATE.config = STATE.config || {};
   const meta = cfg.metadata = cfg.metadata || {};
-  meta.chatbot = String(meta.chatbot || "");
-  meta.connector = String(meta.connector || "");
+  /* chatbot 不再在页面暴露，保留原值（缺省 OTER）以便打包时元数据仍然完整 */
+  meta.chatbot = String(meta.chatbot || "OTER");
+  /* connector 不在页面暴露，保留原值（缺省 timus-runtime） */
+  meta.connector = String(meta.connector || "timus-runtime");
   meta.apps = meta.apps && typeof meta.apps === "object" ? meta.apps : {};
   if(!Object.keys(meta.apps).length) meta.apps["03.SPMP.TIMUS"] = blankApp();
   for(const [name, app] of Object.entries(meta.apps)){
@@ -173,21 +175,7 @@ function renderInit(){
 function renderBasic(){
   const meta = STATE.config.metadata;
   const app = currentApp();
-  $("metaChatbot").value = meta.chatbot;
-  $("metaConnector").value = meta.connector;
   $("metaTeamCode").value = app.team_code;
-}
-function renderMembers(){
-  const app = currentApp();
-  const members = app.members || {};
-  const names = Object.keys(members);
-  $("memberRows").innerHTML = names.length ? names.map(name =>
-    '<tr>' +
-      '<td><input type="text" data-role="member-name" data-name="' + esc(name) + '" value="' + esc(name) + '" aria-label="成员姓名"></td>' +
-      '<td><input type="text" data-role="member-id" data-name="' + esc(name) + '" value="' + esc(members[name]) + '" aria-label="成员 ID"></td>' +
-    '</tr>'
-  ).join("") : '<tr class="empty-row"><td colspan="2">暂无成员</td></tr>';
-  applyReadonly();
 }
 function renderTableList(){
   const app = currentApp();
@@ -279,33 +267,9 @@ function renderAll(){
   renderHeader();
   renderInit();
   renderBasic();
-  renderMembers();
   renderTableList();
   renderTableDetail();
   setTab(activeTab);
-}
-function addMember(){
-  if(!LOCAL) return;
-  const app = currentApp();
-  const name = $("newMemberName").value.trim();
-  const id = $("newMemberId").value.trim();
-  if(!name || !id){ toast("请填写成员姓名和 ID", true); return; }
-  if(Object.prototype.hasOwnProperty.call(app.members, name)){ toast("成员姓名已存在", true); return; }
-  app.members[name] = id;
-  $("newMemberName").value = "";
-  $("newMemberId").value = "";
-  markDirty();
-  renderMembers();
-}
-function renameMember(app, oldName, next){
-  if(!next){ toast("姓名不能为空", true); renderMembers(); return; }
-  if(next !== oldName && Object.prototype.hasOwnProperty.call(app.members, next)){ toast("姓名已存在", true); renderMembers(); return; }
-  if(next === oldName) return;
-  const updated = {};
-  for(const [name, id] of Object.entries(app.members)) updated[name === oldName ? next : name] = id;
-  app.members = updated;
-  markDirty();
-  renderMembers();
 }
 function renameOption(app, table, key, oldValue, next){
   if(!next){ toast("选项不能为空", true); renderTableDetail(); return; }
@@ -324,8 +288,6 @@ function renameOption(app, table, key, oldValue, next){
 function validateLocal(){
   const cfg = STATE.config;
   const meta = cfg.metadata || {};
-  if(!String(meta.chatbot || "").trim()) throw new Error("chatbot 不能为空");
-  if(!String(meta.connector || "").trim()) throw new Error("connector 不能为空");
   const apps = meta.apps || {};
   const appNames = Object.keys(apps);
   if(!appNames.length) throw new Error("至少需要一个应用");
@@ -492,18 +454,7 @@ function bindEvents(){
   });
   $("initItemId").addEventListener("input", e => { STATE.config.init.billing_item.id = e.target.value; markDirty(); });
   $("initItemName").addEventListener("input", e => { STATE.config.init.billing_item.name = e.target.value; markDirty(); });
-  $("metaChatbot").addEventListener("input", e => { STATE.config.metadata.chatbot = e.target.value; markDirty(); });
-  $("metaConnector").addEventListener("input", e => { STATE.config.metadata.connector = e.target.value; markDirty(); });
   $("metaTeamCode").addEventListener("input", e => { currentApp().team_code = e.target.value; markDirty(); });
-  $("btnAddMember").addEventListener("click", addMember);
-  $("memberRows").addEventListener("input", e => {
-    const el = e.target, role = el.dataset.role;
-    if(role === "member-id"){ currentApp().members[el.dataset.name] = el.value; markDirty(); }
-  });
-  $("memberRows").addEventListener("change", e => {
-    const el = e.target;
-    if(el.dataset.role === "member-name") renameMember(currentApp(), el.dataset.name, el.value.trim());
-  });
   $("tableSearch").addEventListener("input", e => { tableQuery = e.target.value; renderTableList(); });
   $("tableList").addEventListener("click", e => {
     const btn = e.target.closest("[data-table]");

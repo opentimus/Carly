@@ -11,6 +11,9 @@ const F = B.fields || {};
 const HAS_POINTS = !!F.points;
 const HAS_UNIT = !!F.unit;
 const HAS_CREATED = !!F.created;
+const HAS_PRIORITY = !!F.priority;
+const PRIORITY_ORDER = ["低", "中", "高"];
+const PRIORITY_DEFAULT = "中";
 const STATUSES = Array.isArray(B.statuses) ? B.statuses : [];
 const HIDDEN_STATUSES = new Set(["已验收"]);
 const BOARD_STATUSES = STATUSES.filter(s => !HIDDEN_STATUSES.has(s));
@@ -99,7 +102,8 @@ function parseRow(id, map){
     points: HAS_POINTS ? numText(map[F.points]) : null,
     unitText: unitText,
     code: textOf(map[F.task_id]),
-    created: HAS_CREATED ? textOf(map[F.created]).trim() : ""
+    created: HAS_CREATED ? textOf(map[F.created]).trim() : "",
+    priority: HAS_PRIORITY ? textOf(map[F.priority]).trim() : ""
   };
 }
 
@@ -157,7 +161,6 @@ function avatarHtml(label, unassigned){
 function cardHtml(r){
   const t = tx.get(r.id);
   const cls = "card-item" + (t ? " " + t.cls : "");
-  const idx = STATUSES.indexOf(r.status);
   const pts = (HAS_POINTS && r.points !== null) ? Number(r.points).toFixed(2) + " 点" : "";
   const tag = (!currentUnit && HAS_UNIT && r.unitText) ?
     '<span class="unit-tag">' + esc(r.unitText) + '</span>' : "";
@@ -166,7 +169,7 @@ function cardHtml(r){
   return '<article class="' + cls + '" data-id="' + esc(r.id) + '" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
     '<button class="del-btn" title="删除这条待办" aria-label="删除这条待办">×</button>' +
     '<div class="ct">' + esc(r.task) + '</div>' +
-    '<div class="cmeta"><i class="dot" data-i="' + idx + '"></i>' + tag +
+    '<div class="cmeta"><i class="dot" data-p="' + esc(r.priority || "") + '"></i>' + tag +
     '<span class="cright">' + pts + stateHtml(r.id) + '</span></div>' +
     (foot ? '<div class="cfoot">' + foot + '</div>' : '<div class="cfoot hidden"></div>') +
     '</article>';
@@ -195,9 +198,9 @@ function render(){
   }
   const canAdd = !HAS_UNIT || (!!currentUnit && currentUnit !== ORPHAN);
   const parts = ['<div class="hcell corner">负责人</div>'];
-  BOARD_STATUSES.forEach((status, i) => {
+  BOARD_STATUSES.forEach(status => {
     const total = totals.get(status) || 0;
-    parts.push('<div class="hcell st" data-i="' + i + '"><span class="nm">' + esc(status) +
+    parts.push('<div class="hcell st"><span class="nm">' + esc(status) +
       '</span><span class="n">' + total + '</span></div>');
   });
   people.forEach(p => {
@@ -337,7 +340,8 @@ async function loadMembers(){
 
 async function loadTasks(){
   const names = [F.task, F.status, F.assignee, F.task_id,
-    ...(HAS_UNIT ? [F.unit] : []), ...(HAS_CREATED ? [F.created] : []), ...(HAS_POINTS ? [F.points] : [])];
+    ...(HAS_UNIT ? [F.unit] : []), ...(HAS_CREATED ? [F.created] : []), ...(HAS_POINTS ? [F.points] : []),
+    ...(HAS_PRIORITY ? [F.priority] : [])];
   const fetched = new Map();
   await pageAll(B.app_name, B.table_name, names, (id, map) => {
     const item = parseRow(id, map);

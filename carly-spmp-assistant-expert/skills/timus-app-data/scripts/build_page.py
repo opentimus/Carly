@@ -64,7 +64,7 @@ def _members(pack: dict[str, Any]) -> list[dict[str, str]]:
 def _board(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
     team = pack["apps"][APP]["team_code"]
     fields = _fields(pack, TODO, ("task", "status", "assignee", "task_id", "unit"))
-    fields.update(_fields(pack, TODO, ("points", "created"), required=False))
+    fields.update(_fields(pack, TODO, ("points", "created", "priority"), required=False))
     statuses = table_options(pack, APP, TODO, fields.get("status", ""))
     if not statuses:
         raise BuildError("语义包缺少 {} 的 S.状态 枚举".format(TODO))

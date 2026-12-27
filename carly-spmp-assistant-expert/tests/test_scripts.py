@@ -54,7 +54,7 @@ class PackTests(unittest.TestCase):
     def test_table_metadata(self) -> None:
         app = load_pack(str(self.pack))["apps"][APP]
         self.assertEqual(len(app["tables"]), 18)
-        self.assertEqual(sum(map(len, app["tables"].values())), 134)
+        self.assertEqual(sum(map(len, app["tables"].values())), 136)
         self.assertEqual(app["table_ids"]["项目计划"], "tbl8r7W4DSqPtYxB")
         self.assertEqual(app["field_types"]["项目计划"]["S.状态"], "SingleSelect")
         self.assertEqual(app["field_types"]["业务领域"]["S.项目"], "Text")

@@ -55,3 +55,16 @@ button.create-primary:hover{background:#1c53c0;color:white}
 .quick-create #qcError:empty{display:none}
 .quick-create .qc-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:11px}
 .quick-create .qc-actions button{min-height:30px;padding:5px 13px;font-size:12px;font-weight:400}
+
+/* 新增待办：优先级平铺单选（低/中/高） */
+.quick-create .qc-prio{display:flex;align-items:center;gap:6px;margin-top:10px}
+.quick-create .qc-prio label{position:relative;cursor:pointer}
+.quick-create .qc-prio input{position:absolute;opacity:0;pointer-events:none}
+.quick-create .qc-prio span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:27px;padding:0 10px;
+  border:1px solid var(--line);border-radius:7px;background:var(--head);color:var(--muted);font-size:12px;transition:.12s}
+.quick-create .qc-prio label:hover span{border-color:var(--line-soft);color:var(--text)}
+.quick-create .qc-prio input:focus-visible + span{box-shadow:0 0 0 2px var(--st1)}
+.quick-create .qc-prio input:checked + span{color:#fff;font-weight:600;border-color:transparent}
+.quick-create .qc-prio input[value="低"]:checked + span{background:var(--ok)}
+.quick-create .qc-prio input[value="中"]:checked + span{background:#2563db}
+.quick-create .qc-prio input[value="高"]:checked + span{background:var(--err)}

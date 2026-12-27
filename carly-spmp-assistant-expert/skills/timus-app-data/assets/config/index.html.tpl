@@ -76,43 +76,10 @@ __STYLE_CSS__</style>
         <div class="group-head"><h2>基础信息</h2><span class="hint">metadata</span></div>
         <div class="setting-row">
           <div class="setting-copy">
-            <label for="metaChatbot">chatbot</label>
-            <p>Timus 消息接口的会话通道标识（agentCode），默认 OTER。</p>
-          </div>
-          <div class="setting-control"><input id="metaChatbot" type="text" autocomplete="off"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-copy">
-            <label for="metaConnector">connector</label>
-            <p>连接器标识。</p>
-          </div>
-          <div class="setting-control"><input id="metaConnector" type="text" autocomplete="off"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-copy">
             <label for="metaTeamCode">team_code</label>
             <p>平台团队编码。</p>
           </div>
           <div class="setting-control"><input id="metaTeamCode" type="text" autocomplete="off"></div>
-        </div>
-      </div>
-
-      <div class="settings-group">
-        <div class="group-head"><h2>成员</h2><span class="hint">members</span></div>
-        <p class="group-desc">成员姓名与平台用户 open_id 的映射，用于待办派发和负责人选择。</p>
-        <div class="member-table-wrap">
-          <table class="member-table">
-            <thead>
-              <tr><th class="col-name">姓名</th><th>用户 open_id</th></tr>
-            </thead>
-            <tbody id="memberRows"></tbody>
-            <tfoot>
-              <tr>
-                <td><input id="newMemberName" type="text" placeholder="姓名" aria-label="新成员姓名"></td>
-                <td><div class="cell-add"><input id="newMemberId" type="text" placeholder="用户 open_id" aria-label="新成员 ID"><button type="button" id="btnAddMember">添加成员</button></div></td>
-              </tr>
-            </tfoot>
-          </table>
         </div>
       </div>
 

@@ -41,10 +41,6 @@
   .hcell.corner{color:var(--muted);font-weight:500}
   .hcell.st .nm{color:var(--text);font-weight:600;font-size:13px}
   .hcell.st .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
-  .hcell.st::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--st0);margin-right:1px}
-  .hcell.st[data-i="1"]::before{background:var(--st1)}
-  .hcell.st[data-i="2"]::before{background:var(--st2)}
-  .hcell.st[data-i="3"]::before{background:var(--st3)}
 
   .rowhead{background:var(--panel);padding:11px 12px;display:flex;align-items:center;gap:10px;min-height:82px;position:sticky;left:0;z-index:2}
   .ava{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--muted);background:var(--accent-soft)}
@@ -65,10 +61,10 @@
   .card-item:active{cursor:grabbing}
   .card-item .ct{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--text);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-right:24px}
   .card-item .cmeta{position:absolute;top:11px;right:10px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--hint)}
-  .card-item .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--st0)}
-  .card-item .dot[data-i="1"]{background:var(--st1)}
-  .card-item .dot[data-i="2"]{background:var(--st2)}
-  .card-item .dot[data-i="3"]{background:var(--st3)}
+  .card-item .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--hint)}
+  .card-item .dot[data-p="高"]{background:var(--err)}
+  .card-item .dot[data-p="中"]{background:var(--st1)}
+  .card-item .dot[data-p="低"]{background:var(--ok)}
   .card-item .cright{display:flex;align-items:center;gap:6px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .card-item .cfoot{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--hint);font-variant-numeric:tabular-nums}
   .card-item .state{margin-left:auto;font-size:10.5px}
