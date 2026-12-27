@@ -37,9 +37,10 @@ TITLES = {"board": "待办泳道看板", "master": "组织管理", "organization
           "channel": "渠道管理", "customer": "客户管理", "project": "项目管理", "overview": "经营全景"}
 
 APP = "03.SPMP.TIMUS"
-TODO, MEMBER, UNIT = "待办任务", "组织成员", "组织单元"
-DEFECT, TASK = "缺陷问题", "任务进度"
-CUSTOMER, PROJECT, CHANNEL = "客户关系", "签约项目", "合作渠道"
+TODO, MEMBER, UNIT = "sys.todo", "sys.member", "sys.org"
+DEFECT, TASK = "sys.defect", "sys.task"
+CUSTOMER, PROJECT, CHANNEL = "sys.customer", "sys.project", "sys.channel"
+PRICING, DUE = "sys.pricing", "sys.due"
 
 sys.path.insert(0, str(HERE))
 from build_cred import write_cred  # noqa: E402
@@ -67,7 +68,7 @@ def _board(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
     fields.update(_fields(pack, TODO, ("points", "created", "priority"), required=False))
     statuses = table_options(pack, APP, TODO, fields.get("status", ""))
     if not statuses:
-        raise BuildError("语义包缺少 {} 的 S.状态 枚举".format(TODO))
+        raise BuildError("语义包缺少 {} 的 status 枚举".format(TODO))
     return {
         "title": args.title, "subtitle": "",
         "columns": [{"key": "task", "label": "待办"}], "rows": [],
@@ -152,13 +153,13 @@ def _customer(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
             cards["statuses"][key] = options
     item = billing_item(pack)
     cards["pricing"] = {
-        "table": "定价标准",
-        "fields": _fields(pack, "定价标准", ("id", "project", "item_id", "item", "unit", "price")),
+        "table": PRICING,
+        "fields": _fields(pack, PRICING, ("id", "project", "item_id", "item", "unit", "price")),
         "itemId": item["id"], "itemName": item["name"],
     }
     cards["ledger"] = {
-        "table": "应收应付",
-        "fields": _fields(pack, "应收应付", ("pricing", "kind", "qty", "deadline")),
+        "table": DUE,
+        "fields": _fields(pack, DUE, ("pricing", "kind", "qty", "deadline")),
     }
     cards["defaults"] = {"project_status": cards["statuses"]["project"][0]}
     return {"title": args.title, "subtitle": "", "cards": cards}
@@ -182,7 +183,7 @@ def _project(args, pack):
         ("customer", CUSTOMER, ("customer_id", "customer", "contact", "status")),
         ("project", PROJECT, ("project_id", "project", "customer_id", "unit_id", "unit", "status", "note")),
         ("unit", UNIT, ("unit_id", "unit")),
-        ("pricing", "定价标准", ("project", "item_id", "item", "unit", "price")),
+        ("pricing", PRICING, ("project", "item_id", "item", "unit", "price")),
     ):
         fields = _fields(pack, table, roles)
         cards[key] = {"table": table, "fields": fields}

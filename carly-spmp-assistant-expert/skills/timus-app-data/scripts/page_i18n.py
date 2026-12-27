@@ -52,7 +52,7 @@ def catalog() -> dict[str, Any]:
 
 
 def pack_labels(pack: dict[str, Any]) -> dict[str, str]:
-    """metadata 已维护的多语种名称：表名、字段名（含 S. 前缀）、枚举项。"""
+    """metadata 已维护的中英名称：表名、字段中文名（source 去掉 S. 前缀）、枚举项。"""
     labels: dict[str, str] = {}
     apps = (pack or {}).get("apps") or {}
     if not isinstance(apps, dict):
@@ -61,19 +61,22 @@ def pack_labels(pack: dict[str, Any]) -> dict[str, str]:
         if not isinstance(app, dict):
             continue
         i18n = app.get("i18n") or {}
+        sources = app.get("sources") or {}
         tables = app.get("tables") or {}
         for table, fields in tables.items():
             names = i18n.get(table) or {}
             form = (names.get(FORM_KEY) or {}).get("en")
+            table_zh = str(sources.get(table) or table)
             if form:
-                labels.setdefault(str(table), str(form))
+                labels.setdefault(table_zh, str(form))
             for field in fields or []:
                 en = ((names.get(field) or {}).get("en"))
                 if not en:
                     continue
-                labels.setdefault(str(field), str(en))
-                if str(field).startswith("S."):
-                    labels.setdefault(str(field)[2:], str(en))
+                source = str(sources.get(field) or "")
+                zh = source[2:] if source.startswith("S.") else source
+                if zh:
+                    labels.setdefault(zh, str(en))
         for options in (app.get("option_i18n") or {}).values():
             for option, langs in (options or {}).items():
                 en = (langs or {}).get("en")

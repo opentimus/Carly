@@ -6,15 +6,15 @@ const DATA=__PLAN_DATA__;
 const dayWidth = 28;
 const FP = (DATA.fields && DATA.fields.plan) || {};
 const F = {
-  project_id: FP.project_id || "S.项目ID",
-  milestone: FP.milestone || "S.里程碑",
-  task: FP.task || "S.任务",
-  role: FP.role || "S.角色",
-  point: FP.point || "S.估点",
-  priority: FP.priority || "S.备注",
-  day_start: FP.day_start || "S.第几天开始",
-  day_end: FP.day_end || "S.第几天结束",
-  status: FP.status || "S.状态"
+  project_id: FP.project_id || "sys.plan.project_id",
+  milestone: FP.milestone || "sys.plan.milestone",
+  task: FP.task || "sys.plan.task",
+  role: FP.role || "sys.plan.role",
+  point: FP.point || "sys.plan.points",
+  priority: FP.priority || "sys.plan.note",
+  day_start: FP.day_start || "sys.plan.start_day",
+  day_end: FP.day_end || "sys.plan.end_day",
+  status: FP.status || "sys.plan.status"
 };
 const STATUS_OPTIONS = ((DATA.planStatusOptions && DATA.planStatusOptions.length)
   ? DATA.planStatusOptions : ["未下发", "已下发"]).map(String);
@@ -589,7 +589,7 @@ function fieldNameFor(key) {
 }
 function priorityValue(value) {
   const n = positiveInt(value) || 0;
-  return F.priority === "S.备注" ? textVal(String(n)) : n;
+  return F.priority === "sys.plan.note" ? textVal(String(n)) : n;
 }
 function fieldValueFor(key, value) {
   if (key === "里程碑" || key === "任务" || key === "角色") return textVal(value);
@@ -1388,17 +1388,17 @@ function renderAll() {
 __API_JS__
 
 /* ---------- 导入计划：选择客户需求与工序细项（两步向导） ---------- */
-const FEATURE = {app: CONF.featureApp || CONF.app, table: CONF.featureTable || "工序细项"};
+const FEATURE = {app: CONF.featureApp || CONF.app, table: CONF.featureTable || "sys.step"};
 const PAGE_PATH = CONF.pagePath || "/internal/lowcode/normal/app/table/record/page";
-const REQUIREMENT_TABLE = "客户需求";
-const STRUCTURE_TABLE = "模块结构";
-const BLOCK_TABLE = "系统模块";
-const LAYER_TABLE = "专业分包";
-const REQUIREMENT_FIELDS = ["S.需求ID", "S.项目ID", "S.客户需求"];
-const FEATURE_FIELDS = ["S.工序ID", "S.需求ID", "S.客户需求", "S.结构ID", "S.模块结构", "S.工序细项", "S.描述", "S.估点", "S.状态"];
-const STRUCTURE_FIELDS = ["S.结构ID", "S.模块ID", "S.模块结构", "S.系统模块"];
-const BLOCK_FIELDS = ["S.模块ID", "S.分包ID", "S.系统模块", "S.专业分包"];
-const LAYER_FIELDS = ["S.专业ID", "S.专业分包", "S.角色"];
+const REQUIREMENT_TABLE = "sys.need";
+const STRUCTURE_TABLE = "sys.structure";
+const BLOCK_TABLE = "sys.module";
+const LAYER_TABLE = "sys.subcontract";
+const REQUIREMENT_FIELDS = ["sys.need.need_id", "sys.need.project_id", "sys.need.requirement"];
+const FEATURE_FIELDS = ["sys.step.step_id", "sys.step.need_id", "sys.step.requirement", "sys.step.structure_id", "sys.step.structure", "sys.step.step", "sys.step.description", "sys.step.points", "sys.step.status"];
+const STRUCTURE_FIELDS = ["sys.structure.structure_id", "sys.structure.module_id", "sys.structure.structure", "sys.structure.module"];
+const BLOCK_FIELDS = ["sys.module.module_id", "sys.module.subcontract_id", "sys.module.module", "sys.module.subcontract"];
+const LAYER_FIELDS = ["sys.subcontract.subcontract_id", "sys.subcontract.subcontract", "sys.subcontract.role"];
 const importedKeys = new Set();
 let importState = createImportState();
 let importSeq = 0;
@@ -1472,43 +1472,43 @@ async function fetchImportData(projectId) {
     readRows(FEATURE.app, BLOCK_TABLE, BLOCK_FIELDS, 200),
     readRows(FEATURE.app, LAYER_TABLE, LAYER_FIELDS, 200)
   ]);
-  const structures = mapRowsBy(results[2], "S.结构ID");
-  const blocks = mapRowsBy(results[3], "S.模块ID");
-  const layers = mapRowsBy(results[4], "S.专业ID");
+  const structures = mapRowsBy(results[2], "sys.structure.structure_id");
+  const blocks = mapRowsBy(results[3], "sys.module.module_id");
+  const layers = mapRowsBy(results[4], "sys.subcontract.subcontract_id");
   const requirements = [];
   const reqById = new Map();
   (results[0] || []).forEach(function (row) {
-    const id = String(pick(getRowField(row, "S.需求ID")) || "").trim();
-    const pid = String(pick(getRowField(row, "S.项目ID")) || "").trim();
+    const id = String(pick(getRowField(row, "sys.need.need_id")) || "").trim();
+    const pid = String(pick(getRowField(row, "sys.need.project_id")) || "").trim();
     if (!id || pid !== projectId || reqById.has(id)) return;
-    const item = {id: id, name: String(pick(getRowField(row, "S.客户需求")) || "").trim()};
+    const item = {id: id, name: String(pick(getRowField(row, "sys.need.requirement")) || "").trim()};
     reqById.set(id, item);
     requirements.push(item);
   });
   const features = [];
   (results[1] || []).forEach(function (row, index) {
-    const status = String(pick(getRowField(row, "S.状态")) || "").trim();
-    const reqId = String(pick(getRowField(row, "S.需求ID")) || "").trim();
+    const status = String(pick(getRowField(row, "sys.step.status")) || "").trim();
+    const reqId = String(pick(getRowField(row, "sys.need.need_id")) || "").trim();
     const req = reqById.get(reqId);
     if (!req) return;
-    const structId = String(pick(getRowField(row, "S.结构ID")) || "").trim();
+    const structId = String(pick(getRowField(row, "sys.step.structure_id")) || "").trim();
     const structRow = structId ? (structures.get(structId) || null) : null;
-    const blockId = structRow ? String(pick(getRowField(structRow, "S.模块ID")) || "").trim() : "";
+    const blockId = structRow ? String(pick(getRowField(structRow, "sys.structure.module_id")) || "").trim() : "";
     const blockRow = blockId ? (blocks.get(blockId) || null) : null;
-    const layerId = blockRow ? String(pick(getRowField(blockRow, "S.分包ID")) || "").trim() : "";
+    const layerId = blockRow ? String(pick(getRowField(blockRow, "sys.module.subcontract_id")) || "").trim() : "";
     const layerRow = layerId ? (layers.get(layerId) || null) : null;
     const item = {
       key: String(row.id || ""),
-      feaId: String(pick(getRowField(row, "S.工序ID")) || "").trim(),
+      feaId: String(pick(getRowField(row, "sys.step.step_id")) || "").trim(),
       reqId: reqId,
-      客户需求: req.name || String(pick(getRowField(row, "S.客户需求")) || "").trim(),
-      专业分包: String((layerRow && pick(getRowField(layerRow, "S.专业分包"))) || (blockRow && pick(getRowField(blockRow, "S.专业分包"))) || "").trim(),
-      角色: String((layerRow && pick(getRowField(layerRow, "S.角色"))) || "").trim(),
-      系统模块: String((blockRow && pick(getRowField(blockRow, "S.系统模块"))) || (structRow && pick(getRowField(structRow, "S.系统模块"))) || "").trim(),
-      模块结构: String(pick(getRowField(row, "S.模块结构")) || (structRow && pick(getRowField(structRow, "S.模块结构"))) || "").trim(),
-      工序细项: String(pick(getRowField(row, "S.工序细项")) || "").trim(),
-      描述: String(pick(getRowField(row, "S.描述")) || "").trim(),
-      估点: pickNum(getRowField(row, "S.估点")),
+      客户需求: req.name || String(pick(getRowField(row, "sys.need.requirement")) || "").trim(),
+      专业分包: String((layerRow && pick(getRowField(layerRow, "sys.subcontract.subcontract"))) || (blockRow && pick(getRowField(blockRow, "sys.module.subcontract"))) || "").trim(),
+      角色: String((layerRow && pick(getRowField(layerRow, "sys.subcontract.role"))) || "").trim(),
+      系统模块: String((blockRow && pick(getRowField(blockRow, "sys.module.module"))) || (structRow && pick(getRowField(structRow, "sys.structure.module"))) || "").trim(),
+      模块结构: String(pick(getRowField(row, "sys.step.structure")) || (structRow && pick(getRowField(structRow, "sys.structure.structure"))) || "").trim(),
+      工序细项: String(pick(getRowField(row, "sys.step.step")) || "").trim(),
+      描述: String(pick(getRowField(row, "sys.step.description")) || "").trim(),
+      估点: pickNum(getRowField(row, "sys.step.points")),
       状态: status
     };
     if (!item.key) item.key = item.feaId || ("row-" + index);
@@ -1814,7 +1814,7 @@ async function addSelected() {
           await apiPost(CONF.editPath, {
             appName: FEATURE.app,
             tableName: FEATURE.table,
-            record: {id: f.key, payloadFieldList: [{name: "S.状态", value: "已下发"}]}
+            record: {id: f.key, payloadFieldList: [{name: "sys.plan.status", value: "已下发"}]}
           });
         } catch (err) {
           featureFailed.push((f.工序细项 || f.feaId || f.key) + "：" + err.message);

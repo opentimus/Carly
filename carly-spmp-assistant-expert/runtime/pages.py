@@ -238,7 +238,7 @@ class Pages:
                         data = {"rows": data}
                     if not isinstance(data, dict) or not isinstance(data.get("rows", []), list):
                         raise ValueError("项目计划须包含行数组")
-                    selected = str(data.get("project_id") or data.get("S.项目ID") or "")
+                    selected = str(data.get("project_id") or data.get("sys.project.project_id") or "")
                     if selected and project and selected != project:
                         raise ValueError("输入数据与指定的项目 ID 不一致")
                     data = {"project_id": selected,

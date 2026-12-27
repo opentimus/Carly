@@ -131,28 +131,54 @@ def _lang_map(value: Any) -> dict[str, str]:
     return {lang: text for lang, text in value.items() if lang in LANGUAGES and isinstance(text, str)}
 
 
+def _hash4(text: str) -> str:
+    import hashlib
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:4]
+
+
 def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]) -> dict[str, Any]:
+    """把远端中文表结构同步进 schema 2 配置：命中 source 沿用系统键，未命中生成 unknown_ 占位并标记待确认。"""
     metadata = config.get("metadata")
     apps = metadata.get("apps") if isinstance(metadata, dict) else None
     if not isinstance(apps, dict) or app_name not in apps:
         raise PackError("未知应用：{}".format(app_name))
     app = apps[app_name]
+    old_sources = app.get("sources") if isinstance(app.get("sources"), dict) else {}
+    old_tables = app.get("tables") if isinstance(app.get("tables"), dict) else {}
+    old_types = app.get("field_types") if isinstance(app.get("field_types"), dict) else {}
+    old_options = app.get("options") if isinstance(app.get("options"), dict) else {}
+    old_i18n = app.get("i18n") if isinstance(app.get("i18n"), dict) else {}
+    old_option_i18n = app.get("option_i18n") if isinstance(app.get("option_i18n"), dict) else {}
+    old_roles = app.get("roles") if isinstance(app.get("roles"), dict) else {}
+    old_pending = set(app.get("pending") or [])
+    old_table_by_source = {old_sources.get(key): key for key in old_tables if old_sources.get(key)}
+    old_field_by_source: dict[str, dict[str, str]] = {}
+    for table_key, fields in old_tables.items():
+        old_field_by_source[table_key] = {old_sources.get(fk): fk for fk in fields if old_sources.get(fk)}
+
     tables: dict[str, list[str]] = {}
     table_ids: dict[str, str] = {}
     field_types: dict[str, dict[str, str]] = {}
     options: dict[str, list[str]] = {}
+    sources: dict[str, str] = {}
+    pending: list[str] = []
     for item in remote_tables:
         if not isinstance(item, dict):
             raise RemoteError("远端数据表配置格式异常")
-        table = str(item.get("name") or "").strip()
+        table_source = str(item.get("name") or "").strip()
         table_id = str(item.get("id") or "").strip()
-        if not table or not table_id:
+        if not table_source or not table_id:
             raise RemoteError("远端数据表缺少名称或 ID")
-        if table in tables:
-            raise RemoteError("远端数据表重复：{}".format(table))
+        if table_source in sources.values():
+            raise RemoteError("远端数据表重复：{}".format(table_source))
+        table_key = old_table_by_source.get(table_source)
+        if not table_key:
+            table_key = "sys.unknown_" + _hash4(table_source)
+            if table_key in tables:
+                raise RemoteError("远端数据表键冲突：{}".format(table_source))
         raw_fields = item.get("fieldConfigList")
         if not isinstance(raw_fields, list) or not raw_fields:
-            raise RemoteError("远端数据表 {} 缺少字段".format(table))
+            raise RemoteError("远端数据表 {} 缺少字段".format(table_source))
         fields: list[str] = []
         types: dict[str, str] = {}
         for field in raw_fields:
@@ -161,11 +187,19 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
             name = str(field.get("name") or "").strip()
             kind = str(field.get("type") or "").strip()
             if not name or not kind:
-                raise RemoteError("远端数据表 {} 存在缺少名称或类型的字段".format(table))
-            if name in types:
-                raise RemoteError("远端数据表 {} 存在重复字段：{}".format(table, name))
-            fields.append(name)
-            types[name] = kind
+                raise RemoteError("远端数据表 {} 存在缺少名称或类型的字段".format(table_source))
+            if name in {sources.get(fk) for fk in fields}:
+                raise RemoteError("远端数据表 {} 存在重复字段：{}".format(table_source, name))
+            field_key = old_field_by_source.get(table_key, {}).get(name)
+            is_new = False
+            if not field_key:
+                field_key = table_key + ".unknown_" + _hash4(name)
+                is_new = True
+            fields.append(field_key)
+            types[field_key] = kind
+            sources[field_key] = name
+            if is_new or field_key in old_pending:
+                pending.append(field_key)
             prop = field.get("property")
             raw_options = prop.get("options") if isinstance(prop, dict) else None
             if kind == "SingleSelect" and isinstance(raw_options, list):
@@ -175,36 +209,31 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
                     if value and value not in values:
                         values.append(value)
                 if values:
-                    key = table + "." + name
-                    old_values = app.get("options", {}).get(key) if isinstance(app.get("options"), dict) else None
-                    if isinstance(old_values, list):
-                        kept = [item for item in old_values if item in values]
-                        values = kept + [item for item in values if item not in kept]
-                    options[key] = values
+                    kept = [item for item in old_options.get(field_key, []) if item in values]
+                    options[field_key] = kept + [item for item in values if item not in kept]
         if not fields:
-            raise RemoteError("远端数据表 {} 没有可用字段".format(table))
-        tables[table] = fields
-        table_ids[table] = table_id
-        field_types[table] = types
+            raise RemoteError("远端数据表 {} 没有可用字段".format(table_source))
+        tables[table_key] = fields
+        table_ids[table_key] = table_id
+        field_types[table_key] = types
+        sources[table_key] = table_source
     if not tables:
         raise RemoteError("远端元数据未返回任何数据表")
 
-    old_i18n = app.get("i18n") if isinstance(app.get("i18n"), dict) else {}
     i18n: dict[str, dict[str, dict[str, str]]] = {}
-    for table, field_map in old_i18n.items():
-        if table not in tables or not isinstance(field_map, dict):
+    for table_key, field_map in old_i18n.items():
+        if table_key not in tables or not isinstance(field_map, dict):
             continue
         kept_fields: dict[str, dict[str, str]] = {}
-        for field, langs in field_map.items():
-            if field != FORM_KEY and field not in tables[table]:
+        for field_key, langs in field_map.items():
+            if field_key != FORM_KEY and field_key not in tables[table_key]:
                 continue
             names = _lang_map(langs)
             if names:
-                kept_fields[field] = names
+                kept_fields[field_key] = names
         if kept_fields:
-            i18n[table] = kept_fields
+            i18n[table_key] = kept_fields
 
-    old_option_i18n = app.get("option_i18n") if isinstance(app.get("option_i18n"), dict) else {}
     option_i18n: dict[str, dict[str, dict[str, str]]] = {}
     for key, option_map in old_option_i18n.items():
         if key not in options or not isinstance(option_map, dict):
@@ -219,15 +248,14 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
         if kept_options:
             option_i18n[key] = kept_options
 
-    old_roles = app.get("roles") if isinstance(app.get("roles"), dict) else {}
     roles: dict[str, dict[str, str]] = {}
-    for table, role_map in old_roles.items():
-        if table not in tables or not isinstance(role_map, dict):
+    for table_key, role_map in old_roles.items():
+        if table_key not in tables or not isinstance(role_map, dict):
             continue
         kept_roles = {role: field for role, field in role_map.items()
-                      if isinstance(field, str) and field in tables[table]}
+                      if isinstance(field, str) and field in tables[table_key]}
         if kept_roles:
-            roles[table] = kept_roles
+            roles[table_key] = kept_roles
 
     app["tables"] = tables
     app["table_ids"] = table_ids
@@ -236,6 +264,8 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
     app["i18n"] = i18n
     app["option_i18n"] = option_i18n
     app["roles"] = roles
+    app["sources"] = sources
+    app["pending"] = pending
     return config
 
 
@@ -253,7 +283,7 @@ def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str
         raise PackError("应用 {} 缺少 team_code".format(target))
     remote_tables = fetch_remote(team_code)
     merge_remote(config, target, remote_tables)
-    validate_config(config)
+    validate_config(config, allow_pending=True)
     if version != file_version(source):
         raise ConflictError("配置已被其他操作修改，请刷新页面后再同步")
     write_config(str(source), config)

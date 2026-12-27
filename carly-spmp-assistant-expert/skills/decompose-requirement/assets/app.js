@@ -795,7 +795,7 @@ function openForm(key, rec){
       (p ? esc(p[pd.title]) + ' · ' + esc(p[pd.pk]) : '（未选择，请先选择上级）') + '</div></div>';
   }
   let projInfo = '';
-  if(d.project_form && PROJ.id_field){
+  if(d.project_form && PROJ.form_id_field){
     const cp = state.curProject || {};
     projInfo = '<div class="fld"><label>所属项目</label><div class="ro">' +
       (cp.id ? esc(cp.name) + ' · ' + esc(cp.id) : '（右上角未选项目，创建后需补填项目）') + '</div></div>';
@@ -871,11 +871,11 @@ async function submitForm(key, rec, d){
     if(!p){ toast('请先选择上级', true); return; }
     payload.push({name:d.fk, value:[{text:String(p[pd.pk] || ''), type:'text'}]});
   }
-  if(!rec && d.project_form && PROJ.id_field){
+  if(!rec && d.project_form && PROJ.form_id_field){
     const cp = state.curProject || {};
     if(!cp.id) return toast("请先选择项目", true);
-    payload.push({name:PROJ.id_field, value:[{text:String(cp.id), type:'text'}]});
-    if(cp.name && PROJ.name_field) payload.push({name:PROJ.name_field, value:[{text:cp.name, type:'text'}]});
+    payload.push({name:PROJ.form_id_field, value:[{text:String(cp.id), type:'text'}]});
+    if(cp.name && PROJ.form_name_field) payload.push({name:PROJ.form_name_field, value:[{text:cp.name, type:'text'}]});
   }
   (d.inherit || []).forEach(rule => {
     if(rec || rule.display_only) return;

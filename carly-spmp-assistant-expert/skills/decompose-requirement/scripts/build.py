@@ -267,6 +267,8 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
             "source_app": str(project.get("source_app") or ""),
             "source_table": str(project.get("source_table") or ""),
             "contract_table": str(_need(project, "contract_table", "project")),
+            "form_id_field": str(project.get("form_id_field") or ""),
+            "form_name_field": str(project.get("form_name_field") or ""),
             "status_field": str(project.get("status_field") or ""),
             "active_status": str(project.get("active_status") or ""),
         },
@@ -286,9 +288,9 @@ def load_board(path: Path = DEFAULT_CONFIG, pack=None):
     if not req or {app["team_code"], cfg["app"], project["source_app"], req["app"]} != {"SPMP"}:
         raise BoardError("需求拆解、项目来源与客户需求必须使用 SPMP")
     columns = cfg["columns"]
-    if ([c["table"] for c in columns] != ["业务领域", "专业分包", "系统模块", "模块结构", "工序细项"]
-            or project["source_table"] != project["contract_table"] or req["table"] != "客户需求"
-            or project["contract_table"] != "签约项目"):
+    if ([c["table"] for c in columns] != ["sys.domain", "sys.subcontract", "sys.module", "sys.structure", "sys.step"]
+            or project["source_table"] != project["contract_table"] or req["table"] != "sys.need"
+            or project["contract_table"] != "sys.project"):
         raise BoardError("请核对 SPMP 的签约项目、客户需求与五列顺序")
     types = app["field_types"]
     writes = {}
@@ -315,13 +317,13 @@ def load_board(path: Path = DEFAULT_CONFIG, pack=None):
         if item is req:
             names.add(req["project_field"])
         elif item["project_form"]:
-            names.update([project["id_field"], project["name_field"]])
+            names.update([project["form_id_field"], project["form_name_field"]])
             check(table, [project["filter_field"]])
         elif item["fk"]:
             # 关联字段可与上级主键不同名（系统模块.分包ID 存专业分包.专业ID），此时显式声明 parent_pk
             if item["parent_pk"]:
                 check(by_key[item["parent"]]["table"], [item["parent_pk"]])
-            elif item["fk"] != by_key[item["parent"]]["pk"]:
+            elif item["fk"].rsplit(".", 1)[-1] != by_key[item["parent"]]["pk"].rsplit(".", 1)[-1]:
                 raise BoardError(f"{table} 上级 ID 字段不匹配")
             names.add(item["fk"])
         check(table, names)

@@ -19,14 +19,14 @@ from typing import Any
 
 from errors import ToolError, emit_error
 from pack_lib import (  # pyright: ignore[reportMissingImports]
-    PackError, is_placeholder, load_pack, resolve_app, resolve_table, role_field,
+    Bridge, PackError, is_placeholder, load_pack, resolve_app, resolve_table, role_field, source_of,
 )
 from point_util import PointError, normalize
 
 SKILL = Path(__file__).resolve().parents[1]
 DEFAULT_PACK = SKILL / "references" / "timus-team.yaml"
 APP = "03.SPMP.TIMUS"
-TABLE = "待办任务"
+TABLE = "sys.todo"
 
 
 def _extra_members(raw: Any) -> dict[str, str]:
@@ -72,14 +72,15 @@ def build(pack: dict[str, Any], app: str, table: str, items: list[dict[str, Any]
     a = resolve_app(pack, app)
     t = resolve_table(pack, a, table)
     app_name = str(pack["apps"][a]["team_code"])
-    table_name = t
+    table_name = source_of(pack["apps"][a], t) or t
     for label, value in (("app_name", app_name), ("table_name", table_name)):
         if is_placeholder(value):
             raise PackError("{} 仍为占位符（{}），禁止作为平台参数".format(label, value))
 
-    fields = {role: role_field(pack, a, t, role) for role in ("task", "assignee")}
-    unit_field = role_field(pack, a, t, "unit", required=False)
-    points_field = role_field(pack, a, t, "points", required=False)
+    app_cfg = pack["apps"][a]
+    fields = {role: source_of(app_cfg, role_field(pack, a, t, role)) for role in ("task", "assignee")}
+    unit_field = source_of(app_cfg, role_field(pack, a, t, "unit", required=False)) if role_field(pack, a, t, "unit", required=False) else ""
+    points_field = source_of(app_cfg, role_field(pack, a, t, "points", required=False)) if role_field(pack, a, t, "points", required=False) else ""
     members = pack["apps"][a]["members"] if extra_members is None else extra_members
     open_ids = set(members.values())
     allowed_units = unit_names or set()

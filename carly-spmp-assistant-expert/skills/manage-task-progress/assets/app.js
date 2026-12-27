@@ -33,7 +33,7 @@ const F_TASK=FIELDS.task||{};
 const F_PLAN=FIELDS.plan||{};
 const MEM=DATA.member_table||{};
 const MF=MEM.fields||{};
-const F_PID=FIELDS.project_id||"S.项目ID";
+const F_PID=FIELDS.project_id||"sys.project.project_id";
 /* 缺陷问题表：卡片右下角标 + 右侧抽屉，按 S.任务ID 关联任务 */
 const BUG=DATA.bug_table||{};
 const BF=BUG.fields||{};
@@ -998,7 +998,7 @@ async function cycleBug(bug){
   }
   try{
     await apiPost(CONF.editPath,{appName:CONF.app,tableName:BUG.table_name,
-      record:{id:bug.id,payloadFieldList:[{name:fBug("status","S.状态"),value:next}]}});
+      record:{id:bug.id,payloadFieldList:[{name:fBug("status","sys.defect.status"),value:next}]}});
     bug.status=next;
     setStatus("缺陷已切换为「"+next+"」");
   }catch(err){
@@ -1133,7 +1133,7 @@ function applyCardMove(row,patch){
   const fields=[];
   if(row.任务状态!==before.st)fields.push({name:F_TASK.status,value:row.任务状态});
   if(row.负责人ID!==before.ownerId)fields.push({name:F_TASK.owner,value:[{id:row.负责人ID}]});
-  if((row.角色||"")!==before.role)fields.push({name:fTask("role","S.角色"),value:textVal(row.角色||"")});
+  if((row.角色||"")!==before.role)fields.push({name:fTask("role","sys.task.role"),value:textVal(row.角色||"")});
   const label=row.任务||"";
   if(CRED_MISSING||!row.id){
     setStatus("已移动「"+label+"」（只读模式，未写入平台）",true);
@@ -1379,7 +1379,7 @@ let currentMileGroup="";            /* 当前选中的里程碑（单选） */
 /* 计划是否已下发：只有「已下发」才从导入列表移除；空状态按未下发处理（兼容历史数据） */
 function planIssued(p){return String((p&&p.状态)||"").trim()==="已下发"}
 /* 导入成功后回写「项目计划」状态的字段；单独抽出便于测试 */
-function planIssuePayload(){return [{name:F_PLAN.status||"S.状态",value:"已下发"}]}
+function planIssuePayload(){return [{name:F_PLAN.status||"sys.plan.status",value:"已下发"}]}
 function pendingPlanItems(){
   const key=p=>String(p.里程碑||"").trim()+"\u0000"+String(p.任务||"").trim();
   const used=new Set(rows.filter(r=>r.project_id===currentProject).map(key));
@@ -1458,8 +1458,8 @@ async function savePlanDays(idx,s,e){
     return;
   }
   const fields=[
-    {name:"S.第几天开始",value:s},
-    {name:"S.第几天结束",value:e}
+    {name:"sys.plan.start_day",value:s},
+    {name:"sys.plan.end_day",value:e}
   ];
   try{
     await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.planTable,
@@ -1535,13 +1535,13 @@ async function savePlanField(idx,field,raw){
     value=String(raw==null?"":raw).trim();
     if(!value){setImportStatus("任务名不能为空",true);renderPlanTable();return}
     if(value===oldTask){renderPlanTable();return}
-    payload={name:"S.任务",value:textVal(value)};
+    payload={name:"sys.plan.task",value:textVal(value)};
   }else if(field==="估点"){
     const n=Number(String(raw==null?"":raw).trim()===""?"0":raw);
     if(!Number.isFinite(n)||n<0){setImportStatus("估点必须是非负数字",true);renderPlanTable();return}
     value=Number(n.toFixed(2));
     if(value===oldPt){renderPlanTable();return}
-    payload={name:"S.估点",value:value};
+    payload={name:"sys.plan.points",value:value};
   }else{
     const t=String(raw==null?"":raw).trim();
     if(t===""){value=null}
@@ -1554,7 +1554,7 @@ async function savePlanField(idx,field,raw){
     const b=field==="第几天结束"?value:oldB;
     if(a!=null&&b!=null&&b<a){setImportStatus("第几天结束不能早于开始",true);renderPlanTable();return}
     if((field==="第几天开始"?oldA:oldB)===value){renderPlanTable();return}
-    payload={name:field==="第几天开始"?"S.第几天开始":"S.第几天结束",value:value==null?0:value};
+    payload={name:field==="第几天开始"?"sys.plan.start_day":"sys.plan.end_day",value:value==null?0:value};
   }
   const backup=p[field];
   p[field]=value;                       /* 先落本页，写平台失败再回滚 */
@@ -1999,15 +1999,15 @@ document.getElementById("batchWrite").addEventListener("click",async()=>{
     try{
       /* 空值不传字段：payload 里出现 value:null 会让网关 500 */
       const fields=[
-        {name:F_PLAN.project_id||"S.项目ID",value:textVal(currentProject)},
-        {name:F_PLAN.task||"S.任务",value:textVal(r.任务)},
-        {name:F_PLAN.point||"S.估点",value:Number(r.估点||0)},
-        {name:F_PLAN.status||"S.状态",value:"未下发"}
+        {name:F_PLAN.project_id||"sys.plan.project_id",value:textVal(currentProject)},
+        {name:F_PLAN.task||"sys.plan.task",value:textVal(r.任务)},
+        {name:F_PLAN.point||"sys.plan.points",value:Number(r.估点||0)},
+        {name:F_PLAN.status||"sys.plan.status",value:"未下发"}
       ];
-      if(r.里程碑)fields.push({name:F_PLAN.milestone||"S.里程碑",value:textVal(r.里程碑)});
-      if(r.角色)fields.push({name:F_PLAN.role||"S.角色",value:textVal(r.角色)});
-      if(r.第几天开始!=null)fields.push({name:F_PLAN.day_start||"S.第几天开始",value:r.第几天开始});
-      if(r.第几天结束!=null)fields.push({name:F_PLAN.day_end||"S.第几天结束",value:r.第几天结束});
+      if(r.里程碑)fields.push({name:F_PLAN.milestone||"sys.plan.milestone",value:textVal(r.里程碑)});
+      if(r.角色)fields.push({name:F_PLAN.role||"sys.plan.role",value:textVal(r.角色)});
+      if(r.第几天开始!=null)fields.push({name:F_PLAN.day_start||"sys.plan.start_day",value:r.第几天开始});
+      if(r.第几天结束!=null)fields.push({name:F_PLAN.day_end||"sys.plan.end_day",value:r.第几天结束});
       const res=await apiPost(CONF.addPath,{appName:CONF.app,tableName:CONF.planTable,
         record:{payloadFieldList:fields}});
       const id=(typeof res==="string")?res:(res&&(res.recordId||res.id||(res.data&&(typeof res.data==="string"?res.data:res.data.recordId)))||"");
@@ -2098,31 +2098,31 @@ document.getElementById("planEditSave").addEventListener("click",async()=>{
     /* 网关实测：payload 里出现 value:null 会 500（网络不稳定，请稍后再试）。
        「第几天」留空就不传这个字段，让它保持平台原值/空。 */
     const dayFields=[];
-    if(dayA!=null)dayFields.push({name:"S.第几天开始",value:dayA});
-    if(dayB!=null)dayFields.push({name:"S.第几天结束",value:dayB});
+    if(dayA!=null)dayFields.push({name:"sys.plan.start_day",value:dayA});
+    if(dayB!=null)dayFields.push({name:"sys.plan.end_day",value:dayB});
     const base6=[
-      {name:"S.项目ID",value:textVal(currentProject)},
-      {name:"S.里程碑",value:textVal(mile)},
-      {name:"S.任务",value:textVal(task)},
-      {name:"S.估点",value:Number(point.toFixed(2))}
+      {name:"sys.plan.project_id",value:textVal(currentProject)},
+      {name:"sys.plan.milestone",value:textVal(mile)},
+      {name:"sys.plan.task",value:textVal(task)},
+      {name:"sys.plan.points",value:Number(point.toFixed(2))}
     ];
-    if(role)base6.push({name:F_PLAN.role||"S.角色",value:textVal(role)});
+    if(role)base6.push({name:F_PLAN.role||"sys.plan.role",value:textVal(role)});
     if(isNew){
       const res=await apiPost(CONF.addPath,{appName:CONF.app,tableName:CONF.planTable,
-        record:{payloadFieldList:base6.concat(dayFields,[{name:F_PLAN.status||"S.状态",value:"未下发"}])}});
+        record:{payloadFieldList:base6.concat(dayFields,[{name:F_PLAN.status||"sys.plan.status",value:"未下发"}])}});
       const id=(typeof res==="string")?res:(res&&(res.recordId||res.id||(res.data&&(typeof res.data==="string"?res.data:res.data.recordId)))||"");
       p.id=id;p.状态="未下发";
       setImportStatus("已新增「"+task+"」"+(id?("，记录 ID："+id):""));
     }else{
       /* 只提真正变化的字段；清空「第几天」时传 0 表示未排期（不传 null） */
       const diff=[];
-      if(before.里程碑!==mile)diff.push({name:"S.里程碑",value:textVal(mile)});
-      if(before.任务!==task)diff.push({name:"S.任务",value:textVal(task)});
-      if(String(before.角色||"")!==role)diff.push({name:F_PLAN.role||"S.角色",value:textVal(role)});
-      if(Number(before.估点||0)!==Number(point.toFixed(2)))diff.push({name:"S.估点",value:Number(point.toFixed(2))});
+      if(before.里程碑!==mile)diff.push({name:"sys.plan.milestone",value:textVal(mile)});
+      if(before.任务!==task)diff.push({name:"sys.plan.task",value:textVal(task)});
+      if(String(before.角色||"")!==role)diff.push({name:F_PLAN.role||"sys.plan.role",value:textVal(role)});
+      if(Number(before.估点||0)!==Number(point.toFixed(2)))diff.push({name:"sys.plan.points",value:Number(point.toFixed(2))});
       const oldA=planDayOf(before.第几天开始),oldB=planDayOf(before.第几天结束);
-      if(oldA!==dayA)diff.push({name:"S.第几天开始",value:dayA==null?0:dayA});
-      if(oldB!==dayB)diff.push({name:"S.第几天结束",value:dayB==null?0:dayB});
+      if(oldA!==dayA)diff.push({name:"sys.plan.start_day",value:dayA==null?0:dayA});
+      if(oldB!==dayB)diff.push({name:"sys.plan.end_day",value:dayB==null?0:dayB});
       if(!diff.length){setImportStatus("未改动");btn.disabled=false;closePlanEditor();return}
       await apiPost(CONF.editPath,{appName:CONF.app,tableName:CONF.planTable,
         record:{id:p.id,payloadFieldList:diff}});
@@ -2218,13 +2218,13 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
     /* add 接口的 DateTime 只认 "YYYY-MM-DD HH:mm:ss" 字符串（传数字会 500），留空不传 */
     const fields=[
       {name:F_PID,value:textVal(currentProject)},
-      {name:fTask("milestone","S.里程碑"),value:textVal(addTaskMile)},
-      {name:fTask("task","S.任务"),value:textVal(task)},
-      {name:fTask("point","S.估点"),value:Number(point.toFixed(2))}
+      {name:fTask("milestone","sys.task.milestone"),value:textVal(addTaskMile)},
+      {name:fTask("task","sys.task.task"),value:textVal(task)},
+      {name:fTask("point","sys.task.points"),value:Number(point.toFixed(2))}
     ];
-    if(role)fields.push({name:fTask("role","S.角色"),value:textVal(role)});
-    if(sv)fields.push({name:fTask("start","S.开始时间"),value:sv+" 00:00:00"});
-    if(ev)fields.push({name:fTask("end","S.结束时间"),value:ev+" 00:00:00"});
+    if(role)fields.push({name:fTask("role","sys.task.role"),value:textVal(role)});
+    if(sv)fields.push({name:fTask("start","sys.task.created"),value:sv+" 00:00:00"});
+    if(ev)fields.push({name:fTask("end","sys.task.end"),value:ev+" 00:00:00"});
     const res=await apiPost(CONF.addPath,{appName:CONF.app,tableName:CONF.taskTable,record:{payloadFieldList:fields}});
     const id=(typeof res==="string")?res:(res&&(res.recordId||res.id||(res.data&&(typeof res.data==="string"?res.data:res.data.recordId)))||"");
     const doneMile=addTaskMile;
@@ -2353,13 +2353,13 @@ document.getElementById("importGo").addEventListener("click",async()=>{
       const end=b==null?fallback:fmtDay(dayOf(base,b));
       /* add 接口的 DateTime 只认 "YYYY-MM-DD HH:mm:ss" 字符串（传数字会 500） */
       const fields=[
-        {name:"S.项目ID",value:textVal(currentProject)},
-        {name:"S.里程碑",value:textVal(p.里程碑)},
-        {name:"S.任务",value:textVal(p.任务)},
-        {name:fTask("role","S.角色"),value:textVal(p.角色||"")},
-        {name:"S.估点",value:Number(Number(p.估点||0).toFixed(2))},
-        {name:"S.开始时间",value:start},
-        {name:"S.结束时间",value:end}
+        {name:"sys.task.project_id",value:textVal(currentProject)},
+        {name:"sys.task.milestone",value:textVal(p.里程碑)},
+        {name:"sys.task.task",value:textVal(p.任务)},
+        {name:fTask("role","sys.task.role"),value:textVal(p.角色||"")},
+        {name:"sys.task.points",value:Number(Number(p.估点||0).toFixed(2))},
+        {name:"sys.task.created",value:start},
+        {name:"sys.task.end",value:end}
       ];
       const member=pickMember(members,p.角色||"",proj.unit_id,proj.unit);
       if(member)fields.push({name:F_TASK.owner,value:[{id:member.userId}]});
@@ -2417,12 +2417,12 @@ function changedFields(row){
   if(!base)return null;
   const cur=rowSnapshot(row);
   const out=[];
-  if(cur.milestone!==base.milestone)out.push({name:fTask("milestone","S.里程碑"),value:textVal(cur.milestone)});
-  if(cur.status!==base.status)out.push({name:fTask("status","S.任务状态"),value:cur.status||STATUSES[0]});
-  if(cur.task!==base.task)out.push({name:fTask("task","S.任务"),value:textVal(cur.task)});
-  if(cur.point!==base.point)out.push({name:fTask("point","S.估点"),value:cur.point});
-  if(cur.role!==base.role)out.push({name:fTask("role","S.角色"),value:textVal(cur.role)});
-  if(cur.ownerId!==base.ownerId)out.push({name:fTask("owner","S.负责人"),value:cur.ownerId?[{id:cur.ownerId}]:[]});
+  if(cur.milestone!==base.milestone)out.push({name:fTask("milestone","sys.task.milestone"),value:textVal(cur.milestone)});
+  if(cur.status!==base.status)out.push({name:fTask("status","sys.task.status"),value:cur.status||STATUSES[0]});
+  if(cur.task!==base.task)out.push({name:fTask("task","sys.task.task"),value:textVal(cur.task)});
+  if(cur.point!==base.point)out.push({name:fTask("point","sys.task.points"),value:cur.point});
+  if(cur.role!==base.role)out.push({name:fTask("role","sys.task.role"),value:textVal(cur.role)});
+  if(cur.ownerId!==base.ownerId)out.push({name:fTask("owner","sys.task.assignee"),value:cur.ownerId?[{id:cur.ownerId}]:[]});
   for(const key of ["start","end"]){
     if(cur[key]===base[key])continue;
     const value=dateVal(cur[key]);

@@ -191,3 +191,5 @@ input::placeholder{color:var(--hint);opacity:1}
 .member-pop-foot button:not(.primary):hover{background:var(--surface-2)}
 .member-pop-foot button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;border-radius:8px;padding:0 18px;font-weight:600}
 .member-pop-foot button.primary:hover{opacity:.86}
+
+.pending-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:999px;font-size:10px;line-height:16px;color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}

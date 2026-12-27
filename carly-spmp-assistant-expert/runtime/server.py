@@ -24,6 +24,8 @@ from build_cred import read_connector, ENV_FILE, MCP_FILE
 from csp_relay import upstream_post
 import config_page
 import directory_policy
+import build_page as build
+from pack_lib import key_of_source, source_of
 
 HOST = "127.0.0.1"
 API_PREFIX = "api/internal/lowcode/normal/app/table/record/"
@@ -33,6 +35,55 @@ IDLE = 86400
 HEARTBEAT = (b"<script>setInterval(function(){"
              b"fetch('./alive',{cache:'no-store'}).catch(function(){})"
              b"},240000)</script>")
+
+
+def platform_payload(app, data):
+    """把前端提交的 sys.* 表/字段键翻译为平台中文名，返回 (平台 body, 原始表键)。"""
+    table_key = str(data.get("tableName") or "")
+    out = dict(data)
+    out["tableName"] = source_of(app, table_key) or table_key
+    record = dict(data.get("record") or {})
+
+    def translate_list(items):
+        if not isinstance(items, list):
+            return items
+        result = []
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get("name"), str):
+                result.append({**item, "name": source_of(app, item["name"]) or item["name"]})
+            else:
+                result.append(item)
+        return result
+
+    for section in ("payloadFieldList", "queryFieldList"):
+        if section in record:
+            record[section] = translate_list(record[section])
+    out["record"] = record
+    return json.dumps(out, ensure_ascii=False).encode("utf-8"), table_key
+
+
+def sys_payload(app, table_key, payload):
+    """把平台响应里的 payloadFieldList 字段名翻译回 sys.*。"""
+    try:
+        doc = json.loads(payload.decode("utf-8"))
+    except Exception:
+        return payload
+
+    def walk(node):
+        if isinstance(node, dict):
+            fields = node.get("payloadFieldList")
+            if isinstance(fields, list):
+                for item in fields:
+                    if isinstance(item, dict) and isinstance(item.get("name"), str):
+                        item["name"] = key_of_source(app, item["name"], table_key) or item["name"]
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(doc)
+    return json.dumps(doc, ensure_ascii=False).encode("utf-8")
 
 
 def settings_stamp():
@@ -246,9 +297,11 @@ class Handler(BaseHTTPRequestHandler):
                 target += "?" + query
             headers = {"Authorization":"Bearer "+self.server.token, "Content-Type":"application/json",
                        "Accept":"application/json"}
+            app = self.server.pages.pack["apps"][build.APP]
+            platform_body, table_key = platform_payload(app, data)
             def forward():
-                status, payload, _ = upstream_post(target, body, headers, retry=op=="page")
-                return status, payload
+                status, payload, _ = upstream_post(target, platform_body, headers, retry=op=="page")
+                return status, sys_payload(app, table_key, payload)
 
             cache = self.server.pages.queries
             try:

@@ -56,7 +56,7 @@ def render_html(data: dict, relay_port: int, app_name: str, *, dynamic=False) ->
                 .replace(">", "\\u003e").replace("</", "<\\/"))
 
     conf = {"base": "", "token": "", "relay": "http://127.0.0.1:{}/relay".format(relay_port),
-            "app": app_name, "taskTable": "任务进度", "planTable": "项目计划", "projectTable": "签约项目",
+            "app": app_name, "taskTable": "sys.task", "planTable": "sys.plan", "projectTable": "sys.project",
             "addPath": ADD_PATH, "editPath": EDIT_PATH, "removePath": REMOVE_PATH, "pagePath": PAGE_PATH}
     conf_text = json.dumps(conf, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 

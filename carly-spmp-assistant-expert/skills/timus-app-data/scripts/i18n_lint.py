@@ -18,7 +18,7 @@ SKILLS = HERE.parents[1]
 DICT = HERE.parent / "assets" / "i18n" / "zh-en.json"
 HAN = re.compile(r"[\u4e00-\u9fff]")
 EDGE = " ><\"'()+,;:、"
-IGNORED = re.compile(r"^(中文|English|S\..*|里程碑|任务|估点|负责人|状态|备注|角色|项目ID|第几天开始|第几天结束|任务状态|开始时间|结束时间|共|第|行|条|天|个|名|位|次|项|名成员|的操作)$")
+IGNORED = re.compile(r"^(中文|English|sys\..*|里程碑|任务|估点|负责人|状态|备注|角色|项目ID|第几天开始|第几天结束|任务状态|开始时间|结束时间|共|第|行|条|天|个|名|位|次|项|名成员|的操作)$")
 CODE_MARK = re.compile(r"(esc\(|\.map\(|function|&&|\|\||=>|[\{\}\[\]\$\(]|==|!=|; |\?\s*[\"']|:\s*[\"']|\?\s*$)")
 ATTRS = ("placeholder", "title", "aria-label", "alt", "data-tip")
 
@@ -92,7 +92,7 @@ def visible(pieces: list[str]) -> set[str]:
             text = re.sub(r"\s+", " ", text).strip().strip(EDGE)
             if not text or not HAN.search(text) or len(text) >= 80:
                 continue
-            if text.startswith("S."):
+            if text.startswith("sys."):
                 continue
             if text.count("「") != text.count("」") or text.count("（") != text.count("）"):
                 continue

@@ -5,14 +5,17 @@ title: 需求拆解管理看板
 subtitle: SPMP
 
 project:
-  filter_field: S.项目ID
-  id_field: S.项目ID
-  name_field: S.项目
+  filter_field: sys.domain.project_id
+  id_field: sys.project.project_id
+  name_field: sys.project.project
   # 项目下拉的取值来源：直接取「签约项目」表里的 项目ID / 项目
   # 创建首条需求时仅从签约项目选择项目 ID，项目名称由平台关联。
-  contract_table: 签约项目
+  contract_table: sys.project
+  # 项目表单写入各列「项目ID / 项目」时使用的字段键（域字段带表前缀）
+  form_id_field: sys.domain.project_id
+  form_name_field: sys.domain.project
   source_app: SPMP
-  source_table: 签约项目
+  source_table: sys.project
   status_field: ""
   active_status: ""
 
@@ -20,121 +23,121 @@ project:
 requirements:
   label: 客户需求
   app: SPMP
-  table: 客户需求
-  pk: S.需求ID
-  title: S.客户需求
-  meta: [S.描述]
-  project_field: S.项目ID
-  project_name_field: S.项目
+  table: sys.need
+  pk: sys.need.need_id
+  title: sys.need.requirement
+  meta: [sys.need.description]
+  project_field: sys.need.project_id
+  project_name_field: sys.need.project
   fields:
-    - name: S.客户需求
+    - name: sys.need.requirement
       label: 客户需求
       required: true
-    - name: S.描述
+    - name: sys.need.description
       label: 描述
       type: textarea
 
 columns:
   - key: domain
     label: 业务领域
-    table: 业务领域
-    pk: S.领域ID
-    title: S.领域
-    desc: S.描述
-    meta: [S.项目, S.描述]
+    table: sys.domain
+    pk: sys.domain.domain_id
+    title: sys.domain.name
+    desc: sys.domain.description
+    meta: [sys.domain.project, sys.domain.description]
     project_form: true
     fields:
-      - name: S.领域
+      - name: sys.domain.name
         label: 名称
         required: true
-      - name: S.描述
+      - name: sys.domain.description
         label: 描述
         type: textarea
 
   - key: subcontract
     label: 专业分包
-    table: 专业分包
-    pk: S.专业ID
-    title: S.专业分包
-    desc: S.描述
-    fk: S.领域ID
-    meta: [S.角色, S.描述]
+    table: sys.subcontract
+    pk: sys.subcontract.subcontract_id
+    title: sys.subcontract.subcontract
+    desc: sys.subcontract.description
+    fk: sys.subcontract.domain_id
+    meta: [sys.subcontract.role, sys.subcontract.description]
     fields:
-      - name: S.专业分包
+      - name: sys.subcontract.subcontract
         label: 名称
         required: true
-      - name: S.角色
+      - name: sys.subcontract.role
         label: 角色
-      - name: S.描述
+      - name: sys.subcontract.description
         label: 描述
         type: textarea
 
   - key: module
     label: 系统模块
-    table: 系统模块
-    pk: S.模块ID
-    title: S.系统模块
-    desc: S.描述
-    fk: S.分包ID
+    table: sys.module
+    pk: sys.module.module_id
+    title: sys.module.module
+    desc: sys.module.description
+    fk: sys.module.subcontract_id
     # 关联字段名为分包ID，存的是上级「专业分包」的专业ID
-    parent_pk: S.专业ID
-    meta: [S.描述]
+    parent_pk: sys.subcontract.subcontract_id
+    meta: [sys.module.description]
     fields:
-      - name: S.系统模块
+      - name: sys.module.module
         label: 名称
         required: true
-      - name: S.描述
+      - name: sys.module.description
         label: 描述
         type: textarea
 
   - key: structure
     label: 模块结构
-    table: 模块结构
-    pk: S.结构ID
-    title: S.模块结构
-    desc: S.描述
-    fk: S.模块ID
-    meta: [S.描述]
+    table: sys.structure
+    pk: sys.structure.structure_id
+    title: sys.structure.structure
+    desc: sys.structure.description
+    fk: sys.structure.module_id
+    meta: [sys.structure.description]
     fields:
-      - name: S.模块结构
+      - name: sys.structure.structure
         label: 名称
         required: true
-      - name: S.描述
+      - name: sys.structure.description
         label: 描述
         type: textarea
 
   - key: process
     label: 工序细项
-    table: 工序细项
-    pk: S.工序ID
-    title: S.工序细项
-    desc: S.描述
-    fk: S.结构ID
-    # 这一列额外按「客户需求」筛选：只显示 S.需求ID 命中右侧所选需求的记录
-    req_field: S.需求ID
+    table: sys.step
+    pk: sys.step.step_id
+    title: sys.step.step
+    desc: sys.step.description
+    fk: sys.step.structure_id
+    # 这一列额外按「客户需求」筛选：只显示 sys.step.need_id 命中右侧所选需求的记录
+    req_field: sys.step.need_id
     # 角色仅从上级专业分包读取，不写入工序细项。
-    meta: [S.描述, S.估点, S.状态]
+    meta: [sys.step.description, sys.step.points, sys.step.status]
     inherit:
-      - field: S.角色
+      - field: sys.subcontract.role
         label: 角色
         ancestor: subcontract
-        source: S.角色
+        source: sys.subcontract.role
         display_only: true
     fields:
-      - name: S.需求ID
+      - name: sys.step.need_id
         label: 客户需求
         type: ref
-        table: 客户需求
-        value: S.需求ID
-        title: S.客户需求
-        project_field: S.项目ID
+        table: sys.need
+        value: sys.need.need_id
+        title: sys.need.requirement
+        project_field: sys.need.project_id
         required: true
-      - name: S.工序细项
+      - name: sys.step.step
         label: 工序细项
         required: true
-      - name: S.描述
+      - name: sys.step.description
         label: 描述
         type: textarea
-      - name: S.估点
+      - name: sys.step.points
         label: 估点
         type: number

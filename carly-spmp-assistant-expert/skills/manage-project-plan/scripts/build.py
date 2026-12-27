@@ -90,12 +90,12 @@ def normalize(rows: list) -> list:
 
 
 def render_html(data, app_name, *, projects=None, relay_port=DEFAULT_RELAY_PORT,
-                table="项目计划", feature_app="", feature_table="工序细项", dynamic=False):
+                table="sys.plan", feature_app="", feature_table="sys.step", dynamic=False):
     extra = data if isinstance(data, dict) else {}
     if isinstance(data, dict):
         rows = data.get("rows", [])
-        project_id = data.get("project_id") or data.get("selected_project") or data.get("S.项目ID") or ""
-        project_name = data.get("project_name") or data.get("S.项目") or ""
+        project_id = data.get("project_id") or data.get("selected_project") or data.get("sys.project.project_id") or ""
+        project_name = data.get("project_name") or data.get("sys.project.project") or ""
     elif isinstance(data, list):
         rows = data
         project_id = ""
@@ -138,10 +138,10 @@ def main() -> None:
     parser.add_argument("--input", default="-", help="输入 JSON、CSV、TSV 或 Markdown 路径，- 表示 stdin")
     parser.add_argument("--output", required=True, help="输出 HTML 路径")
     parser.add_argument("--app", default="03.SPMP.TIMUS", help="平台 app_name")
-    parser.add_argument("--table", default="项目计划", help="平台 table_name")
+    parser.add_argument("--table", default="sys.plan", help="表键 sys.plan（出站翻译为平台表名）")
     parser.add_argument("--relay-port", type=int, default=DEFAULT_RELAY_PORT, help="预览 CSP 转发器端口")
     parser.add_argument("--feature-app", default="", help="「导入计划」特性来源 app_name，默认与应用一致")
-    parser.add_argument("--feature-table", default="工序细项", help="「导入计划」工序细项来源 table_name")
+    parser.add_argument("--feature-table", default="sys.step", help="「导入计划」工序细项来源表键")
     args = parser.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")

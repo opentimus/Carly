@@ -93,16 +93,18 @@ def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
     import timus_api
     if fetch is None:
         fetch = timus_api.fetch_all
-    input_id = str(data.get("project_id") or data.get("S.项目ID") or "")
+    input_id = str(data.get("project_id") or data.get("sys.project.project_id") or "")
     if project and input_id and project != input_id:
         raise ValueError("输入数据与指定的项目 ID 不一致")
     selected = project or input_id
     pack = pack or load_pack(str(PACK), target_app=DEFAULT_APP)
     app = resolve_app(pack, DEFAULT_APP)
+    from pack_lib import Bridge
+    fetch = Bridge(pack["apps"][app], fetch)
     team = str(pack["apps"][app]["team_code"])
-    fproj = resolve_fields(pack, app, "签约项目", LOGICAL_FIELDS["project"])
-    fields = resolve_fields(pack, app, "项目计划", LOGICAL_FIELDS["plan"])
-    raw_projects = fetch(team, "签约项目", [],
+    fproj = resolve_fields(pack, app, "sys.project", LOGICAL_FIELDS["project"])
+    fields = resolve_fields(pack, app, "sys.plan", LOGICAL_FIELDS["plan"])
+    raw_projects = fetch(team, "sys.project", [],
                          [fproj["id"], fproj["name"], fproj["status"], fproj["unit"]])
     projects = []
     seen = set()
@@ -123,7 +125,7 @@ def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
         raise ValueError("指定的项目不在签约项目列表")
     name = next((p["name"] for p in projects if p["id"] == selected), "")
     field_names = list(dict.fromkeys(fields.values()))
-    raw_plans = fetch(team, "项目计划", [], field_names)
+    raw_plans = fetch(team, "sys.plan", [], field_names)
     plans = {p["id"]: [] for p in projects}
     positions = {}
     for raw in raw_plans:
@@ -152,10 +154,7 @@ def bootstrap(kind, project, data, prefetch, *, pack=None, fetch=None):
         })
     for items in plans.values():
         items.sort(key=lambda row: (0, row["优先级"]) if row["优先级"] > 0 else (1, 0))
-    from pack_lib import resolve_table
-    plan_table = resolve_table(pack, app, "项目计划")
-    status_options = list((pack["apps"][app].get("options") or {}).get(
-        plan_table + "." + fields["status"], []))
+    status_options = list((pack["apps"][app].get("options") or {}).get(fields["status"], []))
     return team, {
         "project_id": selected,
         "selected_project": selected,
@@ -182,16 +181,16 @@ def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
     record = payload.get("record")
     if not isinstance(record, dict):
         return False
-    if kind == "plan" and (app, table) == (team, "工序细项"):
+    if kind == "plan" and (app, table) == (team, "sys.step"):
         if operation == "page":
             return True
         return (operation == "edit" and bool(record.get("id"))
-                and record.get("payloadFieldList") == [{"name": "S.状态", "value": "已下发"}])
+                and record.get("payloadFieldList") == [{"name": "sys.step.status", "value": "已下发"}])
     if app != team:
         return False
-    if kind == "progress" and table == "组织成员":
+    if kind == "progress" and table == "sys.member":
         return operation == "page"   # 导入计划时按交付单元与角色挑选负责人，只读
-    if kind == "progress" and table == "缺陷问题":
+    if kind == "progress" and table == "sys.defect":
         # 卡片缺陷抽屉：读缺陷，只允许改状态，且只在 待启动/处理中/已完成 之间循环
         if operation == "page":
             return True
@@ -199,29 +198,29 @@ def allowed(kind: str, team: str, operation: str, payload: dict) -> bool:
         return (operation == "edit" and bool(record.get("id"))
                 and isinstance(fields, list) and len(fields) == 1
                 and isinstance(fields[0], dict)
-                and fields[0].get("name") == "S.状态"
+                and fields[0].get("name") == "sys.defect.status"
                 and fields[0].get("value") in ("待启动", "处理中", "已完成"))
     if kind == "plan":
-        if operation == "page" and table in ("客户需求", "模块结构", "系统模块", "专业分包"):
+        if operation == "page" and table in ("sys.need", "sys.structure", "sys.module", "sys.subcontract"):
             return True
-        if table != "项目计划" or operation not in ("page", "add", "edit", "delete"):
+        if table != "sys.plan" or operation not in ("page", "add", "edit", "delete"):
             return False
-    elif table not in ("任务进度", "项目计划"):
+    elif table not in ("sys.task", "sys.plan"):
         return False
     if operation == "page":
         return True
     if operation == "delete":
-        deletable = ("任务进度", "项目计划") if kind == "progress" else ("项目计划",)
+        deletable = ("sys.task", "sys.plan") if kind == "progress" else ("sys.plan",)
         return table in deletable and bool(record.get("id"))
     if operation not in ("edit", "add") or (operation == "edit" and not record.get("id")):
         return False
-    names = {"S.任务", "S.里程碑", "S.估点"}
+    names = {"sys.plan.task", "sys.plan.milestone", "sys.plan.points"}
     if operation == "add":
-        names.add("S.项目ID")
-    if table == "项目计划":
-        names.update(("S.第几天开始", "S.第几天结束", "S.角色", "S.备注", "S.状态"))
+        names.add("sys.plan.project_id")
+    if table == "sys.plan":
+        names.update(("sys.plan.start_day", "sys.plan.end_day", "sys.plan.role", "sys.plan.note", "sys.plan.status"))
     else:
-        names.update(("S.开始时间", "S.结束时间", "S.任务状态", "S.负责人", "S.角色"))
+        names.update(("sys.task.created", "sys.task.end", "sys.task.status", "sys.task.assignee", "sys.task.role"))
     fields = record.get("payloadFieldList")
     return isinstance(fields, list) and bool(fields) and all(
         isinstance(f, dict) and f.get("name") in names and f.get("value") is not None for f in fields)

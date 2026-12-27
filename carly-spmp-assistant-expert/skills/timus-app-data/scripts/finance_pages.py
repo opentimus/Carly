@@ -21,7 +21,7 @@ PAGES = {
     "payment": ("manage-cash-flow", "实收实付"),
     "analytics": ("analyze-business", "经营分析"),
 }
-PRICE, DUE, CASH, PROJECT = "定价标准", "应收应付", "实收实付", "签约项目"
+PRICE, DUE, CASH, PROJECT = "sys.pricing", "sys.due", "sys.cash", "sys.project"
 
 
 def tables(page):

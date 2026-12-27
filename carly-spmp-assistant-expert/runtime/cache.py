@@ -3,9 +3,9 @@ from collections import OrderedDict
 import threading
 import time
 
-TTL = {"组织单元":300, "组织成员":300, "客户关系":180, "合作渠道":180, "签约项目":120,
-       "业务领域":60, "专业分包":60, "系统模块":60, "模块结构":60, "工序细项":60, "客户需求":60,
-       "项目计划":60, "定价标准":30, "待办任务":5, "任务进度":5}
+TTL = {"sys.org":300, "sys.member":300, "sys.customer":180, "sys.channel":180, "sys.project":120,
+       "sys.domain":60, "sys.subcontract":60, "sys.module":60, "sys.structure":60, "sys.step":60, "sys.need":60,
+       "sys.plan":60, "sys.pricing":30, "sys.todo":5, "sys.task":5}
 
 
 class QueryCache:
