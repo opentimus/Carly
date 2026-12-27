@@ -14,12 +14,12 @@
 }
 :root[data-theme="dark"]{
   /* Codex 风格深色：近黑底、低对比分层、克制的高亮 */
-  --bg:#131313;--panel:#151515;--panel2:#1b1b1b;--panel3:#242424;
-  --line:#262626;--line2:#343434;
+  --bg:#212121;--panel:#272727;--panel2:#2d2d2d;--panel3:#353535;
+  --line:#383838;--line2:#474747;
   --fg:#ececec;--fg2:#c7c7c7;--fg3:#9a9a9a;--fg4:#7a7a7a;
   --accent:#9db8e8;--accent-bg:#1c2431;--accent-bd:#4d6182;
   --red:#e58b86;--red-bg:#2a1c1c;--amber:#d6b171;--amber-bg:#2a2418;
-  --seg-bg:#060606;
+  --seg-bg:#171717;
   --chart-rec-due:#58718f;--chart-rec-got:#9db8e8;
   --chart-pay-due:#8a7250;--chart-pay-got:#d6b171;
 }

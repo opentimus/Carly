@@ -22,6 +22,7 @@ __STYLE_CSS__</style>
     <nav class="tabs" id="tabs" role="tablist">
       <button type="button" class="tab active" data-tab="init" role="tab" aria-selected="true">初始化配置</button>
       <button type="button" class="tab" data-tab="metadata" role="tab" aria-selected="false">元数据</button>
+      <button type="button" class="tab" data-tab="members" role="tab" aria-selected="false">成员</button>
     </nav>
     <div class="banner hidden" id="readonlyBar">当前页面为只读预览；请通过 <code>python3 -S runtime/open.py config</code> 在本机打开后保存配置。</div>
   </header>
@@ -72,16 +73,6 @@ __STYLE_CSS__</style>
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="group-head"><h2>基础信息</h2><span class="hint">metadata</span></div>
-        <div class="setting-row">
-          <div class="setting-copy">
-            <label for="metaTeamCode">team_code</label>
-            <p>平台团队编码。</p>
-          </div>
-          <div class="setting-control"><input id="metaTeamCode" type="text" autocomplete="off"></div>
-        </div>
-      </div>
 
     </section>
 
@@ -96,7 +87,34 @@ __STYLE_CSS__</style>
         <section class="table-detail" id="tableDetail"></section>
       </div>
     </section>
+
+    <section id="panel-members" class="panel hidden">
+      <div class="settings-group members-group">
+        <div class="member-table-wrap">
+          <table class="member-table">
+            <thead>
+              <tr><th class="col-name">姓名</th><th>用户 open_id</th><th class="col-act"></th></tr>
+            </thead>
+            <tbody id="memberRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
+</div>
+
+<div id="memberPop" class="member-pop hidden" role="dialog" aria-label="添加成员">
+  <form id="memberForm">
+    <label for="memberName">姓名</label>
+    <input id="memberName" type="text" placeholder="姓名" autocomplete="off">
+    <label for="memberId">open_id</label>
+    <input id="memberId" type="text" placeholder="ou_xxxxxxxx" autocomplete="off" spellcheck="false">
+    <p id="memberErr" class="member-err" role="alert"></p>
+    <div class="member-pop-foot">
+      <button type="button" id="memberCancel">取消</button>
+      <button type="submit" class="primary" id="memberSubmit">保存</button>
+    </div>
+  </form>
 </div>
 <div id="toast" class="toast"></div>
 <!-- directory-local -->

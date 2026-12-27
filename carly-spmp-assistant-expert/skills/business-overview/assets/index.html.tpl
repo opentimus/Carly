@@ -113,7 +113,7 @@ __STYLE_CSS__</style>
       <rect x="360" y="168" width="140" height="44" rx="20" fill="url(#ov-g-box)" stroke="#3d3a33" stroke-width="1.4"/>
       <text x="430" y="195" text-anchor="middle" fill="#e2e2e2" font-size="13" letter-spacing="2">业务数据</text>
 
-      <circle cx="300" cy="100" r="46" fill="#1b1b1b" stroke="#2d2d2d" stroke-width="1.5"/>
+      <circle cx="300" cy="100" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="300" cy="100" r="46" fill="url(#ov-g-person)"/>
       <g transform="translate(282 82) scale(1.5)" fill="none" stroke="#8fc98a" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="8" r="5"/>
@@ -121,7 +121,7 @@ __STYLE_CSS__</style>
       </g>
       <text x="244" y="104" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">A 角色</text>
 
-      <circle cx="300" cy="280" r="46" fill="#1b1b1b" stroke="#2d2d2d" stroke-width="1.5"/>
+      <circle cx="300" cy="280" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="300" cy="280" r="46" fill="url(#ov-g-robot)"/>
       <g transform="translate(282 262) scale(1.5)" fill="none" stroke="#8fb3e8" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 8V4H8"/>
@@ -133,7 +133,7 @@ __STYLE_CSS__</style>
       </g>
       <text x="244" y="284" text-anchor="end" fill="#8c8c8c" font-size="12" letter-spacing="1">A 机器人</text>
 
-      <circle cx="560" cy="100" r="46" fill="#1b1b1b" stroke="#2d2d2d" stroke-width="1.5"/>
+      <circle cx="560" cy="100" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="560" cy="100" r="46" fill="url(#ov-g-person)"/>
       <g transform="translate(542 82) scale(1.5)" fill="none" stroke="#8fc98a" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="8" r="5"/>
@@ -141,7 +141,7 @@ __STYLE_CSS__</style>
       </g>
       <text x="616" y="104" text-anchor="start" fill="#8c8c8c" font-size="12" letter-spacing="1">B 角色</text>
 
-      <circle cx="560" cy="280" r="46" fill="#1b1b1b" stroke="#2d2d2d" stroke-width="1.5"/>
+      <circle cx="560" cy="280" r="46" fill="#272727" stroke="#383838" stroke-width="1.5"/>
       <circle cx="560" cy="280" r="46" fill="url(#ov-g-robot)"/>
       <g transform="translate(542 262) scale(1.5)" fill="none" stroke="#8fb3e8" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 8V4H8"/>

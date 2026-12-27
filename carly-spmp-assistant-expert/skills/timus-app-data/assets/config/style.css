@@ -171,3 +171,23 @@ input::placeholder{color:var(--hint);opacity:1}
   .table-side{position:static;border-right:0;border-bottom:1px solid var(--line-soft);padding:24px 0}
   .table-detail{padding:20px 0 24px;min-height:0}
 }
+
+/* 成员页签：列表 + 右上角「添加成员」浮层 */
+#panel-members td{font-size:13px;padding:11px 14px}
+#panel-members .member-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted)}
+.member-table th.col-act,.member-table td.member-act{width:88px;text-align:right}
+.link-btn{border:0;background:transparent;padding:5px 8px;border-radius:7px;font-size:12.5px;color:var(--muted);transition:background var(--t),color var(--t)}
+.link-btn:hover{background:var(--surface-2);color:var(--text)}
+.link-btn.danger:hover{color:var(--err)}
+.member-pop{position:fixed;z-index:60;width:min(320px,calc(100vw - 24px));padding:14px 14px 12px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow)}
+.member-pop.hidden{display:none}
+.member-pop label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px 1px}
+.member-pop input{display:block;width:100%;min-width:0;height:34px;padding:6px 10px;margin-bottom:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;outline:none}
+.member-pop input:focus{border-color:var(--focus);box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 20%,transparent)}
+.member-err{margin:-4px 0 8px;font-size:12px;color:var(--err);min-height:0}
+.member-err:empty{display:none}
+.member-pop-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.member-pop-foot button{height:32px;min-width:62px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text);font-size:12.5px;padding:0 14px;transition:background var(--t),color var(--t),opacity var(--t)}
+.member-pop-foot button:not(.primary):hover{background:var(--surface-2)}
+.member-pop-foot button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;border-radius:8px;padding:0 18px;font-weight:600}
+.member-pop-foot button.primary:hover{opacity:.86}

@@ -147,11 +147,13 @@ function setTab(tab){
   });
   $("panel-init").classList.toggle("hidden", tab !== "init");
   $("panel-metadata").classList.toggle("hidden", tab !== "metadata");
+  $("panel-members").classList.toggle("hidden", tab !== "members");
+  closeMemberPop();
   renderHeader();
 }
 function applyReadonly(){
   if(LOCAL) return;
-  document.querySelectorAll("#panel-init input, #panel-init select, #panel-init button, #panel-metadata input, #panel-metadata select, #panel-metadata button:not(.table-item)").forEach(el => { el.disabled = true; });
+  document.querySelectorAll("#panel-init input, #panel-init select, #panel-init button, #panel-metadata input, #panel-metadata select, #panel-metadata button:not(.table-item), #panel-members button").forEach(el => { el.disabled = true; });
 }
 function renderHeader(){
   const path = $("filePath");
@@ -162,7 +164,9 @@ function renderHeader(){
   btn.disabled = !LOCAL || busy;
   btn.textContent = metadata
     ? (syncing ? "同步中…" : "同步远端")
-    : (saving ? "保存中…" : "保存配置");
+    : activeTab === "members"
+      ? "添加成员"
+      : (saving ? "保存中…" : "保存配置");
   $("readonlyBar").classList.toggle("hidden", LOCAL);
 }
 function renderInit(){
@@ -171,11 +175,6 @@ function renderInit(){
   if($("initTheme")) $("initTheme").value = STATE.config.init.theme;
   $("initItemId").value = billing.id;
   $("initItemName").value = billing.name;
-}
-function renderBasic(){
-  const meta = STATE.config.metadata;
-  const app = currentApp();
-  $("metaTeamCode").value = app.team_code;
 }
 function renderTableList(){
   const app = currentApp();
@@ -266,7 +265,7 @@ function renderAll(){
   currentTable();
   renderHeader();
   renderInit();
-  renderBasic();
+  renderMembers();
   renderTableList();
   renderTableDetail();
   setTab(activeTab);
@@ -436,6 +435,82 @@ async function syncRemote(){
     toast(text, true);
   }
 }
+function renderMembers(){
+  const app = currentApp();
+  const members = app.members || {};
+  const names = Object.keys(members);
+  $("memberRows").innerHTML = names.length ? names.map(name =>
+    '<tr>' +
+      '<td translate="no">' + esc(name) + '</td>' +
+      '<td class="member-id" translate="no">' + esc(members[name]) + '</td>' +
+      '<td class="member-act"><button type="button" class="link-btn danger" data-remove-member="' + esc(name) + '" aria-label="移除 ' + esc(name) + '">移除</button></td>' +
+    '</tr>'
+  ).join("") : '<tr class="empty-row"><td colspan="3">还没有成员，点击右上角「添加成员」</td></tr>';
+  applyReadonly();
+}
+
+/* 添加成员浮层：从右上角按钮下方弹出，保存后写入并提交配置 */
+function positionMemberPop(){
+  const pop = $("memberPop");
+  if(!pop || pop.classList.contains("hidden")) return;
+  const btn = $("btnSave");
+  const vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+  const w = Math.min(320, Math.max(240, vw - 24));
+  pop.style.width = w + "px";
+  const r = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : {left: vw - 200, right: vw - 24, bottom: 80};
+  const h = pop.offsetHeight || 200;
+  const left = Math.max(12, Math.min(vw - w - 12, r.right - w));
+  let top = r.bottom + 8;
+  if(top + h > vh - 12) top = Math.max(12, r.top - h - 8);
+  pop.style.left = Math.round(left) + "px";
+  pop.style.top = Math.round(top) + "px";
+}
+function openMemberPop(){
+  if(!LOCAL) return;
+  const pop = $("memberPop");
+  if(!pop) return;
+  $("memberName").value = "";
+  $("memberId").value = "";
+  $("memberErr").textContent = "";
+  pop.classList.remove("hidden");
+  positionMemberPop();
+  $("memberName").focus();
+}
+function closeMemberPop(){
+  const pop = $("memberPop");
+  if(pop) pop.classList.add("hidden");
+}
+function submitMember(event){
+  if(event) event.preventDefault();
+  const app = currentApp();
+  const name = $("memberName").value.trim();
+  const id = $("memberId").value.trim();
+  const err = $("memberErr");
+  if(!name){ err.textContent = "请填写姓名"; $("memberName").focus(); return; }
+  if(!/^ou_[A-Za-z0-9_-]{6,}$/.test(id)){
+    err.textContent = id ? "open_id 格式应为 ou_ 开头" : "请填写 open_id";
+    $("memberId").focus();
+    return;
+  }
+  if(Object.prototype.hasOwnProperty.call(app.members, name)){ err.textContent = "该姓名已存在"; $("memberName").focus(); return; }
+  if(Object.values(app.members).includes(id)){ err.textContent = "该 open_id 已存在"; $("memberId").focus(); return; }
+  app.members[name] = id;
+  markDirty();
+  closeMemberPop();
+  renderMembers();
+  toast("已添加成员：" + name);
+  save();
+}
+function removeMember(name){
+  const app = currentApp();
+  if(!Object.prototype.hasOwnProperty.call(app.members, name)) return;
+  delete app.members[name];
+  markDirty();
+  renderMembers();
+  toast("已移除成员：" + name);
+  save();
+}
+
 function bindEvents(){
   document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => setTab(btn.dataset.tab)));
   if($("initLanguage")) $("initLanguage").addEventListener("change", e => {
@@ -454,7 +529,6 @@ function bindEvents(){
   });
   $("initItemId").addEventListener("input", e => { STATE.config.init.billing_item.id = e.target.value; markDirty(); });
   $("initItemName").addEventListener("input", e => { STATE.config.init.billing_item.name = e.target.value; markDirty(); });
-  $("metaTeamCode").addEventListener("input", e => { currentApp().team_code = e.target.value; markDirty(); });
   $("tableSearch").addEventListener("input", e => { tableQuery = e.target.value; renderTableList(); });
   $("tableList").addEventListener("click", e => {
     const btn = e.target.closest("[data-table]");
@@ -465,8 +539,26 @@ function bindEvents(){
   });
   $("btnSave").addEventListener("click", () => {
     if(activeTab === "metadata") syncRemote();
+    else if(activeTab === "members") openMemberPop();
     else save();
   });
+  $("memberRows").addEventListener("click", e => {
+    const btn = e.target.closest ? e.target.closest("[data-remove-member]") : null;
+    if(btn) removeMember(btn.dataset.removeMember);
+  });
+  $("memberForm").addEventListener("submit", submitMember);
+  $("memberCancel").addEventListener("click", closeMemberPop);
+  document.addEventListener("click", e => {
+    const pop = $("memberPop");
+    if(!pop || pop.classList.contains("hidden")) return;
+    if(e.target.closest && (e.target.closest("#memberPop") || e.target.closest("#btnSave"))) return;
+    closeMemberPop();
+  });
+  document.addEventListener("keydown", e => {
+    if(e.key === "Escape") closeMemberPop();
+  });
+  window.addEventListener("resize", positionMemberPop);
+  window.addEventListener("scroll", positionMemberPop, {passive:true});
 }
 function init(){
   normalizeConfig();
