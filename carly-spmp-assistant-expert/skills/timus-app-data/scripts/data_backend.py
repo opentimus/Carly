@@ -67,9 +67,42 @@ def _as_config(obj: Any) -> dict[str, Any]:
 
 
 def data_source(config: Any) -> str:
+    """Retired selector; every read/write now goes through the local SQLite store."""
+    return "sqlite"
+
+
+def sync_settings(config: Any) -> dict[str, Any]:
+    """init.sync with legacy init.data_source mapping and safe defaults."""
     init = (_as_config(config).get("init") or {}) if isinstance(config, dict) else {}
-    value = str(init.get("data_source") or "").strip().lower()
-    return value if value in DATA_SOURCES else DEFAULT_DATA_SOURCE
+    raw = init.get("sync")
+    raw = raw if isinstance(raw, dict) else {}
+
+    def flag(value: Any, default: bool) -> bool:
+        if value is None or str(value).strip() == "":
+            return default
+        return str(value).strip().lower() in ("true", "1", "yes", "on")
+
+    def number(value: Any, default: int, low: int, high: int) -> int:
+        try:
+            parsed = int(float(str(value).strip()))
+        except (TypeError, ValueError):
+            parsed = default
+        return min(high, max(low, parsed))
+
+    legacy = str(init.get("data_source") or "").strip().lower()
+    conflict = str(raw.get("conflict") or "field-lww").strip().lower()
+    prefix = str(raw.get("local_prefix") or "L-").strip() or "L-"
+    return {
+        "enabled": flag(raw.get("enabled"), legacy == "timus-runtime"),
+        "pull_interval": number(raw.get("pull_interval"), 30, 5, 3600),
+        "batch": number(raw.get("batch"), 50, 1, 200),
+        "local_prefix": prefix[:8],
+        "conflict": conflict if conflict in ("field-lww", "remote-wins") else "field-lww",
+    }
+
+
+def sync_enabled(config: Any) -> bool:
+    return bool(sync_settings(config)["enabled"])
 
 
 def sqlite_path(config: Any) -> Path:
@@ -156,6 +189,31 @@ def payload_hash(payload: Any) -> str:
     data = payload if isinstance(payload, dict) else {}
     blob = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------- revision queue
+
+BACKOFF_SECONDS = (30, 60, 300, 900, 3600)
+
+
+def merge_revision_op(previous: str, current: str) -> str | None:
+    """Collapse two queued operations on the same record; None cancels the queue entry."""
+    table = {
+        ("add", "edit"): "add",
+        ("add", "add"): "add",
+        ("add", "delete"): None,
+        ("edit", "edit"): "edit",
+        ("edit", "add"): "edit",
+        ("edit", "delete"): "delete",
+        ("delete", "delete"): "delete",
+        ("delete", "edit"): "delete",
+        ("delete", "add"): "edit",
+    }
+    return table.get((previous, current), current)
+
+
+def retry_delay(attempts: int) -> int:
+    return BACKOFF_SECONDS[min(max(int(attempts), 0), len(BACKOFF_SECONDS) - 1)]
 
 
 # ---------------------------------------------------------------- formula evaluator
@@ -589,6 +647,7 @@ class SqliteBackend:
         self.config = _as_config(config)
         self.path = Path(path) if path is not None else sqlite_path(self.config)
         self.apps = self.config.get("metadata", {}).get("apps") or {}
+        self.sync = sync_settings(self.config)
 
     # ---- storage helpers
 
@@ -627,6 +686,31 @@ class SqliteBackend:
                   deleted_at TEXT NOT NULL,
                   PRIMARY KEY (table_key, remote_id)
                 );
+                CREATE TABLE IF NOT EXISTS revisions (
+                  revision_id TEXT PRIMARY KEY,
+                  table_key TEXT NOT NULL,
+                  rid TEXT NOT NULL,
+                  op TEXT NOT NULL,
+                  payload TEXT NOT NULL,
+                  remote_id TEXT,
+                  status TEXT NOT NULL,
+                  attempts INTEGER NOT NULL DEFAULT 0,
+                  next_at TEXT NOT NULL,
+                  error TEXT,
+                  created_at TEXT NOT NULL,
+                  updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_revisions_queue ON revisions(status, next_at);
+                CREATE TABLE IF NOT EXISTS meta_snapshot (
+                  name TEXT PRIMARY KEY,
+                  value TEXT NOT NULL,
+                  updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sync_status (
+                  name TEXT PRIMARY KEY,
+                  value TEXT NOT NULL,
+                  updated_at TEXT NOT NULL
+                );
             """)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(records)")}
             if "remote_id" not in columns:
@@ -645,6 +729,137 @@ class SqliteBackend:
         except Exception:
             conn.rollback()
             raise
+        finally:
+            conn.close()
+
+    def raw_table(self, app_name: str, table_name: str) -> list[dict[str, Any]]:
+        """Unresolved rows for validation: [{'id': rid, 'payload': {...}}]."""
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT rid, payload FROM records WHERE table_key=? ORDER BY seq", (table_key,)
+            ).fetchall()
+        finally:
+            conn.close()
+        out = []
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (ValueError, TypeError):
+                payload = {}
+            out.append({"id": str(row["rid"]), "payload": payload if isinstance(payload, dict) else {}})
+        return out
+
+    def _enqueue_revision(self, conn: sqlite3.Connection, table_key: str, rid: str, op: str,
+                          payload: dict[str, Any], remote_id: str = "") -> None:
+        """Merge local changes per (table, rid) so repeated edits push once."""
+        if not self.sync["enabled"]:
+            return
+        try:
+            import remote_config
+            configured = remote_config.available()
+        except Exception:  # pragma: no cover - settings module always ships together
+            configured = True
+        if not configured:
+            # No remote configured: pure local mode has nothing to push, so nothing is queued.
+            return
+        stamp = _now()
+        body = json.dumps(payload or {}, ensure_ascii=False)
+        row = conn.execute(
+            "SELECT revision_id, op FROM revisions WHERE table_key=? AND rid=? AND status='pending'",
+            (table_key, rid),
+        ).fetchone()
+        if row:
+            merged = merge_revision_op(str(row["op"]), op)
+            if merged is None:
+                conn.execute("DELETE FROM revisions WHERE revision_id=?", (row["revision_id"],))
+                return
+            conn.execute(
+                "UPDATE revisions SET op=?, payload=?, remote_id=?, updated_at=?, next_at=? WHERE revision_id=?",
+                (merged, body, str(remote_id or ""), stamp, stamp, row["revision_id"]),
+            )
+            return
+        conn.execute(
+            "INSERT INTO revisions(revision_id, table_key, rid, op, payload, remote_id, status, attempts,"
+            " next_at, error, created_at, updated_at) VALUES(?,?,?,?,?,?,'pending',0,?,NULL,?,?)",
+            (uuid.uuid4().hex, table_key, rid, op, body, str(remote_id or ""), stamp, stamp, stamp),
+        )
+
+    def queue_rows(self, limit: int = 20) -> dict[str, Any]:
+        conn = self._connect()
+        try:
+            counts = {str(row["status"]): int(row["n"]) for row in conn.execute(
+                "SELECT status, count(*) n FROM revisions GROUP BY status")}
+            rows = [dict(row) for row in conn.execute(
+                "SELECT revision_id, table_key, rid, op, status, attempts, next_at, error, updated_at "
+                "FROM revisions WHERE status<>'done' ORDER BY updated_at DESC LIMIT ?", (int(limit),))]
+        finally:
+            conn.close()
+        return {"counts": counts, "rows": rows}
+
+    def pending_revisions(self, limit: int = 50, now: str | None = None) -> list[dict[str, Any]]:
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT revision_id, table_key, rid, op, payload, remote_id, attempts FROM revisions "
+                "WHERE status='pending' AND next_at<=? ORDER BY created_at LIMIT ?",
+                (now or _now(), int(limit)),
+            ).fetchall()
+        finally:
+            conn.close()
+        out = []
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (ValueError, TypeError):
+                payload = {}
+            out.append({"revision_id": str(row["revision_id"]), "table_key": str(row["table_key"]),
+                        "rid": str(row["rid"]), "op": str(row["op"]),
+                        "payload": payload if isinstance(payload, dict) else {},
+                        "remote_id": str(row["remote_id"] or ""), "attempts": int(row["attempts"] or 0)})
+        return out
+
+    def finish_revision(self, revision_id: str, remote_id: str = "", status: str = "done") -> None:
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "UPDATE revisions SET status=?, remote_id=?, error=NULL, updated_at=? WHERE revision_id=?",
+                (status, str(remote_id or ""), _now(), revision_id),
+            )
+
+        self._run(work)
+
+    def fail_revision(self, revision_id: str, error: str, attempts: int, unknown: bool = False) -> None:
+        delay = retry_delay(attempts + 1)
+        stamp = _now()
+        next_at = stamp if unknown else (
+            datetime.datetime.now() + datetime.timedelta(seconds=delay)).strftime("%Y-%m-%d %H:%M:%S")
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "UPDATE revisions SET attempts=attempts+1, status=?, error=?, next_at=?, updated_at=? "
+                "WHERE revision_id=?",
+                ("unknown" if unknown else "pending", str(error)[:400], next_at, stamp, revision_id),
+            )
+
+        self._run(work)
+
+    def set_sync_status(self, name: str, value: str) -> None:
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "INSERT INTO sync_status(name, value, updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                (name, str(value), _now()),
+            )
+
+        self._run(work)
+
+    def sync_status(self) -> dict[str, Any]:
+        conn = self._connect()
+        try:
+            return {str(row["name"]): {"value": str(row["value"]), "updated_at": str(row["updated_at"])}
+                    for row in conn.execute("SELECT name, value, updated_at FROM sync_status")}
         finally:
             conn.close()
 
@@ -712,8 +927,10 @@ class SqliteBackend:
 
     def _auto_serial(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str, field_key: str) -> str:
         rows = self._load_rows(conn, table_key)
-        prefix, width, highest = "", 3, 0
         pattern = re.compile(r"^(.*?)(\d+)$")
+        # Local rows keep their own number segment so they never collide with remote sequences.
+        local_prefix = str(self.sync.get("local_prefix") or "") if self.sync.get("enabled") else ""
+        prefix, width, highest = local_prefix, 3, 0
         for _, payload in rows:
             text = value_text(payload.get(field_key)).strip()
             match = pattern.match(text)
@@ -726,7 +943,7 @@ class SqliteBackend:
                 highest = max(highest, int(digits))
         if not prefix:
             prefix = "ID-"
-        counter_name = table_key + ":" + field_key
+        counter_name = table_key + ":" + field_key + ((":" + prefix) if local_prefix else "")
         row = conn.execute("SELECT value FROM counters WHERE name=?", (counter_name,)).fetchone()
         stored = int(row["value"]) if row else 0
         number = max(highest, stored) + 1
@@ -859,6 +1076,7 @@ class SqliteBackend:
                 "INSERT INTO records(rid, table_key, payload, created_at, updated_at) VALUES(?,?,?,?,?)",
                 (rid, table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
             )
+            self._enqueue_revision(conn, table_key, rid, "add", payload)
             return {"success": True, "data": {"id": rid, "recordId": rid}}
 
         return self._run(work)
@@ -873,7 +1091,7 @@ class SqliteBackend:
 
         def work(conn: sqlite3.Connection) -> dict[str, Any]:
             row = conn.execute(
-                "SELECT payload FROM records WHERE rid=? AND table_key=?", (rid, table_key)
+                "SELECT payload, remote_id FROM records WHERE rid=? AND table_key=?", (rid, table_key)
             ).fetchone()
             if not row:
                 raise BackendError("record not found: " + rid, 404)
@@ -888,6 +1106,7 @@ class SqliteBackend:
                 "UPDATE records SET payload=?, updated_at=? WHERE rid=? AND table_key=?",
                 (json.dumps(payload, ensure_ascii=False), _now(), rid, table_key),
             )
+            self._enqueue_revision(conn, table_key, rid, "edit", payload, str(row["remote_id"] or ""))
             return {"success": True, "data": {"id": rid, "recordId": rid}}
 
         return self._run(work)
@@ -901,17 +1120,27 @@ class SqliteBackend:
 
         def work(conn: sqlite3.Connection) -> dict[str, Any]:
             row = conn.execute(
-                "SELECT remote_id FROM records WHERE rid=? AND table_key=?", (rid, table_key)
+                "SELECT remote_id, payload FROM records WHERE rid=? AND table_key=?", (rid, table_key)
             ).fetchone()
             if not row:
                 raise BackendError("record not found: " + rid, 404)
             remote_id = str(row["remote_id"] or "").strip()
+            try:
+                payload = json.loads(row["payload"])
+            except (ValueError, TypeError):
+                payload = {}
             if remote_id:
-                # Remember local deletions of synced rows so the next push removes them remotely.
+                # Remember local deletions of synced rows so the queue removes them remotely.
                 conn.execute(
                     "INSERT INTO sync_tombstone(table_key, remote_id, deleted_at) VALUES(?,?,?) "
                     "ON CONFLICT(table_key, remote_id) DO UPDATE SET deleted_at=excluded.deleted_at",
                     (table_key, remote_id, _now()),
+                )
+                self._enqueue_revision(conn, table_key, rid, "delete", payload or {}, remote_id)
+            else:
+                conn.execute(
+                    "DELETE FROM revisions WHERE table_key=? AND rid=? AND status='pending'",
+                    (table_key, rid),
                 )
             conn.execute("DELETE FROM records WHERE rid=? AND table_key=?", (rid, table_key))
             return {"success": True, "data": {"id": rid}}
@@ -1065,6 +1294,62 @@ class SqliteBackend:
         return self._run(work)
 
     # ---- bidirectional sync helpers (push: local -> remote)
+
+    def pull_merge(self, app_name: str, table_name: str,
+                   records: list[tuple[str, dict[str, Any]]]) -> dict[str, int]:
+        """Incremental remote -> local merge; rows with queued local changes are left alone."""
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+        remote = {str(remote_id): dict(payload or {}) for remote_id, payload in (records or [])
+                  if str(remote_id).strip()}
+
+        def work(conn: sqlite3.Connection) -> dict[str, int]:
+            stamp = _now()
+            summary = {"added": 0, "updated": 0, "removed": 0}
+            pending = {str(row["rid"]) for row in conn.execute(
+                "SELECT rid FROM revisions WHERE table_key=? AND status IN ('pending','unknown')", (table_key,))}
+            local = {str(row["remote_id"]): dict(row) for row in conn.execute(
+                "SELECT rid, remote_id, payload FROM records WHERE table_key=? "
+                "AND remote_id IS NOT NULL AND remote_id<>''", (table_key,))}
+            for remote_id, row in local.items():
+                if remote_id in remote or str(row["rid"]) in pending:
+                    continue
+                conn.execute("DELETE FROM records WHERE rid=?", (row["rid"],))
+                conn.execute("DELETE FROM sync_base WHERE table_key=? AND remote_id=?", (table_key, remote_id))
+                summary["removed"] += 1
+            for remote_id, payload in remote.items():
+                row = local.get(remote_id)
+                body = json.dumps(payload, ensure_ascii=False)
+                if row:
+                    if str(row["rid"]) in pending:
+                        continue
+                    try:
+                        current = json.loads(row["payload"])
+                    except (ValueError, TypeError):
+                        current = {}
+                    if payload_hash(current) == payload_hash(payload):
+                        continue
+                    conn.execute("UPDATE records SET payload=?, updated_at=? WHERE rid=?", (body, stamp, row["rid"]))
+                    summary["updated"] += 1
+                else:
+                    rid = uuid.uuid4().hex[:16]
+                    self._fill_auto_serials(conn, app, table_key, payload)
+                    conn.execute(
+                        "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
+                        "VALUES(?,?,?,?,?,?)",
+                        (rid, table_key, remote_id, body, stamp, stamp),
+                    )
+                    summary["added"] += 1
+                conn.execute(
+                    "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
+                    "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
+                    (table_key, remote_id, payload_hash(payload), stamp),
+                )
+            if summary["added"]:
+                self._refresh_auto_counters(conn, app, table_key)
+            return summary
+
+        return self._run(work)
 
     def sync_state(self, app_name: str, table_name: str) -> dict[str, Any]:
         """Local rows with remote IDs plus the last-synced hash baseline and local delete markers."""

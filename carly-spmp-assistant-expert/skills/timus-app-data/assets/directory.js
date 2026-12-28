@@ -73,6 +73,9 @@ async function refresh(success="",predicate=null,bad=false){
     notify((success?"Submitted, but reload failed. Check and try again.":"Load failed.")+error.message,true);
   }finally{
     busy=false;
+    $("workspace").inert=false;
+    if($("add"))$("add").disabled=false;
+    if($("addMember"))$("addMember").disabled=!unitFor(activeUnitId);
   }
 }
 function dialog(title,html,label,action,danger=false){

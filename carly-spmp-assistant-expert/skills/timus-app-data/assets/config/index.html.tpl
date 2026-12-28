@@ -16,7 +16,6 @@ __STYLE_CSS__</style>
         <p class="sub">Single config entry: <code id="filePath">skills/timus-app-data/references/timus-team.yaml</code></p>
       </div>
       <div class="head-actions">
-        <button type="button" class="ghost hidden" id="btnPush">Push to remote</button>
         <button type="button" class="primary" id="btnSave">Save config</button>
       </div>
     </div>
@@ -61,15 +60,55 @@ __STYLE_CSS__</style>
         </div>
         <div class="setting-row">
           <div class="setting-copy">
-            <label for="initDataSource">Data source</label>
-            <p>Where business data is read from and written to; Timus Runtime uses the configured connector, SQLite uses a local database file.</p>
+            <label for="initSyncEnabled">Remote sync</label>
+            <p>Off keeps everything local. On pushes queued revisions to the remote gateway and pulls each page's tables when it opens; requires the base URL and token below.</p>
           </div>
           <div class="setting-control">
-            <select id="initDataSource">
-              <option value="timus-runtime">Timus Runtime</option>
-              <option value="sqlite">SQLite</option>
+            <select id="initSyncEnabled">
+              <option value="false">Off — local only</option>
+              <option value="true">On — push to remote</option>
             </select>
           </div>
+        </div>
+        <div class="group-head"><h2>Remote connection</h2><span class="hint">skill-managed, stored locally</span></div>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label for="remoteBase">Gateway base URL</label>
+            <p>https origin without <code>/api</code>. Leave both fields empty for a purely local setup; remote sync only works once this is set.</p>
+          </div>
+          <div class="setting-control"><input id="remoteBase" type="url" autocomplete="off" placeholder="https://example.com"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label for="remoteToken">Access token</label>
+            <p>Stored in <code>data/connection.json</code> with mode 600 and never written to the semantic pack or any page; blank keeps the current token.</p>
+          </div>
+          <div class="setting-control"><input id="remoteToken" type="password" autocomplete="new-password" placeholder="leave blank to keep"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label>Connection</label>
+            <p id="remoteState">Not configured — local only.</p>
+          </div>
+          <div class="setting-control">
+            <button type="button" class="ghost" id="btnRemoteSave">Save connection</button>
+            <button type="button" class="ghost" id="btnRemoteTest">Test connection</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label for="initPushBatch">Push batch</label>
+            <p>Records sent per queue drain; 1-200.</p>
+          </div>
+          <div class="setting-control"><input id="initPushBatch" type="number" min="1" max="200" step="1" autocomplete="off" placeholder="50"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <label for="initLocalPrefix">Local ID prefix</label>
+            <p>Number segment for locally generated IDs so remote sequences never collide; up to 8 characters.</p>
+          </div>
+          <div class="setting-control"><input id="initLocalPrefix" type="text" maxlength="8" autocomplete="off" placeholder="L-"></div>
         </div>
         <div class="setting-row">
           <div class="setting-copy">

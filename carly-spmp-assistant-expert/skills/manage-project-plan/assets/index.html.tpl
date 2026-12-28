@@ -28,12 +28,6 @@ __STYLE_CSS__</style>
       <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>Total points <b id="badgePoints" translate="no">—</b></span>
     </div>
     <nav class="tabs" id="homeTabs">
-      <div id="projectStatusFilters" class="status-filters" role="group" aria-label="Project status">
-        <button type="button" data-status="" aria-pressed="true">All</button>
-        <button type="button" data-status="待启动" aria-pressed="false">Not started</button>
-        <button type="button" data-status="进行中" aria-pressed="false">In progress</button>
-        <button type="button" data-status="已结束" aria-pressed="false">Closed</button>
-      </div>
       <label class="search project-search">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>
         <input type="search" id="projectSearch" aria-label="Search projects" placeholder="Search project, ID or delivery unit" autocomplete="off">
@@ -62,6 +56,7 @@ __STYLE_CSS__</style>
       <div id="empty" class="empty hidden">No plan for this project yet — click "+ Add milestone" below to add milestones and tasks, or use "Import plan" to bring in step items.</div>
       <div class="grid-foot">
         <button id="addMilestone" type="button" class="grid-add hidden" title="Add milestone and tasks">+ Add milestone</button>
+        <label class="grid-only-pending" title="Hide issued plans"><input type="checkbox" id="onlyPending"> Only not issued</label>
       </div>
     </div>
   </section>

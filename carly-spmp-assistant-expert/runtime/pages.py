@@ -102,6 +102,7 @@ class Page:
         self.html = inject_page(local_html(render_html(payload, str(build.TEMPLATES[view]))), pack, view)
         if view in DIRECTORY:
             self.directory = payload["master"]
+            self.tables = {build.UNIT, build.MEMBER}
         elif view == "project":
             self.tables = {build.CUSTOMER, build.PROJECT, build.UNIT, finance_pages.PRICE, finance_pages.DUE}
             finance_writes = finance_pages.writes("pricing", pack["apps"][build.APP])

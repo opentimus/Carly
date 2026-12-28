@@ -34,19 +34,6 @@ h2{font-size:14px;font-weight:650;margin:0}
 .badge b{grid-column:1/-1;color:var(--text);font:600 24px/1.25 system-ui;font-variant-numeric:tabular-nums}
 
 .tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.status-filters{display:flex;gap:4px;padding:4px;background:var(--surface2);border-radius:12px}
-.status-filters button{display:inline-flex;align-items:center;gap:6px;border:0;padding:0 13px;height:30px;border-radius:9px;background:transparent;color:var(--muted);font-weight:500;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
-.status-filters button::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-strong);flex:none;transition:background .16s}
-.status-filters button[data-status="待启动"]::before{background:var(--warn)}
-.status-filters button[data-status="进行中"]::before{background:var(--ok)}
-.status-filters button[data-status="已结束"]::before{background:var(--hint)}
-.status-filters button:hover:not(:disabled){color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
-.status-filters button[aria-pressed=true]{font-weight:650;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
-.status-filters button[aria-pressed=true]:not([data-status="待启动"]):not([data-status="进行中"]):not([data-status="已结束"]){background:var(--ink);color:var(--on-ink);box-shadow:none}
-.status-filters button[aria-pressed=true]:not([data-status="待启动"]):not([data-status="进行中"]):not([data-status="已结束"])::before{background:currentColor}
-.status-filters button[data-status="待启动"][aria-pressed=true]{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent)}
-.status-filters button[data-status="进行中"][aria-pressed=true]{background:color-mix(in srgb,var(--ok) 18%,var(--surface));color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent)}
-.status-filters button[data-status="已结束"][aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .search{display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:1px solid var(--line);border-radius:10px;color:var(--hint)}
 .search:focus-within{border-color:var(--hint)}
 .search input{background:transparent;color:var(--text);border:0;outline:none;width:155px;font:inherit;font-size:13px}
@@ -97,14 +84,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .cust-foot{margin-top:auto;padding-top:14px}
 .cust-card .cust-head+.cust-meta{margin:7px 0 4px;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .cust-meta+.cust-meta{color:var(--text);font-size:13px;font-weight:500}
-
-.chip{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);flex:none;white-space:nowrap}
-.chip[data-v]{display:inline-flex;align-items:center;gap:5px;border:0;background:color-mix(in srgb,currentColor 10%,transparent);padding:2px 9px}
-.chip[data-v]::before{content:"";width:5px;height:5px;background:currentColor;border-radius:50%}
-.chip[data-v="进行中"]{color:var(--ok);font-weight:600}
-.chip[data-v="待启动"]{color:var(--warn);font-weight:600}
-.chip[data-v="已结束"]{color:var(--hint);font-weight:400}
-.chip[data-v=""]{color:var(--hint);border:1px dashed currentColor;background:transparent}
 
 /* Detail page */
 .masthead-actions .status{color:var(--ok);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
@@ -211,6 +190,9 @@ button.addrow:disabled .plus{color:var(--hint)}
 .grid-add:hover:not(:disabled){color:var(--text);border-color:var(--hint);background:var(--surface2)}
 .grid-add:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
 .grid-add:disabled{opacity:.4;cursor:not-allowed}
+.grid-only-pending{margin-left:12px;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+.grid-only-pending input{width:14px;height:14px;margin:0;padding:0;accent-color:var(--ink);cursor:pointer}
+.grid-only-pending:hover{color:var(--text)}
 
 /* Import plan modal */
 .mask{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;
@@ -349,8 +331,6 @@ button.danger:hover:not(:disabled){filter:brightness(1.08)}
   .badge .glyph{display:none}
   .badge{display:flex;flex-direction:column;white-space:nowrap}
   .search input{width:105px}
-  .status-filters,.status-filters+.search{width:100%}
-  .status-filters button{flex:1;padding:0 5px}
   .project-search{width:100%}
   .tabs .search input{flex:1;min-width:0}
   #grid{max-height:60vh}

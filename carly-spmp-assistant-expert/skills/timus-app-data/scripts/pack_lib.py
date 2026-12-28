@@ -27,7 +27,10 @@ DEFAULT_LANGUAGE = "zh"
 THEME_OPTIONS = ("light", "dark")
 DEFAULT_THEME = "dark"
 DATA_SOURCES = ("timus-runtime", "sqlite")
-DEFAULT_DATA_SOURCE = "timus-runtime"
+DEFAULT_DATA_SOURCE = "sqlite"
+SYNC_CONFLICTS = ("field-lww", "remote-wins")
+SYNC_DEFAULTS = {"enabled": "false", "pull_interval": "30", "batch": "50",
+                 "local_prefix": "L-", "conflict": "field-lww"}
 DEFAULT_SQLITE_PATH = "data/timus.sqlite"
 RELATION_KEYS = ("table", "field", "local", "key")
 FORM_KEY = "表单"
@@ -326,9 +329,37 @@ def _normalize_init(value: Any) -> dict[str, Any]:
     result["language"] = language if language in LANGUAGE_OPTIONS else DEFAULT_LANGUAGE
     theme = str(result.get("theme") or "").strip().lower()
     result["theme"] = theme if theme in THEME_OPTIONS else DEFAULT_THEME
-    source_name = str(result.get("data_source") or "").strip().lower()
-    result["data_source"] = source_name if source_name in DATA_SOURCES else DEFAULT_DATA_SOURCE
+    legacy = str(result.pop("data_source", "") or "").strip().lower()
+    raw_sync = result.get("sync")
+    raw_sync = raw_sync if isinstance(raw_sync, dict) else {}
+    result["sync"] = _normalize_sync(raw_sync, legacy)
     return result
+
+
+def _normalize_sync(raw: dict[str, Any], legacy: str = "") -> dict[str, str]:
+    """Remote sync block; the retired init.data_source key maps onto enabled."""
+    def flag(value: Any, default: bool) -> str:
+        if value is None or str(value).strip() == "":
+            return "true" if default else "false"
+        return "true" if str(value).strip().lower() in ("true", "1", "yes", "on") else "false"
+
+    def number(value: Any, default: int, low: int, high: int) -> str:
+        try:
+            parsed = int(float(str(value).strip()))
+        except (TypeError, ValueError):
+            parsed = default
+        return str(min(high, max(low, parsed)))
+
+    enabled_default = legacy == "timus-runtime"
+    conflict = str(raw.get("conflict") or SYNC_DEFAULTS["conflict"]).strip().lower()
+    prefix = str(raw.get("local_prefix") or SYNC_DEFAULTS["local_prefix"]).strip() or SYNC_DEFAULTS["local_prefix"]
+    return {
+        "enabled": flag(raw.get("enabled"), enabled_default),
+        "pull_interval": number(raw.get("pull_interval"), 30, 5, 3600),
+        "batch": number(raw.get("batch"), 50, 1, 200),
+        "local_prefix": prefix[:8],
+        "conflict": conflict if conflict in SYNC_CONFLICTS else SYNC_DEFAULTS["conflict"],
+    }
 
 
 def parse_config_text(text: str) -> dict[str, Any]:
@@ -553,9 +584,25 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
     theme = init.get("theme", DEFAULT_THEME)
     if not isinstance(theme, str) or theme.lower() not in THEME_OPTIONS:
         raise PackError("init.theme only supports {}".format(" / ".join(THEME_OPTIONS)))
-    data_source = init.get("data_source", DEFAULT_DATA_SOURCE)
-    if not isinstance(data_source, str) or data_source.lower() not in DATA_SOURCES:
-        raise PackError("init.data_source only supports {}".format(" / ".join(DATA_SOURCES)))
+    sync = init.get("sync", {})
+    if not isinstance(sync, dict):
+        raise PackError("init.sync must be a mapping")
+    enabled = sync.get("enabled", SYNC_DEFAULTS["enabled"])
+    if str(enabled).strip().lower() not in ("true", "false"):
+        raise PackError("init.sync.enabled only supports true / false")
+    for key, low, high in (("pull_interval", 5, 3600), ("batch", 1, 200)):
+        try:
+            value = int(str(sync.get(key, SYNC_DEFAULTS[key])).strip())
+        except (TypeError, ValueError):
+            raise PackError("init.sync.{} must be an integer".format(key))
+        if not low <= value <= high:
+            raise PackError("init.sync.{} must be between {} and {}".format(key, low, high))
+    conflict = str(sync.get("conflict", SYNC_DEFAULTS["conflict"])).strip().lower()
+    if conflict not in SYNC_CONFLICTS:
+        raise PackError("init.sync.conflict only supports {}".format(" / ".join(SYNC_CONFLICTS)))
+    prefix = str(sync.get("local_prefix", SYNC_DEFAULTS["local_prefix"]) or "").strip()
+    if not prefix or len(prefix) > 8:
+        raise PackError("init.sync.local_prefix must be 1-8 characters")
     if "sqlite_path" in init and (not isinstance(init["sqlite_path"], str) or not init["sqlite_path"].strip()):
         raise PackError("init.sqlite_path must be a non-empty path")
     billing = init.get("billing_item")

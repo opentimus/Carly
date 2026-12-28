@@ -76,6 +76,8 @@ async function apiPost(path, payload){
   if(!query && res.status === 502) throw new Error("Gateway connection dropped — write result unknown, refresh to verify");
   if(!data || !res.ok || data.errorCode || data.success===false)
     throw new Error(data?.errorMessage || data?.errorCode || data?.message || ("HTTP " + res.status));
+  // Tell the revision widget a local write just queued, so the badge reflects it without waiting for a poll.
+  if(!query){ try{ window.dispatchEvent(new Event("timus:local-write")); }catch(_){} }
   return decodeBody(data.data || data, tableKey);
 }
 

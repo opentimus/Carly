@@ -69,18 +69,22 @@ def authorize(view, operation, data, config):
 
 
 def _app_meta():
-    """Directory config stores sys keys; translate sys.* to platform names with the pack before fetching."""
+    """Kept for scripts that still map sys keys through the pack; directory reads use SQLite now."""
     from pack_lib import load_pack
-    pack = load_pack(str(PATH.parent / "references" / "timus-team.yaml"), target_app=APP)
+    pack = load_pack(str(PATH.parent.parent / "references" / "timus-team.yaml"), target_app=APP)
     return pack["apps"][APP]
 
 
+PACK_PATH = PATH.parent.parent / "references" / "timus-team.yaml"
+
+
 def snapshot(config, source):
-    from pack_lib import Bridge
-    fetch = Bridge(_app_meta(), timus_api.fetch_all)
-    rows = fetch(config["app_name"], source["table"], [], list(source["fields"].values()))
-    return {str(row["id"]): {f["name"]: f.get("value") for f in row["payloadFieldList"]}
-            for row in rows}
+    """Local rows only: directory writes never depend on the platform being reachable."""
+    import data_backend
+    pack = data_backend.load_config_cached(PACK_PATH)
+    backend = data_backend.sqlite_backend(pack)
+    rows = backend.raw_table(config["app_name"], source["table"])
+    return {str(row["id"]): dict(row["payload"]) for row in rows}
 
 
 def validate(view, operation, record, config):

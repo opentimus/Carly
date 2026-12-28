@@ -1,2855 +1,2892 @@
 {
-  "lang": "zh",
-  "text": {
-    " rows, deletion failed": "条，删除失败",
-    "\" and re-sorted by start time.": "\" 并按开始时间重排。",
-    "\" failed to save:": "」保存失败：",
-    "\"? This action cannot be undone.": "？此操作不可恢复。",
-    "\"? This cannot be undone.": "？删除后不可恢复。",
-    "').\\nThis cannot be undone. Delete anyway?": ").\n删除后不可恢复。仍要删除吗？",
-    "(Click to view hierarchy; double-click to edit task name)": "（单击查看分级，双击编辑任务名）",
-    "(No milestone)": "(未分里程碑)",
-    "(No project selected at top right; fill in the project after creating)": "（右上角未选项目，创建后需补填项目）",
-    "(No projects)": "（暂无项目）",
-    "(No tasks available)": "（暂无可选任务）",
-    "(None)": "（无）",
-    "(Not linked)": "（未关联）",
-    "(Not selected — select the parent first)": "（未选择，请先选择上级）",
-    "(Untitled)": "(未命名)",
-    "(drag ⠿ on the left to reorder or move to another milestone; click to view hierarchy, double-click to edit the task name)": "（左侧 ⠿ 拖动调整顺序或移入其他里程碑；单击查看分级，双击编辑任务名）",
-    "(empty)": "(空)",
-    "(no parent yet)": "（上级未填）",
-    "(no title)": "（无标题）",
-    "(read-only mode, not saved to platform)": "（只读模式，未写入平台）",
-    "(refresh to verify the remaining failures)": "（其余失败请刷新后核对）",
-    ") — drag it into a status column to fix": "）— 拖到状态列即可修正",
-    ")? This cannot be undone.": "）？删除后不可恢复。",
-    "+ Add": "+ 添加",
-    "+ Add detail": "+ 添加明细",
-    "+ Add entry": "+ 添加收付",
-    "+ Add milestone": "+ 添加里程碑",
-    "+ Add row": "+ 添加一行",
-    "+ Cash entry": "+ 收付款项",
-    "+ Create entry": "+ 创建收付",
-    "+ New channel": "+ 新建渠道",
-    "+ New customer": "+ 新建客户",
-    "+ New project pricing": "+ 新增项目定价",
-    "+ Pricing line": "+ 计价行",
-    "+ Signed project": "+ 签约项目",
-    ", reverse it first": "，需先冲正",
-    ". Check the project and connection, then refresh.": "。请核对项目和连接后刷新。",
-    ". The rest was not submitted — review and try again.": "。其余未提交，请核对后再操作。",
-    "1 member added": "已添加 1 名成员",
-    "1 requirement": "1 项需求",
-    "100.00% (open items)": "100.00%（有未结）",
-    "1–30 days": "1–30 天",
-    "31–60 days": "31–60 天",
-    "61–90 days": "61–90 天",
-    "90+ days": "90 天以上",
-    "A channel with this name already exists": "已存在同名渠道",
-    "A customer with this name already exists": "已存在同名客户",
-    "A member cannot be added to the same organization twice": "同一组织不能重复添加成员",
-    "A project with the same name already exists for this customer": "该客户下已存在同名项目",
-    "A project with this name already exists under this customer": "该客户下已存在同名项目",
-    "Accepted": "已验收",
-    "Account": "科目",
-    "Account link missing": "科目关联缺失",
-    "Account structure": "科目结构",
-    "Actions": "操作",
-    "Active": "正常",
-    "Actual net inflow": "实际净流入",
-    "Add": "添加",
-    "Add a task under \"": "在「",
-    "Add at least one sub-item and unit price": "请至少添加一条计费子项和单价",
-    "Add defect": "添加缺陷",
-    "Add detail": "添加明细",
-    "Add entry": "添加收付",
-    "Add failed": "添加失败",
-    "Add failed:": "添加失败：",
-    "Add member": "添加成员",
-    "Add members in bulk": "批量新增成员",
-    "Add members to this organization first": "请先给该组织添加成员",
-    "Add milestone": "添加里程碑",
-    "Add milestone and tasks": "新增里程碑及其任务",
-    "Add pricing row": "添加计价行",
-    "Add requirement to current project": "在当前项目下新增需求",
-    "Add row": "添加一行",
-    "Add signed project": "引入签约项目",
-    "Add task": "添加任务",
-    "Add to pricing list": "加入待定价列表",
-    "Added": "已添加",
-    "Added \"": "已添加「",
-    "Added and saved": "已新增并保存",
-    "Added ·": "已添加 ·",
-    "Adding project…": "引入中…",
-    "Adding…": "添加中…",
-    "Aging profile": "账龄分布",
-    "All": "全部",
-    "All organization units": "全部组织单元",
-    "All organizations": "全部组织",
-    "All plans are already in task progress — nothing left to import. Add more on the project plan page.": "该项目计划已全部进入任务进度，没有待处理的条目。可到项目计划页继续添加计划。",
-    "All projects": "全部项目",
-    "All tasks": "全部任务",
-    "Already exists": "已存在",
-    "Amount": "金额",
-    "Amount exceeds": "金额超额",
-    "Amount must be greater than 0": "金额必须大于 0",
-    "App": "应用",
-    "April": "4月",
-    "At least one app is required": "至少需要一个应用",
-    "At least one field is required": "至少需要一个字段",
-    "At least one table is required": "至少需要一张表",
-    "August": "8月",
-    "Avatar": "头像",
-    "Back": "上一步",
-    "Back to projects": "返回项目列表",
-    "Bar color shows task status": "主体颜色表示任务状态",
-    "Basic info": "基本信息",
-    "Basics": "基础信息",
-    "Batch create": "批量创建",
-    "Belongs to": "所属",
-    "Billed": "已开票",
-    "Billing item": "计费项",
-    "Billing item ID": "计费项 ID",
-    "Billing item ID and name are required": "初始化配置的计费项 ID 和名称必填",
-    "Billing item name": "计费项名称",
-    "Billing item name, e.g. Product development - development service": "计费项名称，如 产品开发-开发服务",
-    "Billing item ·": "计费项 ·",
-    "Billing item · Sub item": "计费项 · 计费子项",
-    "Billing item · Sub-item": "计费项 · 计费子项",
-    "Billing sub-item": "计费子项",
-    "Blank = unscheduled; import uses the day-1 date": "留空＝未排期；导入时该端取第 1 天日期",
-    "Board guide": "看板说明",
-    "Bulk add": "批量添加",
-    "Bulk import plans": "批量导入计划",
-    "Business Analysis": "经营分析",
-    "Business Overview": "经营全景",
-    "Business overview": "经营总览",
-    "CNY": "元",
-    "Can only drop into a status column:": "只能拖到状态列：",
-    "Cancel": "取消",
-    "Card info": "卡片信息",
-    "Cards": "卡片",
-    "Cash In / Out": "实收实付",
-    "Cash entries": "收付款项",
-    "Cash type": "收付类型",
-    "Change milestone name": "修改里程碑名称",
-    "Change the due date": "修改截止日",
-    "Changed here only (row not saved)": "已改本页（该行尚未落库）",
-    "Channel": "渠道",
-    "Channel management": "渠道管理",
-    "Channel name": "渠道名称",
-    "Channel name cannot be empty": "渠道名称不能为空",
-    "Channel saved": "已保存渠道",
-    "Channels & Customers": "渠道与客户",
-    "Check billing sub-items and unit prices row by row": "逐行核对计费子项与单价",
-    "Check details above to add them one by one": "勾选上方明细，逐条加入收付款项",
-    "Check pricing ID, flow direction, quantity and due date": "请核对定价 ID、收支方向、数量和截止日",
-    "Check tasks below to add defects; you can check several tasks in a row": "勾选下方任务即可添加缺陷，可对多个任务连续勾选",
-    "Checked items are imported; uncheck to skip": "勾选即导入；取消勾选可跳过这条",
-    "Checking changes in the current project…": "正在核对当前项目的改动…",
-    "Chinese": "中文",
-    "Chinese (source)": "中文（原文）",
-    "Choose features": "选择特性",
-    "Choose file": "选择文件",
-    "Claim": "认领",
-    "Claim failed:": "认领失败：",
-    "Claim receipts and payments": "认领实收实付",
-    "Clear": "清空",
-    "Clear current selection": "清空当前勾选",
-    "Clear requirements": "清空需求",
-    "Clear selected": "清空已选",
-    "Clear selection": "取消选择",
-    "Cleared": "已结清",
-    "Click + at top right to add a signed project": "点击右上角 + 引入签约项目",
-    "Click a defect status tag to cycle it: Not started → In progress → Done. Accepted defects are not listed.": "点击缺陷状态标签可循环切换状态：待启动 → 处理中 → 已完成。已验收的缺陷不在列表中。",
-    "Click a task on the left to add a defect — repeat across tasks in one round. Project, status and owner are linked automatically.": "点击左侧任务即可追加缺陷，可对多个任务连续添加；项目、状态与负责人由系统关联。",
-    "Click a timeline cell to set start/end dates": "点击时间轴单元格设置开始/结束日期",
-    "Click anywhere to add a task under \"": "点击任意位置在「",
-    "Click to change status": "点击修改状态",
-    "Click to change status →": "点击切换状态 →",
-    "Click to change the due date": "点击修改截止日",
-    "Click to edit the project": "点击编辑项目",
-    "Click to open task details": "点击查看任务详情",
-    "Click to toggle": "点击切换",
-    "Close": "关闭",
-    "Close import plan": "关闭导入计划",
-    "Close levels": "关闭分级",
-    "Close this page in the host window": "请在宿主窗口中关闭本页",
-    "Closed": "已结束",
-    "Code": "代号",
-    "Collapse": "收起",
-    "Collapse entries": "收起流水",
-    "Collapse milestone": "收起该里程碑",
-    "Collection rate": "回款率",
-    "Columns: milestone, task, points, start day, end day (last three optional)": "列：里程碑、任务、估点、第几天开始、第几天结束（后三列可留空）",
-    "Columns: milestone, task, role, points, start day, end day (role and last three optional)": "列：里程碑、任务、角色、估点、第几天开始、第几天结束（角色和后三列可留空）",
-    "Completed": "已完成",
-    "Config": "配置",
-    "Config saved; other pages apply it next time they open": "配置已保存，其他页面下次打开生效",
-    "Config was changed elsewhere — refresh before saving": "配置已被其他操作修改，请刷新页面后再保存",
-    "Config was changed elsewhere — refresh before syncing": "配置已被其他操作修改，请刷新页面后再同步",
-    "Confirm": "确认",
-    "Confirm action": "确认操作",
-    "Confirm add": "确认添加",
-    "Confirm and write": "确定并写入",
-    "Confirm bulk add": "确认批量添加",
-    "Confirm claim": "确认认领",
-    "Confirm create": "确认创建",
-    "Confirm delete": "确认删除",
-    "Confirm import": "确认导入",
-    "Confirm registration": "确认登记",
-    "Confirm removal": "确认移除",
-    "Confirm signing": "确认签约",
-    "Connected": "已连接",
-    "Connected ·": "已连接 ·",
-    "Connected · ready to create and correct": "已连接 · 可创建与修正",
-    "Connected · ready to create entries": "已连接 · 可创建收付",
-    "Connected · ready to view and add": "已连接 · 可查看与新增",
-    "Connecting…": "连接中…",
-    "Connection error": "连接异常",
-    "Connector identifier.": "连接器标识。",
-    "Contact": "联系人",
-    "Could not confirm a unique project ID — check again shortly": "未能确认唯一的项目编号，请稍后核对",
-    "Could not confirm a unique project ID; try again later": "未能确认唯一的项目编号，请稍后重新查询",
-    "Create": "创建",
-    "Create a channel in channel management first": "请先在渠道管理中新建渠道",
-    "Create an organization in organization management first": "请先在组织管理中新建组织",
-    "Create an organization unit first": "请先创建组织单元",
-    "Create channel": "创建渠道",
-    "Create customer": "创建客户",
-    "Create defects to track them here": "创建缺陷后在这里跟踪",
-    "Create entry": "创建收付",
-    "Create receivable": "创建应收",
-    "Create todo": "创建待办",
-    "Created": "已创建",
-    "Created ·": "已创建 ·",
-    "Creating": "创建中",
-    "Creating the project…": "正在创建项目…",
-    "Creating…": "创建中…",
-    "Creation result unknown — reloading to verify": "创建结果未知，正在重新加载核对",
-    "Credentials missing": "缺少凭证",
-    "Credentials not loaded or row unsaved — changes stay on this page": "未加载凭证或该行未落库，改动仅在本页生效",
-    "Credentials not loaded — cannot delete platform records": "未加载凭证，无法删除平台记录",
-    "Credentials not loaded — cannot load process details": "未加载凭证，无法查询工序细项",
-    "Credentials not loaded — cannot write": "未加载凭证，无法写入",
-    "Credentials not loaded — cannot write to the platform": "未加载凭证，无法写入平台",
-    "Credentials not loaded — changes stay on this page": "未加载凭证，改动仅在本页生效",
-    "Credentials not loaded — changes stay on this page (nothing is written)": "未加载凭证，改动仅在本页生效（未写入平台）",
-    "Credentials not loaded — new rows stay on this page": "未加载凭证，新增仅在本页生效",
-    "Customer": "客户",
-    "Customer created ·": "已完成客户创建 ·",
-    "Customer management": "客户管理",
-    "Customer name": "客户名称",
-    "Customer name cannot be empty": "客户名称不能为空",
-    "Customer requirement": "客户需求",
-    "Customer status": "客户状态",
-    "Customer status switched to \"": "客户状态已切换为「",
-    "Customer status update result unknown — reloading to verify": "客户状态修改结果未知，正在重新加载核对",
-    "Customer unknown": "客户未知",
-    "Dark": "深色",
-    "Data Service": "数据服务",
-    "Data did not load fully — refresh to verify": "数据未加载完整，请刷新核对",
-    "Data is loading, try again later": "数据加载中，请稍后再试",
-    "Data page": "数据页面",
-    "Date": "日期",
-    "Date for day 1": "第 1 天对应日期",
-    "Dates": "起止日期",
-    "Dates:": "起止日期：",
-    "Day": "第几天",
-    "Deadline": "到期日",
-    "December": "12月",
-    "Default billing item ID for new projects and pricing; also used on customer cards and the project page.": "新项目、新定价使用的默认计费项 ID，会同步到客户项目卡片和项目管理页。",
-    "Defect": "缺陷",
-    "Defect ID": "缺陷ID",
-    "Defect board": "缺陷管理看板",
-    "Defect cannot be empty": "缺陷不能为空",
-    "Defect details": "缺陷详情",
-    "Defect drafts": "缺陷明细",
-    "Defect status update failed:": "缺陷状态更新失败：",
-    "Defect switched to \"": "缺陷已切换为「",
-    "Defects": "缺陷",
-    "Delete": "删除",
-    "Delete \"": "删除\"",
-    "Delete failed": "删除失败",
-    "Delete failed (": "删除失败（",
-    "Delete failed:": "删除失败：",
-    "Delete organization": "删除组织",
-    "Delete plan": "删除计划",
-    "Delete records (": "删除记录（",
-    "Delete record…": "删除记录…",
-    "Delete requirement": "删除需求",
-    "Delete requirement \"": "删除需求\"",
-    "Delete task progress": "删除任务进度",
-    "Delete the requirement and its linked process details": "删除需求及其关联工序细项",
-    "Delete the requirement and its product features": "删除需求及其关联产品特性",
-    "Delete this defect": "删除这条缺陷",
-    "Delete this plan": "删除这条计划",
-    "Delete this row": "删除此行",
-    "Delete this todo": "删除这条待办",
-    "Deleted": "已删除",
-    "Deleted \"": "已删除「",
-    "Deleted requirement \"": "已删除需求\"",
-    "Deleted ·": "已删除 ·",
-    "Deleting": "删除中",
-    "Deleting \"": "正在删除\"",
-    "Deleting records…": "正在删除…",
-    "Deleting requirement \"": "正在删除需求\"",
-    "Deleting…": "删除中…",
-    "Deletion incomplete (": "删除未完成（",
-    "Delivery & Quality": "交付执行与质量",
-    "Delivery unit": "交付单元",
-    "Description": "描述",
-    "Design": "设计",
-    "Development": "开发",
-    "Difference": "差额",
-    "Discard the unsaved draft?": "放弃尚未提交的草稿？",
-    "Display name for the default billing item.": "默认计费项的展示名称。",
-    "Done": "完成",
-    "Double-click a timeline cell to set start/end dates": "双击时间轴单元格设置开始/结束日期",
-    "Double-click for the full editor; edit task and points inline; drag the bar to change dates": "双击可打开完整编辑框（含里程碑），也可直接改任务/估点；起止拖时间轴上的条",
-    "Double-click to change owner": "双击修改负责人",
-    "Double-click to change points": "双击修改估点",
-    "Double-click to change role": "双击修改角色",
-    "Double-click to change status": "双击修改状态",
-    "Double-click to edit": "双击编辑",
-    "Double-click to edit; leave blank for unscheduled": "双击编辑；留空表示未排期",
-    "Download template": "下载模板",
-    "Drag to move; stretch either end to resize": "拖动调整，两端拉伸",
-    "Drag to reorder": "拖动占位",
-    "Drag to reorder or move to another milestone": "拖动调整顺序或移入其他里程碑",
-    "Drop here to move tasks into \"": "拖到此处分组线可把任务移入「",
-    "Drop or choose a CSV / TSV / JSON file to preview and validate": "拖入或选择 CSV / TSV / JSON 文件，在此预览与校验",
-    "Due": "到期",
-    "Due date": "截止日",
-    "Due date is required": "到期日必填",
-    "Due date saved": "已保存截止日",
-    "Due day": "截止天",
-    "Duplicate pricing IDs — check the pricing standard first": "存在重复定价 ID，请先核对定价标准",
-    "Duplicate sub item": "计费子项重复",
-    "Each row shows one owner's defects and each column is a status. Drag cards to change status; a failed save returns the card. The owner comes from the linked task. Filter by project or create a defect at top right.": "每行显示一位负责人的缺陷，每列对应一个状态。拖动卡片可更新状态，保存失败时卡片会回到原位。负责人由关联任务决定。右上角可按项目筛选或创建缺陷。",
-    "Edit": "编辑",
-    "Edit channel": "编辑渠道",
-    "Edit customer": "编辑客户",
-    "Edit inline; press Enter or click away to save": "可直接修改；回车或点别处即保存",
-    "Edit member": "编辑成员",
-    "Edit organization": "编辑组织",
-    "Edit plan": "编辑计划",
-    "Edit pricing details": "编辑定价明细",
-    "Edit project": "编辑项目",
-    "Edit requirement": "编辑需求",
-    "Edit task": "编辑任务",
-    "Empty": "空",
-    "Empty status": "空状态",
-    "End": "结束",
-    "End date": "结束日期",
-    "End date cannot be earlier than start date": "结束日期不能早于开始日期",
-    "End day": "第几天结束",
-    "End day cannot be earlier than start day": "第几天结束不能早于开始",
-    "End day is earlier than start": "第几天结束早于开始",
-    "End day must be an integer ≥ 1, or blank": "第几天结束须为 ≥1 的整数，或留空",
-    "Engaging": "对接中",
-    "English": "英文",
-    "English name": "英语名称",
-    "Enter a project name": "请输入项目名称",
-    "Enter a unit price and press Enter to add the next line": "填写单价后按回车，继续录入下一行",
-    "Enter an organization code": "请输入组织代号",
-    "Enter an organization name": "请输入组织名称",
-    "Enter milestone": "输入里程碑",
-    "Enter milestone name": "请输入里程碑名称",
-    "Enter organization name": "填写组织名称",
-    "Enter sub item name": "输入子项名称",
-    "Enter the date for day 1": "请填写第 1 天对应日期",
-    "Enter the member name and ID": "请填写成员姓名和 ID",
-    "Enter the project name": "请输入项目名称",
-    "Enter the sub-item": "请输入计费子项",
-    "Enter todo text": "输入待办内容",
-    "Entry": "流水",
-    "Exceeds remaining": "超过剩余",
-    "Existing plans": "已有计划",
-    "Expand": "展开",
-    "Expand entries": "展开流水",
-    "Expand milestone": "展开该里程碑",
-    "Expense": "支出",
-    "Export": "导出",
-    "Export pending data": "导出待提交数据",
-    "Failed to create the project:": "创建项目失败：",
-    "Failed to create:": "创建失败：",
-    "Failed to delete": "删除失败",
-    "Failed to load organization data:": "组织数据加载失败：",
-    "Failed to load pricing:": "定价加载失败：",
-    "Failed to load project data:": "读取项目数据失败：",
-    "Failed to load project list:": "项目列表加载失败：",
-    "Failed to load project plan:": "读取项目计划失败：",
-    "Failed to load signed projects": "签约项目加载失败",
-    "Failed to load — reopen the form": "加载失败，请重新打开表单",
-    "Failed to load:": "加载失败：",
-    "Failed to query linked process details:": "查询关联工序细项失败：",
-    "Failed to read file": "读取文件失败",
-    "Failed to refresh:": "刷新失败：",
-    "Failed to save schedule:": "保存排期失败：",
-    "Failed:": "失败：",
-    "Failed: reverted": "失败：已回滚",
-    "February": "2月",
-    "Field": "字段",
-    "File is empty or has no parseable table": "文件为空或无法解析出表格",
-    "Fill in": "填写",
-    "Fill in all project details": "请完整填写项目信息",
-    "Fill in at least one row": "请至少填写一行",
-    "Fill in multiple rows at once; blank rows are ignored": "可一次填写多行，空行自动忽略",
-    "Fill in task, severity, defect and description only; project, status and owner are linked automatically.": "只填写任务、级别、缺陷与描述；项目、状态、负责人由系统关联。",
-    "Fill in the billing sub-item, quantity and due date": "请填写计费子项、数量与截止日",
-    "Fill in the following; the name is required and unique.": "填写以下信息，名称必填且唯一。",
-    "Fill in the sub-item": "请填写计费子项",
-    "Fill in the todo; no #, quotes or angle brackets": "请填写待办，不能含 #、英文引号或尖括号",
-    "Filter by organization unit": "按组织单元筛选",
-    "Filter organizations": "筛选组织",
-    "Filter projects": "筛选项目",
-    "Finance & Operations": "财务与经营",
-    "Finance pages are limited to SPMP": "财务页面仅允许访问 SPMP",
-    "First visit loads all plans for this project (about 1–2 s)": "首次进入需读取该项目全部计划，约 1–2 秒",
-    "Fix the highlighted todos — nothing was submitted": "请修正标出的待办，尚未提交",
-    "Flow type": "收支类型",
-    "Flow type missing or invalid — check receivables and payables first": "收支类型缺失或无效，请先核对应收应付",
-    "Form": "表单",
-    "Fri": "五",
-    "Function block": "功能区块",
-    "Gantt": "甘特图",
-    "Gateway connection dropped — write result unknown, refresh to verify": "网关连接中断，写入结果未知，请刷新核对",
-    "Gateway returned non-JSON (HTTP": "网关返回非 JSON（HTTP",
-    "Generating": "生成中",
-    "Generating ID": "编号生成中",
-    "Global Config": "全局配置",
-    "Go to today": "定位到今天",
-    "Group": "组",
-    "Grouped by due date": "按截止日归集",
-    "Grouped by milestone": "按里程碑分组",
-    "High": "高",
-    "High risk": "高风险",
-    "Import failed:": "导入失败：",
-    "Import finished:": "导入完成：",
-    "Import plan": "导入计划",
-    "Import project": "引入项目",
-    "Import steps": "导入步骤",
-    "Import to task progress": "导入到任务进度",
-    "Import to task progress (": "导入到任务进度（",
-    "Imported": "导入成功",
-    "Importing": "导入中",
-    "Importing 0/": "导入中 0/",
-    "Importing…": "导入中…",
-    "In": "收",
-    "In progress": "进行中",
-    "Includes today · cumulative · excludes overdue": "含今天 · 累计 · 不含逾期",
-    "Income": "收入",
-    "Inherited from the parent — no relation ID needed": "上级自动继承，无需填写关联 ID",
-    "Inherited from the parent — no relation ID needed; fill in multiple rows at once; blank rows are ignored": "上级自动继承，无需填写关联 ID；可一次填写多行，空行自动忽略",
-    "Initializing…": "初始化…",
-    "Integer ≥ 1 or blank": "须为 ≥1 的整数或留空",
-    "Integer ≥ 1, or blank for unscheduled": "须为 ≥1 的整数，留空表示未排期",
-    "Invalid amount:": "金额无效：",
-    "Invalid gateway response (HTTP": "网关响应异常（HTTP",
-    "Issue severity": "问题级别",
-    "Issued": "已下发",
-    "JSON has no array data (supports [{milestone, task, ...}] or {rows: [...]})": "JSON 里没有数组数据（支持 [{里程碑,任务,...}] 或 {rows:[...]}）",
-    "January": "1月",
-    "Japanese": "日语",
-    "Japanese name": "日语名称",
-    "Joined": "已加入",
-    "July": "7月",
-    "June": "6月",
-    "Korean": "韩语",
-    "Korean name": "韩语名称",
-    "Language": "语言",
-    "Language code not supported for languages:": "不支持的界面语言代码：",
-    "Language code not supported for option languages:": "不支持的枚举语言代码：",
-    "Language must be Chinese or English": "语言仅支持中文或英文",
-    "Language name must be a string": "多语种名称须为字符串",
-    "Language switched to": "已切换语言：",
-    "Language switched to Chinese; save and refresh to apply": "语言已切换为「中文」，保存后刷新页面生效",
-    "Language switched to English; save and refresh to apply": "语言已切换为「英文」，保存后刷新页面生效",
-    "Languages": "多语种",
-    "Launch": "上线",
-    "Leave blank for unscheduled": "留空表示未排期",
-    "Left stripe shows risk level": "左端色条表示风险等级",
-    "Level": "级别",
-    "Light": "浅色",
-    "Link a pricing line first": "必须关联一条定价标准",
-    "Link to a receivable or payable line": "挂到应收应付行",
-    "Linked billing item": "关联计费项",
-    "Linked pricing": "关联定价",
-    "Linked to": "已关联",
-    "Load failed.": "加载失败。",
-    "Loading billing sub-items…": "正在加载计费子项…",
-    "Loading organization members…": "正在读取组织成员…",
-    "Loading project data…": "正在读取项目数据…",
-    "Loading project plan…": "正在读取项目计划…",
-    "Loading requirements and process items…": "正在读取需求与工序细项…",
-    "Loading requirements and product features…": "正在读取需求与产品特性…",
-    "Loading tasks for \"": "正在读取「",
-    "Loading…": "加载中…",
-    "Low": "低",
-    "Maintain billing items, sub-items and unit prices per signed project": "按签约项目维护计费项、计费子项与单价",
-    "Manage project receivables and payables": "管理项目的应收应付款项",
-    "Maps member names to platform open_ids; used for todo dispatch and owner picking.": "成员姓名与平台用户 open_id 的映射，用于待办派发和负责人选择。",
-    "March": "3月",
-    "May": "5月",
-    "Medium": "中",
-    "Medium risk": "中风险",
-    "Member": "成员",
-    "Member ID": "成员 ID",
-    "Member added:": "已添加成员：",
-    "Member name": "成员姓名",
-    "Member name and ID cannot be empty": "成员名称和 ID 不能为空",
-    "Member removed": "已移除成员",
-    "Member removed:": "已移除成员：",
-    "Member updated": "已更新成员",
-    "Members": "成员管理",
-    "Metadata": "元数据",
-    "Milestone": "里程碑",
-    "Milestone name": "里程碑名称",
-    "Milestone name cannot be empty": "里程碑名称不能为空",
-    "Missing billing sub-item": "缺少计费子项",
-    "Missing billing sub-items": "缺少计费子项",
-    "Missing data rows": "缺少数据行",
-    "Missing field mapping": "缺少字段映射",
-    "Missing field type": "缺少字段类型",
-    "Missing ledger ID; cash entries cannot be registered": "缺少记账 ID，不能登记收付",
-    "Missing local credentials timus-cred.js": "缺少本机凭证 timus-cred.js",
-    "Missing table ID": "缺少表 ID",
-    "Missing team_code": "缺少 team_code",
-    "Missing unit price": "缺少单价",
-    "Module": "模块",
-    "Module structure": "模块结构",
-    "Mon": "一",
-    "Month": "月",
-    "Monthly": "月度",
-    "Monthly cash flow": "月度收支",
-    "More": "更多",
-    "Moved \"": "已移动「",
-    "Name": "名称",
-    "Name cannot be empty": "姓名不能为空",
-    "Net difference": "收支差额",
-    "Network interrupted — write result unknown, refresh to verify": "网络中断，写入结果未知，请刷新核对",
-    "Network unreachable": "网络不可达",
-    "New": "新建",
-    "New billing item ID": "新计费项 ID",
-    "New billing item name": "新计费项名称",
-    "New channel": "新建渠道",
-    "New customer": "新建客户",
-    "New defect": "创建缺陷",
-    "New member": "新增成员",
-    "New member ID": "新成员 ID",
-    "New member name": "新成员姓名",
-    "New milestone": "新里程碑",
-    "New organization": "新建组织",
-    "New plan": "新增计划",
-    "New project pricing": "新增项目定价",
-    "New receivable": "创建应收",
-    "New record (not yet saved)": "新增记录（尚未写入平台）",
-    "New tasks go to the Task progress table with status \"Not started\"; leave the owner blank to assign inline later.": "新任务写入「任务进度」表，初始状态为「未启动」，负责人留空可后续在行内指派。",
-    "New tasks go to the Task progress table with status \"Product\"; leave the owner blank to assign inline later.": "新任务写入「任务进度」表，初始状态为「产品」，负责人留空可后续在行内指派。",
-    "New todo": "新增待办",
-    "Next": "下一步",
-    "Next month": "下个月",
-    "Next week": "后一周",
-    "Next year": "下一年",
-    "Next ·": "下一步 ·",
-    "No ID": "未编号",
-    "No SingleSelect fields": "暂无 SingleSelect 字段",
-    "No account details for this year": "该年度没有科目明细",
-    "No active signed projects": "没有进行中的签约项目",
-    "No billing items available": "还没有可用的计费项",
-    "No billing items for this project yet; add them in the previous step": "此项目暂无定价子项，请先在上一步添加计费子项",
-    "No billing sub-item": "未填计费子项",
-    "No cash entries yet": "暂无收付流水",
-    "No cash entries yet — click \"Create entry\" at top right.": "暂无收付记录，点击右上角「创建收付」生成一条。",
-    "No cash records yet.": "暂无收付记录。",
-    "No changes": "没有改动",
-    "No changes to \"": "无变更：",
-    "No contract projects available to import": "没有可引入的签约项目",
-    "No customer linked": "未关联客户",
-    "No customers": "暂无客户",
-    "No customers yet — click \"+ New customer\" at top right to start": "还没有客户 · 点右上角「+ 新建客户」开始",
-    "No data": "暂无数据",
-    "No data for this project": "该项目下暂无数据",
-    "No data under the parent": "该上级下暂无数据",
-    "No defects": "暂无缺陷",
-    "No delivery unit assigned": "未分配交付单元",
-    "No delivery units": "暂无交付单元",
-    "No details for this date.": "该日期下暂无明细。",
-    "No details for this filter.": "该筛选下暂无明细。",
-    "No details.": "没有明细。",
-    "No due date": "无截止日",
-    "No due date · all": "未填截止日 · 全部",
-    "No entry ID": "无流水ID",
-    "No file selected (you can also drop one here)": "未选择文件（也可拖入到这里）",
-    "No importable plans selected": "未勾选任何可导入的计划",
-    "No ledger ID": "无记账ID",
-    "No matching organization": "未找到匹配的组织",
-    "No matching projects": "没有匹配的项目",
-    "No matching projects · try another keyword": "没有匹配的项目 · 试试换个关键词",
-    "No matching receivable or payable": "找不到对应收付款项",
-    "No matching receivable/payable line; cannot reverse": "找不到对应应收应付行，无法冲正",
-    "No matching requirements": "没有匹配的需求",
-    "No matching results": "没有匹配的结果",
-    "No matching tables": "没有匹配的表",
-    "No matching tasks": "没有匹配的任务",
-    "No matching-direction entries": "无同方向的记账记录",
-    "No members": "暂无成员",
-    "No members added yet": "暂未添加成员",
-    "No members found": "未找到成员",
-    "No members match the current filter": "当前筛选条件下没有成员",
-    "No members yet; click \"Add member\" at top right": "还没有成员，点击右上角「添加成员」",
-    "No milestone": "未分里程碑",
-    "No milestone set": "未设置里程碑",
-    "No open defects for this task": "该任务暂无未验收缺陷",
-    "No options": "暂无选项",
-    "No organization": "未关联组织",
-    "No organizations yet — click \"New organization\" to start.": "暂无组织，点击「新建组织」开始。",
-    "No organizations yet; click \"New organization\" to start.": "暂无组织，点击「新建组织」开始。",
-    "No outstanding items": "暂无未结款项",
-    "No partner channels yet — click \"+ New channel\" at top right to start": "还没有合作渠道 · 点右上角「+ 新建渠道」开始",
-    "No payment records": "暂无付款记录",
-    "No payment records yet; register the first one below.": "暂无付款记录，可在下方登记第一笔。",
-    "No plan for this project yet — click \"+ Add milestone\" below to add milestones and tasks, or use \"Import plan\" to bring in step items.": "该项目暂无计划 —— 点击下方「+ 添加里程碑」新增里程碑和任务，或「导入计划」从工序细项带入。",
-    "No plan for this project yet — click \"Add milestone\" to create a milestone and task, or \"Import plan\" to bring in process details.": "该项目暂无计划 —— 点击右上角「添加里程碑」新增里程碑和任务，或「导入计划」从工序细项带入。",
-    "No plans": "暂无计划",
-    "No plans yet — add plans on the project plan page, then come back to import.": "该项目暂无计划：请先到项目计划页添加计划，再回来批量导入。",
-    "No plans yet — click \"Add milestone\" at top right, or \"Import plan\" to bring in product features.": "该项目暂无计划 —— 点击右上角「添加里程碑」新增里程碑和任务，或「导入计划」从产品特性带入。",
-    "No pricing details yet · click \"+ Add pricing row\" at top right to start": "该项目还没有定价明细 · 点右上角「+ 添加计价行」开始配置",
-    "No pricing details yet — use \"+ Add detail\" at top right to enter sub items and unit prices.": "该项目还没有定价明细，点击右上角「+ 添加明细」录入计费子项和单价。",
-    "No pricing for this project yet; add it on the Project pricing page": "此项目暂无定价，请先到「项目定价」添加",
-    "No process details linked to this requirement.": "该需求下暂无关联的工序细项。",
-    "No process details selected to add": "未选择可添加的工序细项",
-    "No product features linked to this requirement.": "该需求下暂无关联的产品特性。",
-    "No project": "未填项目",
-    "No project details for this year": "该年度没有项目明细",
-    "No project selected": "未选项目",
-    "No projects yet — click \"New project pricing\" at top right to start.": "暂无项目，点击右上角「新增项目定价」开始配置。",
-    "No receipt records": "暂无收款记录",
-    "No receipt records yet; register the first one below.": "暂无到账记录，可在下方登记第一笔。",
-    "No receivables or payables yet.": "暂无应收应付明细。",
-    "No records yet — create one first": "暂无可选记录，请先创建",
-    "No reference no.": "无流水号",
-    "No role": "未设置角色",
-    "No signed projects yet": "还没有签约项目",
-    "No signed projects yet · click \"+ Signed project\" at top right to start": "还没有签约项目 · 点右上角「+ 签约项目」开始",
-    "No signed projects yet · click \\\"+ Signed project\\\" at top right to start": "还没有签约项目 · 点右上角「+ 签约项目」开始",
-    "No signed projects yet · sign projects in Project first": "还没有签约项目 · 先到项目管理签约",
-    "No task progress for this project, and no organization members.": "该项目暂无任务进度，也没有组织成员。",
-    "No task progress yet. Click \"Import plan\" at top right to import from the project plan.": "该项目暂无任务进度。点右上角「导入计划」从项目计划批量导入。",
-    "No task progress yet; failed to load organization members.": "暂无任务进度，组织成员读取失败。",
-    "No task records to delete": "没有可删除的任务记录",
-    "No tasks": "暂无任务",
-    "No tasks available in this project": "当前项目暂无可选任务",
-    "None at level": "该级别暂无",
-    "Normal": "正常",
-    "Not accepted": "未验收",
-    "Not accepted:": "未验收：",
-    "Not due": "未到期",
-    "Not filled": "未填",
-    "Not issued": "未下发",
-    "Not priced": "未定价",
-    "Not set": "未设置",
-    "Not started": "待启动",
-    "Note": "备注",
-    "Note (optional)": "备注（选填）",
-    "Nothing changed": "没有改动",
-    "November": "11月",
-    "October": "10月",
-    "One-line defect summary": "一句话描述缺陷",
-    "Only SPMP is allowed": "仅允许访问 SPMP",
-    "Only deletes records in the Task progress table. Project plans and related defects are not deleted. This cannot be undone.": "仅删除「任务进度」表记录，不会删除「项目计划」与关联的「缺陷问题」记录；删除后不可恢复。",
-    "Only task progress is deleted. This cannot be undone.": "仅删除任务进度，不可恢复",
-    "Open defects": "未关闭缺陷",
-    "Open this page from Carly's local management entry": "请从 Carly 的本机管理入口打开此页面",
-    "Option": "选项",
-    "Option cannot be empty": "选项不能为空",
-    "Option language name must be a string": "选项多语种名称须为字符串",
-    "Option languages contain an unregistered option list:": "枚举语言包含未登记的选项列表：",
-    "Option languages contain an unregistered option:": "枚举语言包含未登记的选项：",
-    "Option list": "枚举列表",
-    "Optional": "选填",
-    "Options": "枚举选项",
-    "Organization": "组织",
-    "Organization code": "组织代号",
-    "Organization code / name": "组织代号 / 名称",
-    "Organization created": "已新建组织",
-    "Organization deleted": "已删除组织",
-    "Organization management": "组织管理",
-    "Organization name": "组织名称",
-    "Organization unit": "组织单元",
-    "Organization updated": "已更新组织",
-    "Original ledger ID": "原记账 ID",
-    "Original organization no longer exists — check the member's organization first": "原组织不存在，请先核对成员归属",
-    "Other": "另有",
-    "Out": "付",
-    "Outstanding": "未结",
-    "Over": "超额",
-    "Overdue details": "逾期明细",
-    "Overdue to pay": "逾期未付",
-    "Overdue to receive": "逾期未收",
-    "Overdue unsettled": "逾期未结",
-    "Overpaid": "已超付",
-    "Overpaid/overreceived": "超额收付",
-    "Overreceived": "已超收",
-    "Owner": "负责人",
-    "Owner ID": "负责人ID",
-    "Owner missing": "归属缺失",
-    "Owning project": "所属项目",
-    "Page navigation": "页面导航",
-    "Page session expired — reloading": "页面会话已过期，正在刷新",
-    "Pagination is incomplete — refresh to verify": "分页未完成，请刷新核对",
-    "Paid": "实付",
-    "Parent": "所属",
-    "Parse failed:": "解析失败：",
-    "Partial payment": "部分付",
-    "Partial receipt": "部分收",
-    "Partially saved — check and complete on the Pricing / Receivable pages": "部分已保存，请到定价/应收页核对补齐",
-    "Pay ·": "付 ·",
-    "Payable": "应付",
-    "Payable amount": "应付金额",
-    "Payable open": "应付未完成",
-    "Payable payments": "应付付款",
-    "Payables": "应付款项",
-    "Payment": "付款",
-    "Payment details": "付款明细",
-    "Payment rate": "付款率",
-    "Payment records": "付款记录",
-    "Pending": "待处理",
-    "Pending confirmation": "待确认",
-    "Pick a milestone first (its plans are selected by default)": "先选中所属里程碑（选中后默认全选）",
-    "Pick a task on the left, then add multiple defects for it on the right. Project, status and owner are linked automatically.": "左侧选择一个任务，右侧可为该任务连续添加多条缺陷；项目、状态与负责人由系统关联。",
-    "Pin": "固定",
-    "Pin page navigation": "固定页面导航",
-    "Plan actions": "计划操作",
-    "Plan count": "计划条数",
-    "Plan details": "计划明细",
-    "Planning & Scheduling": "计划排期",
-    "Plans took": "计划用时",
-    "Please enter": "请输入",
-    "Please enter a sub item": "请填写计费子项",
-    "Please enter open_id": "请填写 open_id",
-    "Please enter the channel name": "请填写渠道名称",
-    "Please enter the contact": "请填写联系人",
-    "Please enter the customer name": "请填写客户名称",
-    "Please enter the project name": "请填写项目名称",
-    "Please enter todo text": "请输入待办内容",
-    "Please select": "请选择",
-    "Please select a due date": "请选择截止日",
-    "Please select a sub item": "请选择计费子项",
-    "Points": "估点",
-    "Points (optional)": "估点（选填）",
-    "Points is not a non-negative number": "估点不是非负数字",
-    "Points must be a non-negative number": "估点必须是非负数字",
-    "Points must be a positive number": "估点须为正数",
-    "Points must be greater than 0 and within range after rounding to two decimals": "估点保留两位后须大于 0 且在有效范围内",
-    "Press Enter after the unit price to add the next row": "填完单价回车自动加下一行",
-    "Previous month": "上个月",
-    "Previous week": "前一周",
-    "Previous year": "上一年",
-    "Price later": "稍后定价",
-    "Priced": "已定价",
-    "Pricing": "项目定价",
-    "Pricing details": "定价明细",
-    "Pricing details added:": "定价明细已添加：",
-    "Pricing details saved": "已保存定价明细",
-    "Pricing line": "计价行",
-    "Pricing standard": "定价标准",
-    "Pricing standard details": "定价标准明细",
-    "Pricing without cash entries": "未发生收付的定价",
-    "Priority": "优先级",
-    "Process detail": "工序细项",
-    "Process detail status update failed:": "工序细项状态更新失败：",
-    "Product": "产品",
-    "Product development - development service": "产品开发-开发服务",
-    "Product feature": "产品特性",
-    "Product → Design → Dev → Test → Launch": "产品 → 设计 → 开发 → 测试 → 上线",
-    "Progress": "进度",
-    "Project": "项目",
-    "Project / requirement filter": "项目 / 需求筛选",
-    "Project ID": "项目ID",
-    "Project ID contains unsupported characters": "项目ID 含不支持的字符",
-    "Project Plan": "项目计划",
-    "Project and pricing saved, but no pricing ID matched \"": "项目与定价已保存，但未匹配到定价 ID「",
-    "Project and pricing saved, but receivable/payable fields are not configured": "项目与定价已保存，缺少应收应付款项字段配置",
-    "Project and pricing saved, but the": "项目与定价已保存，但",
-    "Project collection ranking": "项目回款排行",
-    "Project contribution": "项目经营贡献",
-    "Project created, but pricing \"": "项目已创建，但定价「",
-    "Project introduced:": "已引入项目：",
-    "Project management": "项目管理",
-    "Project name": "项目名称",
-    "Project name cannot be empty": "项目名称不能为空",
-    "Project name is required": "项目名称不能为空",
-    "Project payment ranking": "项目付款排行",
-    "Project plan": "项目计划",
-    "Project saved": "已保存项目",
-    "Project saved, but reload failed:": "项目已保存，但刷新失败：",
-    "Project saved, but reloading the list failed:": "项目已保存，但刷新列表失败：",
-    "Project status": "项目状态",
-    "Project status changed to \"": "项目状态已切换为「",
-    "Project status update result unknown; reloading to verify": "项目状态修改结果未知，正在重新加载核对",
-    "Project update result unknown; reloading": "项目修改结果未知，正在重新加载",
-    "Project ·": "项目 ·",
-    "Projected net difference": "预计收支差额",
-    "Projected net inflow": "预计净流入",
-    "Projected payments": "预计付款",
-    "Projected receipts": "预计收款",
-    "Projects with progress": "有进度项目",
-    "Public pool": "公海",
-    "Quality": "质量管理",
-    "Quality management": "质量管理",
-    "Quantity": "数量",
-    "Quantity must be greater than 0": "数量必须大于 0",
-    "Read-only mode — cannot create defects": "只读模式，无法创建缺陷",
-    "Read-only mode — cannot save": "只读模式，无法保存",
-    "Read-only · not connected to platform": "只读 · 未连接平台",
-    "Read-only · not connected to the platform": "只读 · 未连接平台",
-    "Read-only · timus-cred.js not found": "只读 · 未找到 timus-cred.js",
-    "Receipt": "到账",
-    "Receipt details": "到账明细",
-    "Receipt records": "收款记录",
-    "Receipts": "收款记录",
-    "Receivable": "应收",
-    "Receivable / Payable": "应收应付",
-    "Receivable amount": "应收金额",
-    "Receivable collections": "应收回款",
-    "Receivable open": "应收未完成",
-    "Receivable − Payable": "应收 − 应付",
-    "Receivables": "应收款项",
-    "Receive ·": "收 ·",
-    "Received": "实收",
-    "Received − Paid": "实收 − 实付",
-    "Reconcile cash entries, open balances and unclaimed flows by project": "按项目核对收付明细、未结余额和待认领流水",
-    "Reconcile cash entries, outstanding balances and unclaimed transactions by project": "按项目核对收付明细、未结余额和待认领流水",
-    "Record ID:": "记录 ID：",
-    "Record ID: ": "记录 ID：",
-    "Record receipt": "登记实收",
-    "Records": "记录",
-    "Register payment": "登记实付",
-    "Register receipt": "登记实收",
-    "Registered": "已登记",
-    "Regular": "正式",
-    "Reload after save failed:": "保存后刷新失败：",
-    "Reload projects": "重新加载项目",
-    "Remaining": "剩余",
-    "Remaining after registration": "登记后剩余",
-    "Remote metadata synced": "已同步远端元数据与业务数据",
-    "Remove": "移除",
-    "Remove from the list (front-end only; platform data is kept)": "从列表移除（仅前端不展示，不删除平台数据）",
-    "Remove member": "移除成员",
-    "Remove this row": "移除此行",
-    "Removed unsaved item \"": "已移除未保存项「",
-    "Reopen the customer and project page through Carly.": "请通过 Carly 重新打开客户与项目页面。",
-    "Request failed (": "请求失败（",
-    "Request timed out": "请求超时",
-    "Request timed out. The local page service may have restarted; reload or reopen the page with python3 -S runtime/open.py config.": "请求超时。本机页面服务可能已重启；请刷新页面，或重新运行 python3 -S runtime/open.py config 打开。",
-    "Required": "必填",
-    "Required, e.g. mobile login": "必填，例如：手机号登录",
-    "Requirement": "需求",
-    "Requirement breakdown board": "研发结构级联看板",
-    "Requirement created": "需求已创建",
-    "Requirement deleted": "需求已删除",
-    "Requirement deletion incomplete:": "需求删除未完成：",
-    "Requirement saved": "需求已保存",
-    "Response is not JSON (HTTP": "响应不是 JSON（HTTP",
-    "Result unknown": "结果未知",
-    "Retry": "重试",
-    "Reverse": "冲正",
-    "Reverse this": "冲正本笔",
-    "Reversed": "已冲正",
-    "Revert": "还原",
-    "Risk": "风险",
-    "Role": "角色",
-    "Role / Owner": "角色 / 负责人",
-    "Role name cannot be empty": "角色名不能为空",
-    "Role → ": "角色→",
-    "Rows": "行",
-    "S M T W T F S": "日一二三四五六",
-    "Sat": "六",
-    "Save": "保存",
-    "Save and continue": "保存并下一步",
-    "Save changes": "保存修改",
-    "Save config": "保存配置",
-    "Save details": "保存明细",
-    "Save failed": "保存失败",
-    "Save failed (": "保存失败（",
-    "Save failed for \"": "保存失败（",
-    "Save failed:": "保存失败：",
-    "Save this plan first, then check it": "先保存这条计划再勾选",
-    "Saved": "保存成功",
-    "Saved \"": "已保存「",
-    "Saved the schedule for \"": "已保存排期「",
-    "Saved, but reloading failed:": "已保存，但刷新失败：",
-    "Saving": "保存中",
-    "Saving payable item…": "正在保存应付款项…",
-    "Saving pricing": "定价保存中",
-    "Saving receivable item…": "正在保存应收款项…",
-    "Saving…": "保存中…",
-    "Schedule": "排期",
-    "Schedule TBD": "暂无排期",
-    "Scheduled": "排期",
-    "Search": "搜索",
-    "Search account / billing item": "搜索科目 / 计费项",
-    "Search channels": "搜索渠道",
-    "Search customers": "搜索客户",
-    "Search organization name, ID or owner": "搜索组织名称、编号或负责人",
-    "Search organizations": "搜索组织",
-    "Search project": "搜索项目",
-    "Search project / requirement / project ID": "搜索项目 / 需求 / 项目ID",
-    "Search project ID, account, sub item or entry ID": "搜索项目 ID、科目、计费子项或流水 ID",
-    "Search project ID, account, sub item or flow type": "搜索项目 ID、科目、计费子项或收支类型",
-    "Search project ID, billing item or sub item": "搜索项目 ID、计费项或计费子项",
-    "Search project or account": "搜索项目或科目",
-    "Search project or cash entry": "搜索项目或流水",
-    "Search project, ID or delivery unit": "搜索项目、编号、交付单元",
-    "Search project, customer or delivery unit": "搜索项目、客户、交付单元",
-    "Search projects": "搜索项目",
-    "Search table name": "搜索表名",
-    "Search tables": "搜索表",
-    "Search tasks": "搜索任务",
-    "Search tasks, modules, structures": "搜索任务、模块、结构",
-    "Select": "选择",
-    "Select (Shift for range; right-click to delete)": "选择（Shift 连选，右键可删除）",
-    "Select a billing item": "选择计费子项",
-    "Select a billing item, enter quantity and due date": "选择计费子项，填写数量与截止日",
-    "Select a billing sub-item": "请选择计费子项",
-    "Select a billing sub-item, enter quantity and due date (optional)": "选择计费子项，填数量与截止日（可跳过）",
-    "Select a channel": "选择渠道",
-    "Select a customer": "请选择客户",
-    "Select a delivery unit": "请选择交付单元",
-    "Select a due date": "请选择截止日",
-    "Select a matching-direction entry": "请选择同方向的记账记录",
-    "Select a member": "请选择成员",
-    "Select a pricing line": "选择一条定价标准",
-    "Select a project above first": "请先在上方选择项目",
-    "Select a project first": "请先选择项目",
-    "Select a project from the \"Signed project\" list at top left first": "请先从左上角「签约项目」下拉框选择项目",
-    "Select a project or create the first requirement first": "请先选择项目或创建首条需求",
-    "Select a project without pricing yet": "请选择尚未定价的项目",
-    "Select a signed project": "选择签约项目",
-    "Select a signed project first": "请先选择签约项目",
-    "Select a status": "请选择状态",
-    "Select a task": "请选择任务",
-    "Select a task on the left": "请选择左侧任务",
-    "Select a task on the left first": "请先从左侧选择任务",
-    "Select a valid organization": "请选择有效的组织",
-    "Select all": "全选",
-    "Select all / clear plan selection": "全选 / 取消全选当前项目计划",
-    "Select all / clear task selection": "全选 / 取消全选当前项目任务",
-    "Select all in this requirement": "全选本需求",
-    "Select all plans in this project": "全选当前项目计划",
-    "Select all requirements": "全选需求",
-    "Select all tasks in this project": "全选当前项目任务",
-    "Select an existing channel": "请选择已有渠道",
-    "Select an organization": "请选择组织",
-    "Select an organization unit": "请选择组织单元",
-    "Select an organization unit at top right first": "请先在右上角选择组织单元",
-    "Select an organization unit first": "请先选择组织单元",
-    "Select an organization unit with members and at least one todo": "请选择有成员的组织单元和至少一条待办",
-    "Select an owner": "请选择负责人",
-    "Select an owner from this organization": "请选择该组织的负责人",
-    "Select at least one process detail first": "请先选择至少一条工序细项",
-    "Select billing item": "选择计费项",
-    "Select members": "选择成员",
-    "Select or add a table": "请选择或新增一张表",
-    "Select the parent first": "请先选择上级",
-    "Select this milestone to select all of its plans": "选择该里程碑（单选），自动全选其下",
-    "Selected": "已选",
-    "Selected 0": "已选 0",
-    "Selected members share the role and type below.": "所选成员共用下方角色和类型。",
-    "Selected plans will be written to task progress. Pick the real date for \"day 1\"; unscheduled plans are saved with that date.": "把勾选的计划写入任务进度，请指定这批计划「第 1 天」对应的实际日期；未排期的计划按第 1 天日期落库。",
-    "Selected task actions": "已选任务操作",
-    "September": "9月",
-    "Session channel code (agentCode) for the Timus messaging API; default OTER.": "Timus 消息接口的会话通道标识（agentCode），默认 OTER。",
-    "Settings": "初始化配置",
-    "Settled": "已平",
-    "Settled — no balance to register": "已结清，无可登记余额",
-    "Severity": "级别",
-    "Share": "占比",
-    "Share of receivables and payables": "按应收与应付合计占比",
-    "Signed project": "签约项目",
-    "Signed projects": "签约项目",
-    "Signing & Pricing": "签约与定价",
-    "Signing complete": "签约完成",
-    "Signing progress": "签约进度",
-    "Single config entry:": "唯一配置入口：",
-    "Skipped:": "跳过：",
-    "Some columns did not load; cannot confirm descendants — deletion cancelled": "部分列数据未加载，无法确认下级，已取消删除",
-    "Source:": "原文：",
-    "Stage": "阶段",
-    "Start": "开始",
-    "Start date": "开始日期",
-    "Start day": "第几天开始",
-    "Start day must be an integer ≥ 1, or blank": "第几天开始须为 ≥1 的整数，或留空",
-    "Status": "状态",
-    "Status of \"": "状态：",
-    "Status saved, but reloading failed:": "状态已保存，但刷新失败：",
-    "Status update failed:": "状态更新失败：",
-    "Steps to reproduce, expected and actual result (optional)": "复现步骤、预期与实际结果（可留空）",
-    "Story points": "故事点",
-    "Structure design": "结构设计",
-    "Sub item": "计费子项",
-    "Sub-item \"": "计费子项「",
-    "Sub-item cannot be empty": "计费子项不能为空",
-    "Subcontract": "专业分包",
-    "Submission failed:": "提交失败：",
-    "Submission interrupted — check whether the project and pricing were saved first": "提交中断，请先核对项目与定价是否已保存",
-    "Submit failed — check the board, re-check and retry ·": "提交失败 — 请核对看板后重试 ·",
-    "Submit failed:": "提交失败：",
-    "Submitted, but reload failed. Check and try again.": "已提交，刷新失败。请核对后再操作。",
-    "Submitting…": "提交中…",
-    "Succeeded": "成功",
-    "Sun": "日",
-    "Switched to": "已切换为",
-    "Switching organizations clears the selected owners. Continue?": "切换组织将清空已选的负责人，继续吗？",
-    "Sync complete": "同步完成",
-    "Sync failed": "同步失败",
-    "Sync remote": "同步远端",
-    "Syncing remote ontology and metadata, please wait…": "正在同步远端本体与元数据，请稍候…",
-    "Syncing remote will reload the config and discard unsaved changes. Continue?": "同步远端将刷新配置并丢弃未保存的修改，确定继续？",
-    "Syncing…": "同步中…",
-    "System field": "系统字段",
-    "System module": "系统模块",
-    "Table": "表",
-    "Table IDs must be unique": "表 ID 不能重复",
-    "Table definition, form, languages and options": "表定义、表单、多语种与枚举",
-    "Tables": "数据表",
-    "Task": "任务",
-    "Task ID": "任务ID",
-    "Task actions": "任务操作",
-    "Task and points are editable inline. Drag the bar on the timeline to change dates (whole bar or either end); release to save, blank means unscheduled. Double-click a row to change its milestone.": "任务 / 估点 可在行内改，回车或点别处即落库；起止拖时间轴上的条调整（整体拖动或拉左右两端），松手即保存，留空表示未排期。双击行可改里程碑。",
-    "Task count": "任务条数",
-    "Task defects": "任务缺陷",
-    "Task details": "任务详情",
-    "Task is empty": "任务为空",
-    "Task levels": "任务分级",
-    "Task list": "任务列表",
-    "Task name": "任务名",
-    "Task name is required": "任务名不能为空",
-    "Task progress": "任务进度",
-    "Task progress did not load — refresh and try again": "未加载到任务进度，请刷新后重试",
-    "Task status": "任务状态",
-    "Team code on the platform.": "平台团队编码。",
-    "Technical layer": "技术分层",
-    "Testing": "测试",
-    "That member name already exists": "成员姓名已存在",
-    "That name already exists": "姓名已存在",
-    "That open_id already exists": "该 open_id 已存在",
-    "That option already exists": "选项已存在",
-    "That organization": "该组织",
-    "That organization code already exists": "该组织代号已存在",
-    "That organization name already exists": "该组织名称已存在",
-    "The amount formula returned no valid value — refresh to verify": "金额公式暂未返回有效数值，请刷新核对",
-    "The due date format is invalid": "截止日格式不正确",
-    "The following is pending data (not written to the platform); writing requires the assistant to call the connector MCP": "以下为待提交数据（未写入平台），写入须由助手调用连接器 MCP",
-    "The list is read-only; only timeline bars can be dragged left/right or stretched at both ends to change start/end days, and releasing saves. Check milestones and tasks, then click \"Import to task progress\" at top right; make other plan changes on the Project plan page.": "列表只读；仅时间轴上的时间条可左右拖动或拉伸两端调整起止天数，松手即保存。勾选里程碑与任务后点击右上角「导入到任务进度」；其他计划修改请到项目计划页操作。",
-    "The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.": "本机页面服务已停止。请重新运行 python3 -S runtime/open.py 打开页面。",
-    "Local service stopped or restarted — reopen with open.py to verify the save.": "本机页面服务已停止或重启，请重新运行 open.py 打开页面并核对保存结果。",
-    "The owner is linked automatically and cannot be changed manually": "负责人由系统自动关联，不支持手动修改",
-    "The platform accepted it, but the list is not updated yet. Refresh to verify and do not resubmit.": "平台已接收，列表尚未更新。请刷新核对，勿重复提交。",
-    "The platform did not return a record ID": "平台未返回记录ID",
-    "The pricing unit price is invalid": "该定价单价异常",
-    "The project write result is unknown — check the project list before continuing.": "项目写入结果未知，请核对项目列表后再操作。",
-    "The project write result is unknown; check the project list before retrying.": "项目写入结果未知，请核对项目列表后再操作。",
-    "The rest was not submitted — review and try again.": "其余未提交，请核对后重试。",
-    "The selected pricing has no project ID": "所选定价缺少项目ID",
-    "The semantic pack does not declare a channel ID field": "语义包未声明渠道 ID 字段",
-    "Theme": "主题风格",
-    "Theme must be light or dark": "主题风格仅支持浅色或深色",
-    "Theme switched to": "已切换主题：",
-    "Theme switched to Dark; save to apply": "主题风格已切换为「深色」，保存后生效",
-    "Theme switched to Light; save to apply": "主题风格已切换为「浅色」，保存后生效",
-    "This adds a": "这将新增一笔",
-    "This cannot be undone. Delete anyway?": "删除后不可恢复。仍要删除吗？",
-    "This cannot be undone; plans already imported to task progress are not affected.": "删除后不可恢复；已导入到任务进度的记录不受影响。",
-    "This customer has no projects yet": "该客户还没有项目",
-    "This entry is over-received; reverse it first": "该条已超收，先冲正再登记",
-    "This entry is settled; nothing to register": "该条已平，无需再登记",
-    "This member owns the organization — change or clear the owner first.": "该成员是组织负责人，请先在组织管理更换或清空负责人。",
-    "This milestone has no importable plans": "该里程碑暂无可导入的计划",
-    "This organization has no members yet": "该组织暂无成员",
-    "This organization still has members — move or remove them first.": "该组织仍有成员，请先移除或调走成员。",
-    "This page is a read-only preview; open it with": "当前页面为只读预览；请通过",
-    "This page session has expired; reloading the current configuration page.": "页面会话已过期，正在重新加载当前配置页。",
-    "This plan has no record ID, so it cannot be operated on": "该计划缺少记录 ID，无法操作",
-    "This plan row has no record ID and cannot be imported": "该计划缺少记录 ID，无法导入",
-    "This project has no customer requirements yet": "该项目下暂无客户需求",
-    "This project has no customer requirements — nothing to import.": "当前项目还没有客户需求，无法导入。",
-    "This sub-item already exists": "该计费子项已存在",
-    "This sub-item already exists under the billing item": "同一计费项下已存在该子项",
-    "This task has no record ID, so it cannot be operated on": "该任务缺少记录 ID，无法操作",
-    "Thu": "四",
-    "To pay": "待付",
-    "To receive": "待收",
-    "Today": "今天",
-    "Today is outside the task range": "今天不在任务时间范围内",
-    "Todo": "待办",
-    "Todo board": "待办看板",
-    "Todo content": "待办内容",
-    "Toggle customer status (currently": "切换客户状态，当前",
-    "Toggle customer status (no status yet)": "切换客户状态，当前 未设置",
-    "Toggle failed:": "切换失败：",
-    "Total defects": "缺陷总数",
-    "Total paid": "实付合计",
-    "Total payable": "应付总额",
-    "Total points": "总估点",
-    "Total receivable": "应收总额",
-    "Total received": "实收合计",
-    "Tue": "二",
-    "Type": "类型",
-    "Type a todo; paste multiple lines to split": "输入待办，粘贴多行可拆分",
-    "UI language for every skill page (interface text only, not business data); save and refresh to apply.": "所有技能页面的界面文案语言（界面文案，不含业务数据）；保存后刷新页面生效。",
-    "UI theme for every skill page (light or dark); takes effect when opening a page after saving, and this page refreshes on save.": "所有技能页面的界面主题（浅色或深色）；保存后进入页面生效，当前页保存后刷新。",
-    "Unable to load project data": "无法读取项目数据",
-    "Unassigned": "未分配",
-    "Unassigned customer": "未归属客户",
-    "Uncategorized": "未分类",
-    "Unchanged": "未改动",
-    "Unclaimed": "待认领",
-    "Unclaimed entries · all": "未认领流水 · 全部",
-    "Unit price": "单价",
-    "Unit price must be greater than 0": "单价必须大于 0",
-    "Unit price × Qty": "单价 × 数量",
-    "Unit price × qty = subtotal": "单价 × 数量 = 小计",
-    "Unknown member": "未知成员",
-    "Unnamed sub-item": "未命名子项",
-    "Unpaid": "未付",
-    "Unreceived": "未收",
-    "Unrecognized status (": "未识别状态（",
-    "Unsaved changes exist — review them before deleting": "有改动尚未保存，请先核对后再删除",
-    "Unscheduled": "未排期",
-    "Unsettled only": "只看未结",
-    "Unsettled only (": "只看未结（",
-    "Untitled": "未命名",
-    "Untitled organization": "未命名组织",
-    "Untitled project": "未命名项目",
-    "Untitled task": "未命名任务",
-    "Update failed:": "更新失败：",
-    "Update result unknown; reloading": "修改结果未知，正在重新加载",
-    "Updated \"": "已修改「",
-    "Updating": "更新中",
-    "Updating…": "正在更新…",
-    "User open_id": "用户 open_id",
-    "Value": "数值",
-    "Verifying the save result…": "正在核对保存结果…",
-    "View defects": "查看缺陷",
-    "View defects of \"": "查看缺陷：\"",
-    "View defects of \\\"": "查看缺陷：\"",
-    "View defects →": "查看缺陷 →",
-    "View details": "查看明细",
-    "View members →": "查看成员 →",
-    "View open defects": "查看未验收缺陷",
-    "View progress of \"": "查看「",
-    "View progress →": "查看进度 →",
-    "View task levels": "点击查看任务分级",
-    "Wait for the pending status save to finish": "请等待状态保存完成",
-    "Wed": "三",
-    "Weighted aging": "加权账龄",
-    "Will join:": "将加入：",
-    "With defects": "有缺陷项目",
-    "Work item": "工作项",
-    "Write": "写入",
-    "Write failed, reverted \"": "写入失败，已还原「",
-    "Write result unknown — refresh to verify": "写入结果未知，请刷新核对",
-    "Write result unknown; check project pricing": "写入结果未知，请核对项目定价",
-    "Write result unknown; refresh to verify and avoid duplicates.": "写入结果未知，请刷新核对，避免重复提交。",
-    "Writing": "写入中",
-    "Written, but reload failed:": "已写入，但刷新失败：",
-    "Year": "年",
-    "You have unsaved changes — review the current project.": "有改动尚未确认保存，请核对当前项目。",
-    "billing items": "个计费项",
-    "billing sub-items": "units+' 个计费子项",
-    "cannot use this field name:": "无法使用该字段名：",
-    "chatbot cannot be empty": "chatbot 不能为空",
-    "connector cannot be empty": "connector 不能为空",
-    "days": "天",
-    "days (drag to move, stretch ends to resize)": "天（拖动调整，两端拉伸）",
-    "defect(s)": "个缺陷",
-    "defects, refreshing…": "个缺陷，刷新中…",
-    "e.g. 2026-12 first payment / bank reference": "如 2026-12 首期款 / 银行流水号",
-    "e.g. Emoo": "如：Emoo",
-    "e.g. Front-end development": "如：前端开发",
-    "e.g. Product": "如 产品",
-    "e.g. Tutian Trading": "如：图天贸易",
-    "entries · total": "笔 · 合计",
-    "field types contain an unregistered field:": "字段类型包含未登记字段：",
-    "field_types contains an unregistered table:": "field_types 包含未登记的表：",
-    "fields": "个字段",
-    "has a duplicate field:": "存在重复字段：",
-    "high risk": "风险高",
-    "i18n contains an unregistered table:": "i18n 包含未登记的表：",
-    "init section": "init 段",
-    "languages contain an unregistered field:": "语言包含未登记字段：",
-    "line locked once settled": "结清后该行锁定",
-    "linked process details.": "关联工序细项。",
-    "linked process details.\\nThis cannot be undone. Delete anyway?": "关联工序细项。\n删除后不可恢复。仍要删除吗？",
-    "locally to save.": "在本机打开后保存配置。",
-    "medium risk": "风险中",
-    "normal risk": "风险正常",
-    "number, up to 2 decimal places": "数字，保留两位小数",
-    "open_id must start with ou_": "open_id 格式应为 ou_ 开头",
-    "people": "人",
-    "plans": "条计划",
-    "pricing rows": "rows.length+' 条定价",
-    "project-plan-template.csv": "项目计划导入模板.csv",
-    "pts": "点",
-    "record": "记录",
-    "roles contains an unregistered table:": "roles 包含未登记的表：",
-    "selected items are hidden by the search": "条已选被搜索隐藏",
-    "sub items": "个计费子项",
-    "task progress records": "条任务进度记录",
-    "task progress records?": "条任务进度？",
-    "this organization": "该组织",
-    "this record": "这条记录",
-    "this requirement": "该需求",
-    "timus-cred.js not found next to this file — read-only preview (editable and draggable; changes are not written to the platform).": "未加载同目录 timus-cred.js，当前为只读预览（可编辑、可拖动，改动不会写入平台）。",
-    "timus-cred.js not found next to this file — read-only preview. Ask the assistant to regenerate the page when writing is needed.": "未加载同目录 timus-cred.js，当前为只读预览（可拖动、可编辑，但不会写入平台）。需要写入时让助手重新生成页面。",
-    "← Back": "← 返回",
-    "← Back to Gantt": "← 返回甘特",
-    "← Back to channels": "← 返回渠道",
-    "← Back to customers": "← 返回客户",
-    "← Back to defect board": "← 返回缺陷看板",
-    "← Back to pricing": "← 返回项目定价",
-    "← Back to project list": "← 返回项目列表",
-    "← Back to projects": "← 返回项目",
-    "＋ Add": "＋ 添加",
-    "＋ Add payable item": "＋ 新增应付项",
-    "＋ Add receivable item": "＋ 新增应收项",
-    "＋ Add sub item": "＋ 添加计费子项",
-    "＋ Add todo": "＋ 添加待办",
-    "＋ New member": "＋ 新增成员",
-    "＋ New organization": "＋ 新建组织",
-    "＋ New todo": "＋ 创建待办",
-    "Data source": "数据源",
-    "Timus Runtime": "Timus Runtime 服务",
-    "SQLite": "SQLite 本地库",
-    "Where business data is read from and written to; Timus Runtime uses the configured connector, SQLite uses a local database file.": "业务数据的读写来源；Timus Runtime 使用已配置的连接器，SQLite 使用本地数据库文件。",
-    "Schema": "数据结构",
-    "Field relations": "字段关系",
-    "Add relation": "新增关系",
-    "Source field": "源字段",
-    "Target table": "目标表",
-    "Target field": "目标字段",
-    "Local key": "本地外键",
-    "Target key": "目标键",
-    "Save relation": "保存关系",
-    "None": "无",
-    "Select field": "选择字段",
-    "Select target table": "选择目标表",
-    "No field relations yet": "暂无字段关系",
-    "Select the lookup field": "请选择源字段",
-    "Select the target table and field": "请选择目标表与目标字段",
-    "Field relation saved to the config; click Save config to apply": "字段关系已写入配置，点击保存配置生效",
-    "Field relation removed from the config; click Save config to apply": "字段关系已从配置移除，点击保存配置生效",
-    "Relation saved": "关系已保存",
-    "Relation removed": "关系已移除",
-    "Data source switched; save the config to apply": "数据源已切换，保存配置后生效",
-    "Data source must be Timus Runtime or SQLite": "数据源必须为 Timus Runtime 或 SQLite",
-    "Field relations contain an unregistered field: ": "字段关系包含未注册字段：",
-    "Field relation ": "字段关系 ",
-    " target table is not registered": " 的目标表未注册",
-    " target field is not registered": " 的目标字段未注册",
-    " local key is not registered": " 的本地外键未注册",
-    " target key is not registered": " 的目标键未注册",
-    " is invalid": " 无效",
-    "Formulas contain an unregistered field: ": "公式包含未注册字段：",
-    "Formula ": "公式 ",
-    " cannot be empty": " 不能为空",
-    "Remove relation ": "移除关系 ",
-    "Field relation": "字段关系",
-    "Field relations contain an unregistered field:": "字段关系包含未注册字段：",
-    "Formula": "公式",
-    "Formulas contain an unregistered field:": "公式包含未注册字段：",
-    "Focus table": "聚焦表",
-    "All tables": "全部表",
-    "Show all fields": "显示全部字段",
-    "Show more": "展开更多",
-    "Show less": "收起",
-    "No relations": "暂无关系",
-    "Database": "数据库",
-    "SQLite file": "SQLite 文件",
-    "Not created": "尚未创建",
-    "No records": "暂无数据",
-    "Previous page": "上一页",
-    "Next page": "下一页",
-    "Page size": "每页条数",
-    "Failed to load local database": "本地数据库读取失败",
-    "Select a table": "请选择数据表",
-    "Syncing remote ontology, metadata and data, please wait…": "正在同步远端本体、元数据与业务数据，请稍候…",
-    " rows": " 行",
-    "Push to remote": "推送到远端",
-    "Pushing…": "推送中…",
-    "Pushing local data to remote, please wait…": "正在推送本地数据到远端，请稍候…",
-    "Push local data to remote? Local changes are uploaded; conflicts are resolved in favor of remote.": "将本地数据推送到远端？本地变更会上传；冲突以远端为准覆盖本地。",
-    "Push complete": "推送完成",
-    "Push failed": "推送失败",
-    "Push finished with errors": "推送完成但有错误",
-    "Config was changed elsewhere — refresh before pushing": "配置已被其他操作修改，请刷新页面后再推送",
-    "Push complete: ": "推送完成：",
-    " pushed / ": " 已推送 / ",
-    " created / ": " 已新建 / ",
-    " pulled / ": " 已拉取 / ",
-    " conflicts / ": " 冲突 / ",
-    " failed": " 失败",
-    "Push complete:": "推送完成：",
-    "Missing pricing rows": "缺少报价明细",
-    "Pricing \"": "报价“",
-    "Ledger item \"": "收付款项“",
-    "No pricing ID matched \"": "未匹配到计费项ID“",
-    "Pricing saved, but reloading failed:": "报价已保存，但刷新失败：",
-    "Signed data saved, but status update failed:": "签约数据已保存，但状态更新失败：",
-    "Signed, but reloading failed:": "已签约，但刷新失败：",
-    "Receivable/payable fields are not configured": "应收/应付字段未配置",
-    "Saving pricing…": "正在保存报价…",
-    "Saving receivable/payable items…": "正在保存应收/应付项…",
-    "Updating project status…": "正在更新项目状态…",
-    "+ Create project": "+ 创建项目",
-    "New project": "新建项目",
-    "Project created": "项目已创建",
-    "No signed projects yet · click \"+ Create project\" at top right to start": "暂无签约项目 · 点击右上角「+ 创建项目」开始",
-    "Project signing": "项目签约",
-    "Summary": "摘要",
-    "Previous": "上一步",
-    "Add payable items linked to the pricing sub-items. You can skip this step.": "添加关联计费子项的应付款项，可跳过此步骤。",
-    "Add receivable items linked to the pricing sub-items. You can skip this step.": "添加关联计费子项的应收款项，可跳过此步骤。",
-    "Enter the billing sub-items and unit prices for this project. Each row becomes a pricing detail.": "填写本项目的计费子项与单价，每一行将生成一条定价明细。",
-    "Loading pricing IDs…": "正在获取定价编号…",
-    "No items yet · click the button below to add one": "暂无条目 · 点击下方按钮添加",
-    "Saving pricing ·": "正在保存定价 ·",
-    "Signing failed": "签约失败",
-    "Member added": "成员已添加",
-    "Search member, ID, role or type": "搜索成员、编号、角色或类型",
-    "This member is already in the organization": "该成员已在此组织中",
-    "This organization has no members yet — click \"+ New member\" at top right": "此组织暂无成员 · 点击右上角「+ 新增成员」添加",
-    "Will join": "将加入",
-    "← Back to organizations": "← 返回组织列表"
-  },
-  "patterns": [
-    [
-      "^Import finished: (\\d+) written; (\\d+) plan status write-back failed, mark them \"Issued\" on the project plan page manually$",
-      "批量导入完成：成功写入 {1} 条；{2} 条计划状态回写失败，请到项目计划页手动标记「已下发」"
-    ],
-    [
-      "^Request not delivered: make sure csp_relay\\.py is running at 127\\.0\\.0\\.1:47831$",
-      "请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行"
-    ],
-    [
-      "^Unable to load project data\\. Check the project and connection, then refresh\\.$",
-      "无法读取项目数据。请核对项目和连接后刷新。"
-    ],
-    [
-      "^Delete (\\d+) selected task progress records\\? This cannot be undone\\.$",
-      "确认删除选中的 {1} 条任务进度记录？删除后不可恢复。"
-    ],
-    [
-      "^Select this milestone to select all of its (\\d+) plans$",
-      "选择该里程碑（单选），自动全选其下 {1} 条计划"
-    ],
-    [
-      "^(\\d+) pending · (\\d+) in progress · No milestone picked$",
-      "待处理 {1} 条 · 已在进度 {2} 条 · 未选里程碑"
-    ],
-    [
-      "^Remote metadata synced: (\\d+) tables / (\\d+) fields$",
-      "已同步远端元数据：{1} 张表 / {2} 个字段"
-    ],
-    [
-      "^Succeeded (\\d+), check the next entry status$",
-      "已成功 {1} 笔，请核对下一笔状态"
-    ],
-    [
-      "^Pricing without cash entries · all (\\d+) ›$",
-      "未发生收付的定价 · 全部{1}›"
-    ],
-    [
-      "^(\\d+) more selected items hidden by search$",
-      "另有{1}条已选被搜索隐藏"
-    ],
-    [
-      "^Import finished: (\\d+) succeeded, (\\d+) failed$",
-      "批量导入完成：成功 {1} 条，失败 {2} 条"
-    ],
-    [
-      "^(\\d+) items in this requirement · (\\d+) chosen$",
-      "当前需求 {1} 条 · 已选 {2} 条"
-    ],
-    [
-      "^Succeeded (\\d+), the rest was not written$",
-      "已成功 {1} 笔，余下未写入"
-    ],
-    [
-      "^Import finished: (\\d+) written, (\\d+) skipped$",
-      "批量导入完成：成功写入{1}条（跳过{2}条）"
-    ],
-    [
-      "^No ID · No delivery unit assigned$",
-      "未编号 · 未分配交付单元"
-    ],
-    [
-      "^Monthly (\\d{4}) receivable and received$",
-      "{1} 年月度应收与实收"
-    ],
-    [
-      "^Delete (\\d+) task progress records\\?$",
-      "删除 {1} 条任务进度？"
-    ],
-    [
-      "^Deleted (\\d+) task progress records$",
-      "已删除 {1} 条任务进度记录"
-    ],
-    [
-      "^(\\d+) rows · (\\d+) writeable · (\\d+) skipped$",
-      "共 {1} 行 · 可写入 {2} 行 · 跳过 {3} 行"
-    ],
-    [
-      "^Gateway returned non-JSON \\(HTTP (\\d+)\\)$",
-      "网关返回非 JSON（HTTP {1}）"
-    ],
-    [
-      "^Created (\\d+) defects, refreshing…$",
-      "已创建 {1} 条缺陷，正在刷新…"
-    ],
-    [
-      "^Remaining after registration (¥.+)$",
-      "登记后剩余 {1}"
-    ],
-    [
-      "^No milestone / Untitled task$",
-      "未分里程碑 / 未命名任务"
-    ],
-    [
-      "^Invalid gateway response \\(HTTP (\\d+)\\)$",
-      "网关响应无效（HTTP {1}）"
-    ],
-    [
-      "^(\\d+) tasks selected · (\\d+) to create$",
-      "已选 {1} 个任务 · 待创建 {2} 条"
-    ],
-    [
-      "^(\\d+) plans · (\\d+) milestones · ([\\d.]+) pts$",
-      "{1} 条计划 · {2} 个里程碑 · {3} 点"
-    ],
-    [
-      "^(\\d+) tasks · (\\d+) milestones · ([\\d.]+) pts$",
-      "{1} 个任务 · {2} 个里程碑 · {3} 点"
-    ],
-    [
-      "^(\\d+) tasks in ([\\d.]+)s · Plans took ([\\d.]+)s$",
-      "任务 {1} 条 {2}s · 计划 用时 {3}s"
-    ],
-    [
-      "^(\\d+) projects · (\\d+) cash entries$",
-      "{1} 个项目 · {2} 条收付明细"
-    ],
-    [
-      "^Import finished: (\\d+) written$",
-      "批量导入完成：成功写入 {1} 条"
-    ],
-    [
-      "^Monthly (\\d{4}) payable and paid$",
-      "{1} 年月度应付与实付"
-    ],
-    [
-      "^(\\d+) projects · (\\d+) in progress$",
-      "{1} 个项目 · 进行中 {2}"
-    ],
-    [
-      "^(\\d+) items · editable inline$",
-      "{1} 条 · 可直接编辑"
-    ],
-    [
-      "^Response is not JSON \\(HTTP (\\d+)\\)$",
-      "响应不是 JSON（HTTP {1}）"
-    ],
-    [
-      "^Exceeds remaining (¥.+), max (¥.+)$",
-      "超出剩余 {1}，最多 {2}"
-    ],
-    [
-      "^(\\d+) tasks · (\\d+) milestones · (\\d+)$",
-      "{1} 个任务 · {2} 个里程碑 · {3}"
-    ],
-    [
-      "^(\\d+) pending · (\\d+) in progress$",
-      "待处理 {1} 条 · 已在进度 {2} 条"
-    ],
-    [
-      "^(\\d+) tasks · ([\\d.]+) pts · (\\d+) people$",
-      "{1} 个任务 · {2} 点 · {3} 人"
-    ],
-    [
-      "^(\\d+) entries · Outstanding (¥.+)$",
-      "{1} 笔 · 未结 {2}"
-    ],
-    [
-      "^Pricing details added: (\\d+)$",
-      "已添加 {1} 条定价明细"
-    ],
-    [
-      "^Receipts (\\d+) · Payments (\\d+)$",
-      "实收 {1} 笔 · 实付 {2} 笔"
-    ],
-    [
-      "^Created (\\d+) cash records$",
-      "已创建 {1} 笔实收实付"
-    ],
-    [
-      "^Confirm registration (¥.+)$",
-      "确认登记 {1}"
-    ],
-    [
-      "^Fill in Delivery unit$",
-      "请填写交付单元"
-    ],
-    [
-      "^Choose a billing item$",
-      "请选择计费项"
-    ],
-    [
-      "^Connected · (\\d+) defects$",
-      "已连接 · 缺陷 {1} 条"
-    ],
-    [
-      "^Confirm import (\\d+) rows$",
-      "确认导入 {1} 条"
-    ],
-    [
-      "^Fill in Project name$",
-      "请填写项目名称"
-    ],
-    [
-      "^Select Delivery unit$",
-      "请选择交付单元"
-    ],
-    [
-      "^Fill in Billing item$",
-      "请填写计费项"
-    ],
-    [
-      "^Delete records \\((\\d+)\\)…$",
-      "删除记录（{1}）…"
-    ],
-    [
-      "^Registered (¥.+) payment$",
-      "已登记实付 {1}"
-    ],
-    [
-      "^Registered (¥.+) receipt$",
-      "已登记实收 {1}"
-    ],
-    [
-      "^Billed (¥.+) · Received (¥.+)$",
-      "应收 {1} · 实收 {2}"
-    ],
-    [
-      "^Select Project name$",
-      "请选择项目名称"
-    ],
-    [
-      "^Select Billing item$",
-      "请选择计费项"
-    ],
-    [
-      "^Monthly cash flow (\\d{4})$",
-      "{1} 年月度收支"
-    ],
-    [
-      "^and (\\d+) more in total$",
-      "等共 {1} 条"
-    ],
-    [
-      "^(\\d+) rows · (\\d+) writeable$",
-      "共 {1} 行 · 可写入 {2} 行"
-    ],
-    [
-      "^Request failed \\((\\d+)\\)$",
-      "请求失败（{1}）"
-    ],
-    [
-      "^Deleting (\\d+) records…$",
-      "正在删除 {1} 条…"
-    ],
-    [
-      "^(\\d+) entries · Cleared$",
-      "{1} 笔 · 已结清"
-    ],
-    [
-      "^Unsettled only \\((\\d+)\\)$",
-      "只看未结 ({1})"
-    ],
-    [
-      "^Billing item · (.*) · (.*)$",
-      "计费项 · {1} · {2}"
-    ],
-    [
-      "^Fill in Unit price$",
-      "请填写单价"
-    ],
-    [
-      "^Saving pricing (\\d+)/(\\d+)…$",
-      "正在保存定价 {1}/{2}…"
-    ],
-    [
-      "^(\\d+) entries · expand$",
-      "{1} 笔 · 展开"
-    ],
-    [
-      "^Select Unit price$",
-      "请选择单价"
-    ],
-    [
-      "^(\\d+) rows · (\\d+) skipped$",
-      "共{1}条 · 跳过{2}条"
-    ],
-    [
-      "^Deleted (\\d+) plans \\(this page only\\)$",
-      "已删除 {1} 条计划（仅本页）"
-    ],
-    [
-      "^(\\d+) items · (\\d+) chosen$",
-      "{1} 条 · 已选 {2}"
-    ],
-    [
-      "^(\\d+) defects · (\\d+) open$",
-      "{1} 个缺陷 · {2} 未关闭"
-    ],
-    [
-      "^(.*) · (\\d+) days overdue$",
-      "{1} · 逾期 {2} 天"
-    ],
-    [
-      "^Fill in Customer$",
-      "请填写客户"
-    ],
-    [
-      "^Fill in Sub item$",
-      "请填写计费子项"
-    ],
-    [
-      "^Billed (¥.+) · Paid (¥.+)$",
-      "应付 {1} · 实付 {2}"
-    ],
-    [
-      "^Select Customer$",
-      "请选择客户"
-    ],
-    [
-      "^Select Sub item$",
-      "请选择计费子项"
-    ],
-    [
-      "^(\\d+) billing items$",
-      "{1} 个计费项"
-    ],
-    [
-      "^Deleted (\\d+) plans$",
-      "已删除 {1} 条计划"
-    ],
-    [
-      "^Not accepted: (\\d+)$",
-      "未验收 {1} 个"
-    ],
-    [
-      "^Added \"([^\"]+)\" to \"([^\"]+)\"$",
-      "已添加「{1}」到「{2}」"
-    ],
-    [
-      "^Next · (\\d+) chosen$",
-      "下一步 · 已选 {1}"
-    ],
-    [
-      "^Planned days (\\d+)–(\\d+)$",
-      "排期 第 {1}–{2} 天"
-    ],
-    [
-      "^Created (\\d+) items$",
-      "已创建 {1} 条"
-    ],
-    [
-      "^· Billing item$",
-      "· 计费项"
-    ],
-    [
-      "^Fill in Status$",
-      "请填写状态"
-    ],
-    [
-      "^(\\d+) members added$",
-      "已添加 {1} 名成员"
-    ],
-    [
-      "^(\\d+) tasks · ([\\d.]+) pts$",
-      "{1} 个任务 · {2} 点"
-    ],
-    [
-      "^(\\d+) requirements$",
-      "{1}项需求"
-    ],
-    [
-      "^(\\d+) pricing rows$",
-      "{1} 条定价"
-    ],
-    [
-      "^Delete (\\d+) plans$",
-      "删除 {1} 条计划"
-    ],
-    [
-      "^Selected (\\d+) \\/ (\\d+)$",
-      "已选 {1} / {2}"
-    ],
-    [
-      "^Create (\\d+) items$",
-      "创建 {1} 条"
-    ],
-    [
-      "^Select Status$",
-      "请选择状态"
-    ],
-    [
-      "^Wrote (\\d+) items$",
-      "写入{1}条"
-    ],
-    [
-      "^Importing (\\d+)/(\\d*)…$",
-      "导入中 {1}/{2}…"
-    ],
-    [
-      "^Plans took ([\\d.]+)s$",
-      "计划 用时 {1}s"
-    ],
-    [
-      "^Added (\\d+) items$",
-      "已添加 {1} 条"
-    ],
-    [
-      "^Creating (\\d+)\\/(\\d+)…$",
-      "创建中 {1}/{2}…"
-    ],
-    [
-      "^(\\d+) of (\\d+) settled$",
-      "结清 {1}/{2} 笔"
-    ],
-    [
-      "^Outstanding (¥.+)$",
-      "未结 {1}"
-    ],
-    [
-      "^Fill in Note$",
-      "请填写备注"
-    ],
-    [
-      "^(\\d+) milestones$",
-      "{1}个里程碑"
-    ],
-    [
-      "^Deleting (\\d+)/(\\d+)…$",
-      "删除中 {1}/{2}…"
-    ],
-    [
-      "^Day (\\d+) → Day (\\d+)$",
-      "第 {1} 天→第 {2} 天"
-    ],
-    [
-      "^(\\d+) tasks in ([\\d.]+)s$",
-      "任务 {1} 条 {2}s"
-    ],
-    [
-      "^Write (\\d+) rows$",
-      "写入 {1} 条"
-    ],
-    [
-      "^Added (\\d+) rows$",
-      "已添加 {1} 条"
-    ],
-    [
-      "^Belongs to ([\\u4e00-\\u9fff].*)$",
-      "所属{1}"
-    ],
-    [
-      "^(\\d+) to receive$",
-      "{1} 笔待收"
-    ],
-    [
-      "^Unreceived (¥.+)$",
-      "未收 {1}"
-    ],
-    [
-      "^Select Note$",
-      "请选择备注"
-    ],
-    [
-      "^Next (\\d+) days$",
-      "未来{1}天"
-    ],
-    [
-      "^(\\d+) customers$",
-      "{1}个客户"
-    ],
-    [
-      "^(\\d+) sub items$",
-      "{1} 个计费子项"
-    ],
-    [
-      "^(\\d+) to import$",
-      "待导入 {1} 条"
-    ],
-    [
-      "^Saving (\\d+)\\/(\\d+)…$",
-      "保存中 {1}/{2}…"
-    ],
-    [
-      "^Show (\\d+) more$",
-      "展开其余 {1} 条"
-    ],
-    [
-      "^Remaining (¥.+)$",
-      "剩余 {1}"
-    ],
-    [
-      "^(\\d+) sub-items$",
-      "{1} 个计费子项"
-    ],
-    [
-      "^(\\d{2})-(\\d{2}) created$",
-      "{1}-{2} 创建"
-    ],
-    [
-      "^\\((\\d+) items\\)$",
-      "（{1}条）"
-    ],
-    [
-      "^(\\d+) projects$",
-      "{1}个项目"
-    ],
-    [
-      "Day (\\d+) → Day (\\d+)",
-      "第{1}天→第{2}天"
-    ],
-    [
-      "^(\\d+) selected$",
-      "已选 {1} 条"
-    ],
-    [
-      "^Bulk add ([\\u4e00-\\u9fff].*)$",
-      "批量新增{1}"
-    ],
-    [
-      "^Progress (\\d+%)$",
-      "进度 {1}"
-    ],
-    [
-      "^(\\d+) details$",
-      "{1}条明细"
-    ],
-    [
-      "^(\\d+) defects$",
-      "{1}个缺陷"
-    ],
-    [
-      "^(\\d+) members$",
-      "{1}名成员"
-    ],
-    [
-      "^(\\d+) entries$",
-      "{1}笔"
-    ],
-    [
-      "^Added \"([^\"]+)\"$",
-      "已新增「{1}」"
-    ],
-    [
-      "^Fill in ([\\u4e00-\\u9fff].*)$",
-      "请填写{1}"
-    ],
-    [
-      "^Delete (\\d+)$",
-      "删除 {1} 条"
-    ],
-    [
-      "^Select ([\\u4e00-\\u9fff].*)$",
-      "请选择{1}"
-    ],
-    [
-      "^(\\d+) to pay$",
-      "{1} 笔待付"
-    ],
-    [
-      "^Unpaid (¥.+)$",
-      "未付 {1}"
-    ],
-    [
-      "^(\\d+) tasks$",
-      "{1}个任务"
-    ],
-    [
-      "^(\\d+) items$",
-      "{1} 条"
-    ],
-    [
-      "^Value ([\\d.]+)$",
-      "数值 {1}"
-    ],
-    [
-      "^Day (\\d+)–(\\d+)$",
-      "第 {1}–{2} 天"
-    ],
-    [
-      "^(\\d+) days$",
-      "{1}天"
-    ],
-    [
-      "^Edit ([\\u4e00-\\u9fff].*)$",
-      "编辑{1}"
-    ],
-    [
-      "^(\\d+) rows$",
-      "共 {1} 行"
-    ],
-    [
-      "^Todo (\\d+)$",
-      "待办 {1}"
-    ],
-    [
-      "^Paid (¥.+)$",
-      "已付 {1}"
-    ],
-    [
-      "^Over (¥.+)$",
-      "超额 {1}"
-    ],
-    [
-      "^Day (\\d+)$",
-      "第{1}天"
-    ],
-    [
-      "^(\\d+) pts$",
-      "{1}点"
-    ],
-    [
-      "^New ([\\u4e00-\\u9fff].*)$",
-      "新增{1}"
-    ],
-    [
-      "^([\\d.]+) pts$",
-      "{1} 点"
-    ],
-    [
-      "Day (\\d+)–(\\d+)",
-      "第{1}–{2}天"
-    ],
-    [
-      "^(\\d{4})-(\\d{1,2})$",
-      "{1}年{2}月"
-    ],
-    [
-      "^Deleting requirement \"(.+)\" also deletes its (\\d+) linked process details\\.\\nThis cannot be undone\\. Delete anyway\\?$",
-      "删除需求「{1}」将同时删除关联的 {2} 条工序细项。\n此操作不可撤销，确认删除？"
-    ],
-    [
-      "^Project and pricing saved, but no pricing ID matched \"(.+)\"; check and complete on the receivable/payable page$",
-      "项目与定价已保存，但未能匹配「{1}」的定价ID；请在应收应付页核对补充"
-    ],
-    [
-      "^Request not delivered: make sure csp_relay\\.py is running at 127\\.0\\.0\\.1:47831 \\((.+)\\)$",
-      "请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行（{1}）"
-    ],
-    [
-      "^Added (\\d+) rows · Add failed (\\d+) rows: (.+?) · Process detail status update failed: (.+)$",
-      "已添加 {1} 条 · 添加失败 {2} 条：{3} · 工序细项状态更新失败：{4}"
-    ],
-    [
-      "^Unrecognized status \\((.+)\\) — drag it into a status column to fix$",
-      "未识别状态（{1}）— 拖到状态列即可修正"
-    ],
-    [
-      "^Add failed (\\d+) rows: (.+?) · Process detail status update failed: (.+)$",
-      "添加失败 {1} 条：{2} · 工序细项状态更新失败：{3}"
-    ],
-    [
-      "^Write failed — reverted \"(.+)\" and re-sorted by start time\\.$",
-      "写入失败，已还原「{1}」的排期，并按开始时间重排（早的在上）"
-    ],
-    [
-      "^Saved the schedule for \"(.+)\" and re-sorted by start time\\.$",
-      "已保存「{1}」的排期，并按开始时间重排（早的在上）"
-    ],
-    [
-      "^Option languages contain an unregistered option list: (.+)$",
-      "选项多语种包含未登记枚举：{1}"
-    ],
-    [
-      "^Submit failed — check the board, re-check and retry · (.+)$",
-      "提交异常，请核对看板后再勾选重试 · {1}"
-    ],
-    [
-      "^Submitted, but reload failed\\. Check and try again\\.(.+)$",
-      "已提交，刷新失败。请核对后再操作。{1}"
-    ],
-    [
-      "^Deleted (\\d+) task progress records, failed to delete (\\d+): (.+)$",
-      "已删除 {1} 条任务进度记录，删除失败 {2} 条：{3}"
-    ],
-    [
-      "^Added (\\d+) rows · Process detail status update failed: (.+)$",
-      "已添加 {1} 条 · 工序细项状态更新失败：{2}"
-    ],
-    [
-      "^(.+)\\. Check the project and connection, then refresh\\.$",
-      "{1}。请核对项目和连接后刷新。"
-    ],
-    [
-      "^Language code not supported for option languages: (.+)$",
-      "选项多语种不支持的语言代码：{1}"
-    ],
-    [
-      "^(\\d+) pending · (\\d+) in progress · Milestone \"(.+)\" selected (\\d+)$",
-      "待处理 {1} 条 · 已在进度 {2} 条 · 里程碑「{3}」已选 {4} 条"
-    ],
-    [
-      "^Delete requirement \"(.+)\"\\? This cannot be undone\\.$",
-      "删除需求「{1}」？此操作不可撤销。"
-    ],
-    [
-      "^Project saved, but reloading the list failed: (.+)$",
-      "项目已保存，列表回查失败：{1}"
-    ],
-    [
-      "^(.+) pagination is incomplete — refresh to verify$",
-      "{1} 分页未完成，请刷新核对"
-    ],
-    [
-      "^Deleted requirement \"(.+)\" and its (\\d+) process items$",
-      "已删除需求「{1}」及其 {2} 条工序细项"
-    ],
-    [
-      "^(.+) data did not load fully — refresh to verify$",
-      "{1} 数据未加载完整，请刷新核对"
-    ],
-    [
-      "^field_types contains an unregistered table: (.+)$",
-      "field_types 包含未登记表：{1}"
-    ],
-    [
-      "^Requirement deletion incomplete: (.+) \\((\\d+) failed\\)$",
-      "需求删除未全部成功：{1} 等 {2} 条失败"
-    ],
-    [
-      "^Language code not supported for languages: (.+)$",
-      "多语种不支持的语言代码：{1}"
-    ],
-    [
-      "^Delete \"(.+)\"\\? This action cannot be undone\\.$",
-      "删除「{1}」？此操作不可撤销。"
-    ],
-    [
-      "^(.+) more selected items hidden by the search$",
-      "另有{1}条已选被搜索隐藏"
-    ],
-    [
-      "^Import finished: (\\d+) succeeded, (\\d+) failed \\((.+)\\)$",
-      "批量导入完成：成功 {1} 条，失败 {2} 条（{3}）"
-    ],
-    [
-      "^Failed to query linked process details: (.+)$",
-      "关联工序细项查询失败：{1}"
-    ],
-    [
-      "^ID: (.+) · name, owner and note are editable$",
-      "编号：{1} · 可修改组织代号（名称）、负责人和备注"
-    ],
-    [
-      "^Update failed; previous results kept\\. (.+)$",
-      "更新失败，保留上次结果。{1}"
-    ],
-    [
-      "^roles contains an unregistered table: (.+)$",
-      "roles 包含未登记表：{1}"
-    ],
-    [
-      "^Click anywhere to add a task under \"(.+)\"$",
-      "点击任意位置在「{1}」下添加任务"
-    ],
-    [
-      "^Process detail status update failed: (.+)$",
-      "工序细项状态更新失败：{1}"
-    ],
-    [
-      "^i18n contains an unregistered table: (.+)$",
-      "i18n 包含未登记表：{1}"
-    ],
-    [
-      "^Updated \"(.+)\" — risk is now Medium risk$",
-      "「{1}」已保存，风险更新为中风险"
-    ],
-    [
-      "^Can only drop into a status column: (.+)$",
-      "只能拖到状态列：{1}"
-    ],
-    [
-      "^Status saved, but reloading failed: (.+)$",
-      "状态已保存，刷新失败：{1}"
-    ],
-    [
-      "^Delete \"(.+)\"\\? This cannot be undone\\.$",
-      "确认删除「{1}」？删除后不可恢复。"
-    ],
-    [
-      "^Deleted (\\d+) plans, failed to delete (\\d+): (.+)$",
-      "已删除 {1} 条计划，删除失败 {2} 条：{3}"
-    ],
-    [
-      "^Updated \"(.+)\" — risk is now High risk$",
-      "「{1}」已保存，风险更新为高风险"
-    ],
-    [
-      "^Project saved, but reload failed: (.+)$",
-      "项目已保存，回查失败：{1}"
-    ],
-    [
-      "^Failed to load organization data: (.+)$",
-      "组织数据加载失败：{1}"
-    ],
-    [
-      "^(.+) data did not load fully — refresh$",
-      "{1} 数据未加载完整，请刷新"
-    ],
-    [
-      "^Requirement deletion incomplete: (.+)$",
-      "需求删除未全部成功：{1}"
-    ],
-    [
-      "^Deletion incomplete \\((\\d+) deleted\\): (.+)$",
-      "删除未完成（已删 {1} 条）：{2}"
-    ],
-    [
-      "^Added (\\d+) rows · Add failed (\\d+) rows: (.+)$",
-      "已添加 {1} 条 · 添加失败 {2} 条：{3}"
-    ],
-    [
-      "^Role (.+) is missing a field mapping$",
-      "角色 {1} 缺少字段映射"
-    ],
-    [
-      "^Drop here to move tasks into \"(.+)\"$",
-      "拖到此处分组线可把任务移入「{1}」"
-    ],
-    [
-      "^Updated \"(.+)\" — risk is now Normal$",
-      "「{1}」已保存，风险更新为正常"
-    ],
-    [
-      "^Table (.+) needs at least one field$",
-      "表 {1} 至少需要一个字段"
-    ],
-    [
-      "^Deleted \"(.+)\" and its (\\d+) descendants$",
-      "已删除「{1}」及其 {2} 条下级"
-    ],
-    [
-      "^Change project status; current (.+)$",
-      "切换项目状态，当前 {1}"
-    ],
-    [
-      "^Added \"(.+)\" — you can keep adding$",
-      "已添加「{1}」，可继续添加"
-    ],
-    [
-      "^Table (.+) has an empty field name$",
-      "表 {1} 存在空字段名"
-    ],
-    [
-      "^Failed to create the project: (.+)$",
-      "创建项目失败：{1}"
-    ],
-    [
-      "^Customer status switched to \"(.+)\"$",
-      "客户状态已切换为「{1}」"
-    ],
-    [
-      "^Failed to load project data: (.+)$",
-      "读取项目数据失败：{1}"
-    ],
-    [
-      "^Failed to load project plan: (.+)$",
-      "读取项目计划失败：{1}"
-    ],
-    [
-      "^Defect status update failed: (.+)$",
-      "缺陷状态更新失败：{1}"
-    ],
-    [
-      "^App (.+) needs at least one table$",
-      "应用 {1} 至少需要一张表"
-    ],
-    [
-      "^Failed to load project list: (.+)$",
-      "项目列表加载失败：{1}"
-    ],
-    [
-      "^Saved, but reloading failed: (.+)$",
-      "保存成功，刷新失败：{1}"
-    ],
-    [
-      "^(.+) · No delivery unit assigned$",
-      "{1} · 未分配交付单元"
-    ],
-    [
-      "^Table (.+) is missing a table ID$",
-      "表 {1} 缺少表 ID"
-    ],
-    [
-      "^Option list (.+) cannot be empty$",
-      "枚举选项 {1} 不能为空"
-    ],
-    [
-      "^Written, but reload failed: (.+)$",
-      "已写入，刷新失败：{1}"
-    ],
-    [
-      "^(.+) duplicate pagination cursor$",
-      "{1} 分页游标重复"
-    ],
-    [
-      "^Project status changed to \"(.+)\"$",
-      "项目状态已切换为「{1}」"
-    ],
-    [
-      "^Import to task progress \\((.+)\\)$",
-      "导入到任务进度（{1}）"
-    ],
-    [
-      "^Toggle customer status \\(currently (.+)\\)$",
-      "切换客户状态，当前 {1}"
-    ],
-    [
-      "^Delete this plan from \"(.+)\"\\?$",
-      "确认从「{1}」表删除这条计划？"
-    ],
-    [
-      "^(.+) · Created (\\d+) items, (\\d+) failed$",
-      "{1} · 已创建 {2} 条，异常 {3} 条"
-    ],
-    [
-      "^(.+) · Selected requirements: (\\d+)$",
-      "{1} · 已选 {2} 项需求"
-    ],
-    [
-      "^Sub-item \"(.+)\" already exists$",
-      "计费子项「{1}」已存在"
-    ],
-    [
-      "^Reload after save failed: (.+)$",
-      "保存后刷新失败：{1}"
-    ],
-    [
-      "^Toggle project status \\(currently (.+)\\)$",
-      "切换项目状态，当前 {1}"
-    ],
-    [
-      "^Click to change status → (.+)$",
-      "点击切换状态 → {1}"
-    ],
-    [
-      "^Failed to save schedule: (.+)$",
-      "保存排期失败：{1}"
-    ],
-    [
-      "^App (.+) is missing team_code$",
-      "应用 {1} 缺少 team_code"
-    ],
-    [
-      "^Created (\\d+) items; failed: (.+)$",
-      "已创建 {1} 条；失败 {2}"
-    ],
-    [
-      "^Failed to load pricing: (.+)$",
-      "加载定价失败：{1}"
-    ],
-    [
-      "^Removed unsaved item \"(.+)\"$",
-      "已移除未保存的条目「{1}」"
-    ],
-    [
-      "^Status update failed: (.+)$",
-      "状态更新失败：{1}"
-    ],
-    [
-      "^Loading tasks for \"(.+)\"…$",
-      "正在读取「{1}」的任务…"
-    ],
-    [
-      "^Defect switched to \"(.+)\"$",
-      "缺陷已切换为「{1}」"
-    ],
-    [
-      "^Project introduced: (.+)$",
-      "已引入项目 {1}"
-    ],
-    [
-      "^Credentials missing (.+)$",
-      "凭证中缺少 {1}"
-    ],
-    [
-      "^Add a task under \"(.+)\"$",
-      "在「{1}」下添加任务"
-    ],
-    [
-      "^View progress of \"(.+)\"$",
-      "查看「{1}」进度"
-    ],
-    [
-      "^Failed to delete (\\d+): (.+)$",
-      "删除失败 {1} 条：{2}"
-    ],
-    [
-      "^Submission failed: (.+)$",
-      "提交失败：{1}"
-    ],
-    [
-      "^Customer created · (.+)$",
-      "已创建客户 · {1}"
-    ],
-    [
-      "^Created (\\d+), (\\d+) failed: (.+)$",
-      "已创建 {1} 条，{2} 条失败：{3}"
-    ],
-    [
-      "^Original ledger ID (.+)$",
-      "原记账 ID {1}"
-    ],
-    [
-      "^Failed to refresh: (.+)$",
-      "刷新失败：{1}"
-    ],
-    [
-      "^Add failed (\\d+) rows: (.+)$",
-      "添加失败 {1} 条：{2}"
-    ],
-    [
-      "^Channel created · (.+)$",
-      "已创建渠道 · {1}"
-    ],
-    [
-      "^Failed to create: (.+)$",
-      "创建失败：{1}"
-    ],
-    [
-      "^(.+) missing data rows$",
-      "{1} 缺少数据行"
-    ],
-    [
-      "^(.+) tasks · selected (\\d+)$",
-      "{1} 个任务 · 已选 {2}"
-    ],
-    [
-      "^View defects of \"(.+)\"$",
-      "查看「{1}」缺陷"
-    ],
-    [
-      "^(\\d+) payments · total (.+)$",
-      "{1} 笔 · 合计 {2}"
-    ],
-    [
-      "^(.+) · Created (\\d+) items$",
-      "{1} · 已创建 {2} 条"
-    ],
-    [
-      "^View details for (.+)$",
-      "查看 {1} 详情"
-    ],
-    [
-      "^(.+) pricing details$",
-      "{1}条定价明细"
-    ],
-    [
-      "^View plans of \"(.+)\"$",
-      "查看「{1}」计划明细"
-    ],
-    [
-      "^View details of (.+)$",
-      "查看 {1} 详情"
-    ],
-    [
-      "^No changes to \"(.+)\"$",
-      "「{1}」未改动"
-    ],
-    [
-      "^Failed to load: (.+)$",
-      "加载失败：{1}"
-    ],
-    [
-      "^(.+) / Untitled task$",
-      "{1} / 未命名任务"
-    ],
-    [
-      "^Saved \"(.+)\": days (\\d+)–(\\d+)$",
-      "已保存「{1}」：第 {2}–{3} 天"
-    ],
-    [
-      "^Member removed: (.+)$",
-      "已移除成员：{1}"
-    ],
-    [
-      "^(.+) · 1 requirement$",
-      "{1} · 1 项需求"
-    ],
-    [
-      "^Level (.+) defects: (\\d+)$",
-      "{1} 级缺陷 {2} 个"
-    ],
-    [
-      "^Invalid amount: (.+)$",
-      "金额不合法：{1}"
-    ],
-    [
-      "^Add a todo for (.+)$",
-      "给{1}新增待办"
-    ],
-    [
-      "^Delete failed: (.+)$",
-      "删除失败：{1}"
-    ],
-    [
-      "^No milestone / (.+)$",
-      "未分里程碑 / {1}"
-    ],
-    [
-      "^Billing item · (.+)$",
-      "计费项 · {1}"
-    ],
-    [
-      "^Create failed: (.+)$",
-      "创建失败：{1}"
-    ],
-    [
-      "^Import failed: (.+)$",
-      "引入失败：{1}"
-    ],
-    [
-      "^Toggle failed: (.+)$",
-      "切换失败：{1}"
-    ],
-    [
-      "^Entry (\\d+) failed: (.+)$",
-      "第 {1} 笔失败：{2}"
-    ],
-    [
-      "^Submit failed: (.+)$",
-      "提交失败：{1}"
-    ],
-    [
-      "^Update failed: (.+)$",
-      "更新失败：{1}"
-    ],
-    [
-      "^Parse failed: (.+)$",
-      "解析失败：{1}"
-    ],
-    [
-      "^View plans of (.+)$",
-      "查看「{1}」计划明细"
-    ],
-    [
-      "^Member added: (.+)$",
-      "已添加成员：{1}"
-    ],
-    [
-      "^Please select (.+)$",
-      "请选择{1}"
-    ],
-    [
-      "^None at level (.+)$",
-      "无 {1} 级缺陷"
-    ],
-    [
-      "^Claim failed: (.+)$",
-      "认领失败：{1}"
-    ],
-    [
-      "^Tasks for \"(.+)\"…$",
-      "「?{1}」?的任务…"
-    ],
-    [
-      "^(.+) requirements$",
-      "{1} 项需求"
-    ],
-    [
-      "^Previous year(.+)$",
-      "上一年{1}"
-    ],
-    [
-      "^Select task: (.+)$",
-      "选择任务：{1}"
-    ],
-    [
-      "^Select plan: (.+)$",
-      "选择计划：{1}"
-    ],
-    [
-      "^Save failed: (.+)$",
-      "保存失败：{1}"
-    ],
-    [
-      "^Load failed\\.(.+)$",
-      "加载失败。{1}"
-    ],
-    [
-      "^Please enter (.+)$",
-      "请填写{1}"
-    ],
-    [
-      "^Reverse this (.+)$",
-      "冲正这笔{1}"
-    ],
-    [
-      "^Actions for (.+)$",
-      "{1} 的操作"
-    ],
-    [
-      "^Updated \"(.+)\" \\(read-only mode, not saved to platform\\)$",
-      "已修改「{1}」（只读模式，未写入平台）"
-    ],
-    [
-      "^Add failed: (.+)$",
-      "添加失败：{1}"
-    ],
-    [
-      "^Switched to (.+)$",
-      "已切换为{1}"
-    ],
-    [
-      "^(.+) milestones$",
-      "{1} 个里程碑"
-    ],
-    [
-      "^Receivable (.+)$",
-      "应收 {1}"
-    ],
-    [
-      "^Record ID: (.+)$",
-      "记录 ID：{1}"
-    ],
-    [
-      "^Writing (\\d+)/(\\d+): (.+)$",
-      "写入中 {1}/{2}：{3}"
-    ],
-    [
-      "^(.*) · Contact (.+)$",
-      "{1} · 联系人 {2}"
-    ],
-    [
-      "^(.*) · Channel (.+)$",
-      "{1} · 渠道 {2}"
-    ],
-    [
-      "^(.+) customers$",
-      "{1} 个客户"
-    ],
-    [
-      "^Updated \"(.+)\"$",
-      "已修改「{1}」"
-    ],
-    [
-      "^Deleted \"(.+)\"$",
-      "已删除「{1}」"
-    ],
-    [
-      "^Scheduled (.+)$",
-      "排期 {1}"
-    ],
-    [
-      "^Moved \"(.+)\" \\(read-only mode, not saved to platform\\)$",
-      "已移动「{1}」（只读模式，未写入平台）"
-    ],
-    [
-      "^Project · (.+)$",
-      "项目 · {1}"
-    ],
-    [
-      "^Created · (.+)$",
-      "已创建 · {1}"
-    ],
-    [
-      "^Deleted · (.+)$",
-      "已删除 · {1}"
-    ],
-    [
-      "^Defect ID (.+)$",
-      "缺陷ID {1}"
-    ],
-    [
-      "^Receive · (.+)$",
-      "收 · {1}"
-    ],
-    [
-      "^Linked to (.+)$",
-      "已挂到 {1}"
-    ],
-    [
-      "^(.+) selected$",
-      "已选{1}"
-    ],
-    [
-      "^(.+) projects$",
-      "{1} 个项目"
-    ],
-    [
-      "^Received (.+)$",
-      "实收 {1}"
-    ],
-    [
-      "^Next year(.+)$",
-      "下一年{1}"
-    ],
-    [
-      "^(.+) \\((\\d+) rows\\)$",
-      "{1}（{2} 行）"
-    ],
-    [
-      "^Reversed (.+)$",
-      "已冲正 {1}"
-    ],
-    [
-      "^(.+) created$",
-      "{1} 创建"
-    ],
-    [
-      "^(.+) defects$",
-      "{1} 个缺陷"
-    ],
-    [
-      "^(.+) details$",
-      "{1} 条明细"
-    ],
-    [
-      "^(.+) members$",
-      "{1} 名成员"
-    ],
-    [
-      "^Saved \"(.+)\"$",
-      "已保存「{1}」"
-    ],
-    [
-      "^(.+) entries$",
-      "{1} 笔"
-    ],
-    [
-      "^Points: (.+)$",
-      "估点：{1}"
-    ],
-    [
-      "^No ID · (.+)$",
-      "未编号 · {1}"
-    ],
-    [
-      "^Source: (.+)$",
-      "原文：{1}"
-    ],
-    [
-      "^(.+) · (\\d+) days$",
-      "{1} · {2} 天"
-    ],
-    [
-      "^Contact (.+)$",
-      "联系人 {1}"
-    ],
-    [
-      "^Channel (.+)$",
-      "渠道 {1}"
-    ],
-    [
-      "^Failed: (.+)$",
-      "失败：{1}"
-    ],
-    [
-      "^Fill in (.+)$",
-      "请填写{1}"
-    ],
-    [
-      "^Added · (.+)$",
-      "已添加 · {1}"
-    ],
-    [
-      "^Owner: (.+)$",
-      "负责人：{1}"
-    ],
-    [
-      "^Remove (.+)$",
-      "移除 {1}"
-    ],
-    [
-      "^Create (.+)$",
-      "创建{1}"
-    ],
-    [
-      "^Select (.+)$",
-      "请选择{1}"
-    ],
-    [
-      "^(.+) tasks$",
-      "{1} 个任务"
-    ],
-    [
-      "^Pay · (.+)$",
-      "付 · {1}"
-    ],
-    [
-      "^(.+) days$",
-      "{1} 天"
-    ],
-    [
-      "^Due (.+)$",
-      "截止 {1}"
-    ],
-    [
-      "^This adds a (¥.+) (.+) entry, note \"Reverse (.+)\"\\. The original record is kept; the outstanding amount goes back up after the reversal\\.$",
-      "将新增一笔 {1} 的{2}，备注「冲正 {3}」。原记录保留不删除，冲正后该条待收付额会回升。"
-    ],
-    [
-      "^Project created, but pricing \"(.+)\" failed to save: (.+); check and complete on the project pricing page$",
-      "项目已创建，定价「{1}」保存失败：{2}；请在项目定价页核对补齐"
-    ],
-    [
-      "^Deleting \"(.+)\" also deletes its (\\d+) descendant records \\((.+)\\)\\.\\nThis cannot be undone\\. Delete anyway\\?$",
-      "删除「{1}」将同时删除其下 {2} 条下级记录（{3}）。\n此操作不可撤销，确认删除？"
-    ],
-    [
-      "^Remove \"(.+)\" from \"(.+)\"\\? Only the membership is removed; the account and history are kept\\.$",
-      "确认将「{1}」移出「{2}」？仅移除本条成员关系，账号与历史业务记录保留。"
-    ],
-    [
-      "^Added (\\d+) members, stopped at (.+)\\. (.+) The rest was not submitted — review and try again\\.$",
-      "已添加 {1} 人，在「{2}」处停止。{3}。其余未提交，请核对后再操作。"
-    ],
-    [
-      "^Project and pricing saved, but the receivable item \"(.+)\" failed to save: (.+)$",
-      "项目、定价已保存，应收款项「{1}」保存失败：{2}"
-    ],
-    [
-      "^Project and pricing saved, but the payable item \"(.+)\" failed to save: (.+)$",
-      "项目、定价已保存，应付款项「{1}」保存失败：{2}"
-    ],
-    [
-      "^Option languages contain an unregistered option: (.+) / (.+)$",
-      "选项多语种包含未登记选项：{1} / {2}"
-    ],
-    [
-      "^Table (.+) field types contain an unregistered field: (.+)$",
-      "表 {1} 的字段类型包含未登记字段：{2}"
-    ],
-    [
-      "^Table (.+) languages contain an unregistered field: (.+)$",
-      "表 {1} 的多语种包含未登记字段：{2}"
-    ],
-    [
-      "^Delete \"(.+)\" \\((.+)\\)\\? This cannot be undone\\.$",
-      "确认删除「{1}」（{2}）？删除后不可恢复。"
-    ],
-    [
-      "^Table (.+) field (.+) is missing a field type$",
-      "表 {1} 字段 {2} 缺少字段类型"
-    ],
-    [
-      "^Table (.+) cannot use this field name: (.+)$",
-      "表 {1} 的字段名不能为：{2}"
-    ],
-    [
-      "^Collected (.+) / Receivable-payable (.+)$",
-      "已收付 {1} / 应收付 {2}"
-    ],
-    [
-      "^Saved (\\d+) entries, stopped at \"(.+)\"\\. (.+)$",
-      "已保存 {1} 条，停止于「{2}」。{3}"
-    ],
-    [
-      "^Received (.+) / Receivable-payable (.+)$",
-      "已到账 {1} / 应收付 {2}"
-    ],
-    [
-      "^Table (.+) has a duplicate field: (.+)$",
-      "表 {1} 存在重复字段：{2}"
-    ],
-    [
-      "^(.+) · Created (\\d+) items, (\\d+) failed · (.+)$",
-      "{1} · 已创建 {2} 条，异常 {3} 条 · {4}"
-    ],
-    [
-      "^Status of \"(.+)\" switched to (.+) \\(read-only mode, not saved to platform\\)$",
-      "已切换「{1}」状态为{2}（只读模式，未写入平台）"
-    ],
-    [
-      "^Write failed, reverted \"(.+)\": (.+)$",
-      "写入失败，已还原「{1}」：{2}"
-    ],
-    [
-      "^Status of \"(.+)\" updated to \"(.+)\"$",
-      "「{1}」状态已更新为「{2}」"
-    ],
-    [
-      "^(.+) people, stopped at \"(.+)\"\\.$",
-      "{1}人，在「{2}」处停止。"
-    ],
-    [
-      "^Owner (.+) · Organization: (.+)$",
-      "负责人：{1} · 组织：{2}"
-    ],
-    [
-      "^(.*) · Contact (.+) · Channel (.+)$",
-      "{1} · 联系人 {2} · 渠道 {3}"
-    ],
-    [
-      "^Save failed for \"(.+)\": (.+)$",
-      "「{1}」保存失败：{2}"
-    ],
-    [
-      "^(.+) · Created (\\d+) items · (.+)$",
-      "{1} · 已创建 {2} 条 · {3}"
-    ],
-    [
-      "^Contact (.+) · Channel (.+)$",
-      "联系人 {1} · 渠道 {2}"
-    ],
-    [
-      "^Delete failed \\((.+)\\): (.+)$",
-      "删除失败（{1}）：{2}"
-    ],
-    [
-      "^Save failed \\((.+)\\): (.+)$",
-      "保存失败（{1}）：{2}"
-    ],
-    [
-      "^Payable (.+) / Paid (.+)$",
-      "应付 {1} / 实付 {2}"
-    ],
-    [
-      "^Will join: (.+) · (.+)$",
-      "将加入：{1} · {2}"
-    ],
-    [
-      "^Added \"(.+)\" \\(record ID: (.+)\\)$",
-      "已新增「{1}」，记录 ID：{2}"
-    ],
-    [
-      "^(.+) · (.+) selected$",
-      "{1}·已选{2}"
-    ],
-    [
-      "^(.+) → (.+) \\((\\d+) days\\)$",
-      "{1} → {2}（{3} 天）"
-    ],
-    [
-      "^Created (.+) · (.+)$",
-      "已创建{1} · {2}"
-    ],
-    [
-      "^In (.+) · Out (.+)$",
-      "收 {1} · 付 {2}"
-    ],
-    [
-      "^Owner (.+) · Status (.+) · Risk (.+)$",
-      "负责人 {1} · 状态 {2} · 风险 {3}"
+    "lang": "zh",
+    "text": {
+        " rows, deletion failed": "条，删除失败",
+        "\" and re-sorted by start time.": "\" 并按开始时间重排。",
+        "\" failed to save:": "」保存失败：",
+        "\"? This action cannot be undone.": "？此操作不可恢复。",
+        "\"? This cannot be undone.": "？删除后不可恢复。",
+        "').\\nThis cannot be undone. Delete anyway?": ").\n删除后不可恢复。仍要删除吗？",
+        "(Click to view hierarchy; double-click to edit task name)": "（单击查看分级，双击编辑任务名）",
+        "(No milestone)": "(未分里程碑)",
+        "(No project selected at top right; fill in the project after creating)": "（右上角未选项目，创建后需补填项目）",
+        "(No projects)": "（暂无项目）",
+        "(No tasks available)": "（暂无可选任务）",
+        "(None)": "（无）",
+        "(Not linked)": "（未关联）",
+        "(Not selected — select the parent first)": "（未选择，请先选择上级）",
+        "(Untitled)": "(未命名)",
+        "(drag ⠿ on the left to reorder or move to another milestone; click to view hierarchy, double-click to edit the task name)": "（左侧 ⠿ 拖动调整顺序或移入其他里程碑；单击查看分级，双击编辑任务名）",
+        "(empty)": "(空)",
+        "(no parent yet)": "（上级未填）",
+        "(no title)": "（无标题）",
+        "(read-only mode, not saved to platform)": "（只读模式，未写入平台）",
+        "(refresh to verify the remaining failures)": "（其余失败请刷新后核对）",
+        ") — drag it into a status column to fix": "）— 拖到状态列即可修正",
+        ")? This cannot be undone.": "）？删除后不可恢复。",
+        "+ Add": "+ 添加",
+        "+ Add detail": "+ 添加明细",
+        "+ Add entry": "+ 添加收付",
+        "+ Add milestone": "+ 添加里程碑",
+        "+ Add row": "+ 添加一行",
+        "+ Cash entry": "+ 收付款项",
+        "+ Create entry": "+ 创建收付",
+        "+ New channel": "+ 新建渠道",
+        "+ New customer": "+ 新建客户",
+        "+ New project pricing": "+ 新增项目定价",
+        "+ Pricing line": "+ 计价行",
+        "+ Signed project": "+ 签约项目",
+        ", reverse it first": "，需先冲正",
+        ". Check the project and connection, then refresh.": "。请核对项目和连接后刷新。",
+        ". The rest was not submitted — review and try again.": "。其余未提交，请核对后再操作。",
+        "1 member added": "已添加 1 名成员",
+        "1 requirement": "1 项需求",
+        "100.00% (open items)": "100.00%（有未结）",
+        "1–30 days": "1–30 天",
+        "31–60 days": "31–60 天",
+        "61–90 days": "61–90 天",
+        "90+ days": "90 天以上",
+        "A channel with this name already exists": "已存在同名渠道",
+        "A customer with this name already exists": "已存在同名客户",
+        "A member cannot be added to the same organization twice": "同一组织不能重复添加成员",
+        "A project with the same name already exists for this customer": "该客户下已存在同名项目",
+        "A project with this name already exists under this customer": "该客户下已存在同名项目",
+        "Accepted": "已验收",
+        "Account": "科目",
+        "Account link missing": "科目关联缺失",
+        "Account structure": "科目结构",
+        "Actions": "操作",
+        "Active": "正常",
+        "Actual net inflow": "实际净流入",
+        "Add": "添加",
+        "Add a task under \"": "在「",
+        "Add at least one sub-item and unit price": "请至少添加一条计费子项和单价",
+        "Add defect": "添加缺陷",
+        "Add detail": "添加明细",
+        "Add entry": "添加收付",
+        "Add failed": "添加失败",
+        "Add failed:": "添加失败：",
+        "Add member": "添加成员",
+        "Add members in bulk": "批量新增成员",
+        "Add members to this organization first": "请先给该组织添加成员",
+        "Add milestone": "添加里程碑",
+        "Add milestone and tasks": "新增里程碑及其任务",
+        "Add pricing row": "添加计价行",
+        "Add requirement to current project": "在当前项目下新增需求",
+        "Add row": "添加一行",
+        "Add signed project": "引入签约项目",
+        "Add task": "添加任务",
+        "Add to pricing list": "加入待定价列表",
+        "Added": "已添加",
+        "Added \"": "已添加「",
+        "Added and saved": "已新增并保存",
+        "Added ·": "已添加 ·",
+        "Adding project…": "引入中…",
+        "Adding…": "添加中…",
+        "Aging profile": "账龄分布",
+        "All": "全部",
+        "All organization units": "全部组织单元",
+        "All organizations": "全部组织",
+        "All plans are already in task progress — nothing left to import. Add more on the project plan page.": "该项目计划已全部进入任务进度，没有待处理的条目。可到项目计划页继续添加计划。",
+        "All projects": "全部项目",
+        "All tasks": "全部任务",
+        "Already exists": "已存在",
+        "Amount": "金额",
+        "Amount exceeds": "金额超额",
+        "Amount must be greater than 0": "金额必须大于 0",
+        "App": "应用",
+        "April": "4月",
+        "At least one app is required": "至少需要一个应用",
+        "At least one field is required": "至少需要一个字段",
+        "At least one table is required": "至少需要一张表",
+        "August": "8月",
+        "Avatar": "头像",
+        "Back": "上一步",
+        "Back to projects": "返回项目列表",
+        "Bar color shows task status": "主体颜色表示任务状态",
+        "Basic info": "基本信息",
+        "Basics": "基础信息",
+        "Batch create": "批量创建",
+        "Belongs to": "所属",
+        "Billed": "已开票",
+        "Billing item": "计费项",
+        "Billing item ID": "计费项 ID",
+        "Billing item ID and name are required": "初始化配置的计费项 ID 和名称必填",
+        "Billing item name": "计费项名称",
+        "Billing item name, e.g. Product development - development service": "计费项名称，如 产品开发-开发服务",
+        "Billing item ·": "计费项 ·",
+        "Billing item · Sub item": "计费项 · 计费子项",
+        "Billing item · Sub-item": "计费项 · 计费子项",
+        "Billing sub-item": "计费子项",
+        "Blank = unscheduled; import uses the day-1 date": "留空＝未排期；导入时该端取第 1 天日期",
+        "Board guide": "看板说明",
+        "Bulk add": "批量添加",
+        "Bulk import plans": "批量导入计划",
+        "Business Analysis": "经营分析",
+        "Business Overview": "经营全景",
+        "Business overview": "经营总览",
+        "CNY": "元",
+        "Can only drop into a status column:": "只能拖到状态列：",
+        "Cancel": "取消",
+        "Card info": "卡片信息",
+        "Cards": "卡片",
+        "Cash In / Out": "实收实付",
+        "Cash entries": "收付款项",
+        "Cash type": "收付类型",
+        "Change milestone name": "修改里程碑名称",
+        "Change the due date": "修改截止日",
+        "Changed here only (row not saved)": "已改本页（该行尚未落库）",
+        "Channel": "渠道",
+        "Channel management": "渠道管理",
+        "Channel name": "渠道名称",
+        "Channel name cannot be empty": "渠道名称不能为空",
+        "Channel saved": "已保存渠道",
+        "Channels & Customers": "渠道与客户",
+        "Check billing sub-items and unit prices row by row": "逐行核对计费子项与单价",
+        "Check details above to add them one by one": "勾选上方明细，逐条加入收付款项",
+        "Check pricing ID, flow direction, quantity and due date": "请核对定价 ID、收支方向、数量和截止日",
+        "Check tasks below to add defects; you can check several tasks in a row": "勾选下方任务即可添加缺陷，可对多个任务连续勾选",
+        "Checked items are imported; uncheck to skip": "勾选即导入；取消勾选可跳过这条",
+        "Checking changes in the current project…": "正在核对当前项目的改动…",
+        "Chinese": "中文",
+        "Chinese (source)": "中文（原文）",
+        "Choose features": "选择特性",
+        "Choose file": "选择文件",
+        "Claim": "认领",
+        "Claim failed:": "认领失败：",
+        "Claim receipts and payments": "认领实收实付",
+        "Clear": "清空",
+        "Clear current selection": "清空当前勾选",
+        "Clear requirements": "清空需求",
+        "Clear selected": "清空已选",
+        "Clear selection": "取消选择",
+        "Cleared": "已结清",
+        "Click + at top right to add a signed project": "点击右上角 + 引入签约项目",
+        "Click a defect status tag to cycle it: Not started → In progress → Done. Accepted defects are not listed.": "点击缺陷状态标签可循环切换状态：待启动 → 处理中 → 已完成。已验收的缺陷不在列表中。",
+        "Click a task on the left to add a defect — repeat across tasks in one round. Project, status and owner are linked automatically.": "点击左侧任务即可追加缺陷，可对多个任务连续添加；项目、状态与负责人由系统关联。",
+        "Click a timeline cell to set start/end dates": "点击时间轴单元格设置开始/结束日期",
+        "Click anywhere to add a task under \"": "点击任意位置在「",
+        "Click to change status": "点击修改状态",
+        "Click to change status →": "点击切换状态 →",
+        "Click to change the due date": "点击修改截止日",
+        "Click to edit the project": "点击编辑项目",
+        "Click to open task details": "点击查看任务详情",
+        "Click to toggle": "点击切换",
+        "Close": "关闭",
+        "Close import plan": "关闭导入计划",
+        "Close levels": "关闭分级",
+        "Close this page in the host window": "请在宿主窗口中关闭本页",
+        "Closed": "已结束",
+        "Code": "代号",
+        "Collapse": "收起",
+        "Collapse entries": "收起流水",
+        "Collapse milestone": "收起该里程碑",
+        "Collection rate": "回款率",
+        "Columns: milestone, task, points, start day, end day (last three optional)": "列：里程碑、任务、估点、第几天开始、第几天结束（后三列可留空）",
+        "Columns: milestone, task, role, points, start day, end day (role and last three optional)": "列：里程碑、任务、角色、估点、第几天开始、第几天结束（角色和后三列可留空）",
+        "Completed": "已完成",
+        "Config": "配置",
+        "Config saved; other pages apply it next time they open": "配置已保存，其他页面下次打开生效",
+        "Config was changed elsewhere — refresh before saving": "配置已被其他操作修改，请刷新页面后再保存",
+        "Config was changed elsewhere — refresh before syncing": "配置已被其他操作修改，请刷新页面后再同步",
+        "Confirm": "确认",
+        "Confirm action": "确认操作",
+        "Confirm add": "确认添加",
+        "Confirm and write": "确定并写入",
+        "Confirm bulk add": "确认批量添加",
+        "Confirm claim": "确认认领",
+        "Confirm create": "确认创建",
+        "Confirm delete": "确认删除",
+        "Confirm import": "确认导入",
+        "Confirm registration": "确认登记",
+        "Confirm removal": "确认移除",
+        "Confirm signing": "确认签约",
+        "Connected": "已连接",
+        "Connected ·": "已连接 ·",
+        "Connected · ready to create and correct": "已连接 · 可创建与修正",
+        "Connected · ready to create entries": "已连接 · 可创建收付",
+        "Connected · ready to view and add": "已连接 · 可查看与新增",
+        "Connecting…": "连接中…",
+        "Connection error": "连接异常",
+        "Connector identifier.": "连接器标识。",
+        "Contact": "联系人",
+        "Could not confirm a unique project ID — check again shortly": "未能确认唯一的项目编号，请稍后核对",
+        "Could not confirm a unique project ID; try again later": "未能确认唯一的项目编号，请稍后重新查询",
+        "Create": "创建",
+        "Create a channel in channel management first": "请先在渠道管理中新建渠道",
+        "Create an organization in organization management first": "请先在组织管理中新建组织",
+        "Create an organization unit first": "请先创建组织单元",
+        "Create channel": "创建渠道",
+        "Create customer": "创建客户",
+        "Create defects to track them here": "创建缺陷后在这里跟踪",
+        "Create entry": "创建收付",
+        "Create receivable": "创建应收",
+        "Create todo": "创建待办",
+        "Created": "已创建",
+        "Created ·": "已创建 ·",
+        "Creating": "创建中",
+        "Creating the project…": "正在创建项目…",
+        "Creating…": "创建中…",
+        "Creation result unknown — reloading to verify": "创建结果未知，正在重新加载核对",
+        "Credentials missing": "缺少凭证",
+        "Credentials not loaded or row unsaved — changes stay on this page": "未加载凭证或该行未落库，改动仅在本页生效",
+        "Credentials not loaded — cannot delete platform records": "未加载凭证，无法删除平台记录",
+        "Credentials not loaded — cannot load process details": "未加载凭证，无法查询工序细项",
+        "Credentials not loaded — cannot write": "未加载凭证，无法写入",
+        "Credentials not loaded — cannot write to the platform": "未加载凭证，无法写入平台",
+        "Credentials not loaded — changes stay on this page": "未加载凭证，改动仅在本页生效",
+        "Credentials not loaded — changes stay on this page (nothing is written)": "未加载凭证，改动仅在本页生效（未写入平台）",
+        "Credentials not loaded — new rows stay on this page": "未加载凭证，新增仅在本页生效",
+        "Customer": "客户",
+        "Customer created ·": "已完成客户创建 ·",
+        "Customer management": "客户管理",
+        "Customer name": "客户名称",
+        "Customer name cannot be empty": "客户名称不能为空",
+        "Customer requirement": "客户需求",
+        "Customer status": "客户状态",
+        "Customer status switched to \"": "客户状态已切换为「",
+        "Customer status update result unknown — reloading to verify": "客户状态修改结果未知，正在重新加载核对",
+        "Customer unknown": "客户未知",
+        "Dark": "深色",
+        "Data Service": "数据服务",
+        "Data did not load fully — refresh to verify": "数据未加载完整，请刷新核对",
+        "Data is loading, try again later": "数据加载中，请稍后再试",
+        "Data page": "数据页面",
+        "Date": "日期",
+        "Date for day 1": "第 1 天对应日期",
+        "Dates": "起止日期",
+        "Dates:": "起止日期：",
+        "Day": "第几天",
+        "Deadline": "到期日",
+        "December": "12月",
+        "Default billing item ID for new projects and pricing; also used on customer cards and the project page.": "新项目、新定价使用的默认计费项 ID，会同步到客户项目卡片和项目管理页。",
+        "Defect": "缺陷",
+        "Defect ID": "缺陷ID",
+        "Defect board": "缺陷管理看板",
+        "Defect cannot be empty": "缺陷不能为空",
+        "Defect details": "缺陷详情",
+        "Defect drafts": "缺陷明细",
+        "Defect status update failed:": "缺陷状态更新失败：",
+        "Defect switched to \"": "缺陷已切换为「",
+        "Defects": "缺陷",
+        "Delete": "删除",
+        "Delete \"": "删除\"",
+        "Delete failed": "删除失败",
+        "Delete failed (": "删除失败（",
+        "Delete failed:": "删除失败：",
+        "Delete organization": "删除组织",
+        "Delete plan": "删除计划",
+        "Delete records (": "删除记录（",
+        "Delete record…": "删除记录…",
+        "Delete requirement": "删除需求",
+        "Delete requirement \"": "删除需求\"",
+        "Delete task progress": "删除任务进度",
+        "Delete the requirement and its linked process details": "删除需求及其关联工序细项",
+        "Delete the requirement and its product features": "删除需求及其关联产品特性",
+        "Delete this defect": "删除这条缺陷",
+        "Delete this plan": "删除这条计划",
+        "Delete this row": "删除此行",
+        "Delete this todo": "删除这条待办",
+        "Deleted": "已删除",
+        "Deleted \"": "已删除「",
+        "Deleted requirement \"": "已删除需求\"",
+        "Deleted ·": "已删除 ·",
+        "Deleting": "删除中",
+        "Deleting \"": "正在删除\"",
+        "Deleting records…": "正在删除…",
+        "Deleting requirement \"": "正在删除需求\"",
+        "Deleting…": "删除中…",
+        "Deletion incomplete (": "删除未完成（",
+        "Delivery & Quality": "交付执行与质量",
+        "Delivery unit": "交付单元",
+        "Description": "描述",
+        "Design": "设计",
+        "Development": "开发",
+        "Difference": "差额",
+        "Discard the unsaved draft?": "放弃尚未提交的草稿？",
+        "Display name for the default billing item.": "默认计费项的展示名称。",
+        "Done": "完成",
+        "Double-click a timeline cell to set start/end dates": "双击时间轴单元格设置开始/结束日期",
+        "Double-click for the full editor; edit task and points inline; drag the bar to change dates": "双击可打开完整编辑框（含里程碑），也可直接改任务/估点；起止拖时间轴上的条",
+        "Double-click to change owner": "双击修改负责人",
+        "Double-click to change points": "双击修改估点",
+        "Double-click to change role": "双击修改角色",
+        "Double-click to change status": "双击修改状态",
+        "Double-click to edit": "双击编辑",
+        "Double-click to edit; leave blank for unscheduled": "双击编辑；留空表示未排期",
+        "Download template": "下载模板",
+        "Drag to move; stretch either end to resize": "拖动调整，两端拉伸",
+        "Drag to reorder": "拖动占位",
+        "Drag to reorder or move to another milestone": "拖动调整顺序或移入其他里程碑",
+        "Drop here to move tasks into \"": "拖到此处分组线可把任务移入「",
+        "Drop or choose a CSV / TSV / JSON file to preview and validate": "拖入或选择 CSV / TSV / JSON 文件，在此预览与校验",
+        "Due": "到期",
+        "Due date": "截止日",
+        "Due date is required": "到期日必填",
+        "Due date saved": "已保存截止日",
+        "Due day": "截止天",
+        "Duplicate pricing IDs — check the pricing standard first": "存在重复定价 ID，请先核对定价标准",
+        "Duplicate sub item": "计费子项重复",
+        "Each row shows one owner's defects and each column is a status. Drag cards to change status; a failed save returns the card. The owner comes from the linked task. Filter by project or create a defect at top right.": "每行显示一位负责人的缺陷，每列对应一个状态。拖动卡片可更新状态，保存失败时卡片会回到原位。负责人由关联任务决定。右上角可按项目筛选或创建缺陷。",
+        "Edit": "编辑",
+        "Edit channel": "编辑渠道",
+        "Edit customer": "编辑客户",
+        "Edit inline; press Enter or click away to save": "可直接修改；回车或点别处即保存",
+        "Edit member": "编辑成员",
+        "Edit organization": "编辑组织",
+        "Edit plan": "编辑计划",
+        "Edit pricing details": "编辑定价明细",
+        "Edit project": "编辑项目",
+        "Edit requirement": "编辑需求",
+        "Edit task": "编辑任务",
+        "Empty": "空",
+        "Empty status": "空状态",
+        "End": "结束",
+        "End date": "结束日期",
+        "End date cannot be earlier than start date": "结束日期不能早于开始日期",
+        "End day": "第几天结束",
+        "End day cannot be earlier than start day": "第几天结束不能早于开始",
+        "End day is earlier than start": "第几天结束早于开始",
+        "End day must be an integer ≥ 1, or blank": "第几天结束须为 ≥1 的整数，或留空",
+        "Engaging": "对接中",
+        "English": "英文",
+        "English name": "英语名称",
+        "Enter a project name": "请输入项目名称",
+        "Enter a unit price and press Enter to add the next line": "填写单价后按回车，继续录入下一行",
+        "Enter an organization code": "请输入组织代号",
+        "Enter an organization name": "请输入组织名称",
+        "Enter milestone": "输入里程碑",
+        "Enter milestone name": "请输入里程碑名称",
+        "Enter organization name": "填写组织名称",
+        "Enter sub item name": "输入子项名称",
+        "Enter the date for day 1": "请填写第 1 天对应日期",
+        "Enter the member name and ID": "请填写成员姓名和 ID",
+        "Enter the project name": "请输入项目名称",
+        "Enter the sub-item": "请输入计费子项",
+        "Enter todo text": "输入待办内容",
+        "Entry": "流水",
+        "Exceeds remaining": "超过剩余",
+        "Existing plans": "已有计划",
+        "Expand": "展开",
+        "Expand entries": "展开流水",
+        "Expand milestone": "展开该里程碑",
+        "Expense": "支出",
+        "Export": "导出",
+        "Export pending data": "导出待提交数据",
+        "Failed to create the project:": "创建项目失败：",
+        "Failed to create:": "创建失败：",
+        "Failed to delete": "删除失败",
+        "Failed to load organization data:": "组织数据加载失败：",
+        "Failed to load pricing:": "定价加载失败：",
+        "Failed to load project data:": "读取项目数据失败：",
+        "Failed to load project list:": "项目列表加载失败：",
+        "Failed to load project plan:": "读取项目计划失败：",
+        "Failed to load signed projects": "签约项目加载失败",
+        "Failed to load — reopen the form": "加载失败，请重新打开表单",
+        "Failed to load:": "加载失败：",
+        "Failed to query linked process details:": "查询关联工序细项失败：",
+        "Failed to read file": "读取文件失败",
+        "Failed to refresh:": "刷新失败：",
+        "Failed to save schedule:": "保存排期失败：",
+        "Failed:": "失败：",
+        "Failed: reverted": "失败：已回滚",
+        "February": "2月",
+        "Field": "字段",
+        "File is empty or has no parseable table": "文件为空或无法解析出表格",
+        "Fill in": "填写",
+        "Fill in all project details": "请完整填写项目信息",
+        "Fill in at least one row": "请至少填写一行",
+        "Fill in multiple rows at once; blank rows are ignored": "可一次填写多行，空行自动忽略",
+        "Fill in task, severity, defect and description only; project, status and owner are linked automatically.": "只填写任务、级别、缺陷与描述；项目、状态、负责人由系统关联。",
+        "Fill in the billing sub-item, quantity and due date": "请填写计费子项、数量与截止日",
+        "Fill in the following; the name is required and unique.": "填写以下信息，名称必填且唯一。",
+        "Fill in the sub-item": "请填写计费子项",
+        "Fill in the todo; no #, quotes or angle brackets": "请填写待办，不能含 #、英文引号或尖括号",
+        "Filter by organization unit": "按组织单元筛选",
+        "Filter organizations": "筛选组织",
+        "Filter projects": "筛选项目",
+        "Finance & Operations": "财务与经营",
+        "Finance pages are limited to SPMP": "财务页面仅允许访问 SPMP",
+        "First visit loads all plans for this project (about 1–2 s)": "首次进入需读取该项目全部计划，约 1–2 秒",
+        "Fix the highlighted todos — nothing was submitted": "请修正标出的待办，尚未提交",
+        "Flow type": "收支类型",
+        "Flow type missing or invalid — check receivables and payables first": "收支类型缺失或无效，请先核对应收应付",
+        "Form": "表单",
+        "Fri": "五",
+        "Function block": "功能区块",
+        "Gantt": "甘特图",
+        "Gateway connection dropped — write result unknown, refresh to verify": "网关连接中断，写入结果未知，请刷新核对",
+        "Gateway returned non-JSON (HTTP": "网关返回非 JSON（HTTP",
+        "Generating": "生成中",
+        "Generating ID": "编号生成中",
+        "Global Config": "全局配置",
+        "Go to today": "定位到今天",
+        "Group": "组",
+        "Grouped by due date": "按截止日归集",
+        "Grouped by milestone": "按里程碑分组",
+        "High": "高",
+        "High risk": "高风险",
+        "Import failed:": "导入失败：",
+        "Import finished:": "导入完成：",
+        "Import plan": "导入计划",
+        "Import project": "引入项目",
+        "Import steps": "导入步骤",
+        "Import to task progress": "导入到任务进度",
+        "Import to task progress (": "导入到任务进度（",
+        "Imported": "导入成功",
+        "Importing": "导入中",
+        "Importing 0/": "导入中 0/",
+        "Importing…": "导入中…",
+        "In": "收",
+        "In progress": "进行中",
+        "Includes today · cumulative · excludes overdue": "含今天 · 累计 · 不含逾期",
+        "Income": "收入",
+        "Inherited from the parent — no relation ID needed": "上级自动继承，无需填写关联 ID",
+        "Inherited from the parent — no relation ID needed; fill in multiple rows at once; blank rows are ignored": "上级自动继承，无需填写关联 ID；可一次填写多行，空行自动忽略",
+        "Initializing…": "初始化…",
+        "Integer ≥ 1 or blank": "须为 ≥1 的整数或留空",
+        "Integer ≥ 1, or blank for unscheduled": "须为 ≥1 的整数，留空表示未排期",
+        "Invalid amount:": "金额无效：",
+        "Invalid gateway response (HTTP": "网关响应异常（HTTP",
+        "Issue severity": "问题级别",
+        "Issued": "已下发",
+        "JSON has no array data (supports [{milestone, task, ...}] or {rows: [...]})": "JSON 里没有数组数据（支持 [{里程碑,任务,...}] 或 {rows:[...]}）",
+        "January": "1月",
+        "Japanese": "日语",
+        "Japanese name": "日语名称",
+        "Joined": "已加入",
+        "July": "7月",
+        "June": "6月",
+        "Korean": "韩语",
+        "Korean name": "韩语名称",
+        "Language": "语言",
+        "Language code not supported for languages:": "不支持的界面语言代码：",
+        "Language code not supported for option languages:": "不支持的枚举语言代码：",
+        "Language must be Chinese or English": "语言仅支持中文或英文",
+        "Language name must be a string": "多语种名称须为字符串",
+        "Language switched to": "已切换语言：",
+        "Language switched to Chinese; save and refresh to apply": "语言已切换为「中文」，保存后刷新页面生效",
+        "Language switched to English; save and refresh to apply": "语言已切换为「英文」，保存后刷新页面生效",
+        "Languages": "多语种",
+        "Launch": "上线",
+        "Leave blank for unscheduled": "留空表示未排期",
+        "Left stripe shows risk level": "左端色条表示风险等级",
+        "Level": "级别",
+        "Light": "浅色",
+        "Link a pricing line first": "必须关联一条定价标准",
+        "Link to a receivable or payable line": "挂到应收应付行",
+        "Linked billing item": "关联计费项",
+        "Linked pricing": "关联定价",
+        "Linked to": "已关联",
+        "Load failed.": "加载失败。",
+        "Loading billing sub-items…": "正在加载计费子项…",
+        "Loading organization members…": "正在读取组织成员…",
+        "Loading project data…": "正在读取项目数据…",
+        "Loading project plan…": "正在读取项目计划…",
+        "Loading requirements and process items…": "正在读取需求与工序细项…",
+        "Loading requirements and product features…": "正在读取需求与产品特性…",
+        "Loading tasks for \"": "正在读取「",
+        "Loading…": "加载中…",
+        "Low": "低",
+        "Maintain billing items, sub-items and unit prices per signed project": "按签约项目维护计费项、计费子项与单价",
+        "Manage project receivables and payables": "管理项目的应收应付款项",
+        "Maps member names to platform open_ids; used for todo dispatch and owner picking.": "成员姓名与平台用户 open_id 的映射，用于待办派发和负责人选择。",
+        "March": "3月",
+        "May": "5月",
+        "Medium": "中",
+        "Medium risk": "中风险",
+        "Member": "成员",
+        "Member ID": "成员 ID",
+        "Member added:": "已添加成员：",
+        "Member name": "成员姓名",
+        "Member name and ID cannot be empty": "成员名称和 ID 不能为空",
+        "Member removed": "已移除成员",
+        "Member removed:": "已移除成员：",
+        "Member updated": "已更新成员",
+        "Members": "成员管理",
+        "Metadata": "元数据",
+        "Milestone": "里程碑",
+        "Milestone name": "里程碑名称",
+        "Milestone name cannot be empty": "里程碑名称不能为空",
+        "Missing billing sub-item": "缺少计费子项",
+        "Missing billing sub-items": "缺少计费子项",
+        "Missing data rows": "缺少数据行",
+        "Missing field mapping": "缺少字段映射",
+        "Missing field type": "缺少字段类型",
+        "Missing ledger ID; cash entries cannot be registered": "缺少记账 ID，不能登记收付",
+        "Missing local credentials timus-cred.js": "缺少本机凭证 timus-cred.js",
+        "Missing table ID": "缺少表 ID",
+        "Missing team_code": "缺少 team_code",
+        "Missing unit price": "缺少单价",
+        "Module": "模块",
+        "Module structure": "模块结构",
+        "Mon": "一",
+        "Month": "月",
+        "Monthly": "月度",
+        "Monthly cash flow": "月度收支",
+        "More": "更多",
+        "Moved \"": "已移动「",
+        "Name": "名称",
+        "Name cannot be empty": "姓名不能为空",
+        "Net difference": "收支差额",
+        "Network interrupted — write result unknown, refresh to verify": "网络中断，写入结果未知，请刷新核对",
+        "Network unreachable": "网络不可达",
+        "New": "新建",
+        "New billing item ID": "新计费项 ID",
+        "New billing item name": "新计费项名称",
+        "New channel": "新建渠道",
+        "New customer": "新建客户",
+        "New defect": "创建缺陷",
+        "New member": "新增成员",
+        "New member ID": "新成员 ID",
+        "New member name": "新成员姓名",
+        "New milestone": "新里程碑",
+        "New organization": "新建组织",
+        "New plan": "新增计划",
+        "New project pricing": "新增项目定价",
+        "New receivable": "创建应收",
+        "New record (not yet saved)": "新增记录（尚未写入平台）",
+        "New tasks go to the Task progress table with status \"Not started\"; leave the owner blank to assign inline later.": "新任务写入「任务进度」表，初始状态为「未启动」，负责人留空可后续在行内指派。",
+        "New tasks go to the Task progress table with status \"Product\"; leave the owner blank to assign inline later.": "新任务写入「任务进度」表，初始状态为「产品」，负责人留空可后续在行内指派。",
+        "New todo": "新增待办",
+        "Next": "下一步",
+        "Next month": "下个月",
+        "Next week": "后一周",
+        "Next year": "下一年",
+        "Next ·": "下一步 ·",
+        "No ID": "未编号",
+        "No SingleSelect fields": "暂无 SingleSelect 字段",
+        "No account details for this year": "该年度没有科目明细",
+        "No active signed projects": "没有进行中的签约项目",
+        "No billing items available": "还没有可用的计费项",
+        "No billing items for this project yet; add them in the previous step": "此项目暂无定价子项，请先在上一步添加计费子项",
+        "No billing sub-item": "未填计费子项",
+        "No cash entries yet": "暂无收付流水",
+        "No cash entries yet — click \"Create entry\" at top right.": "暂无收付记录，点击右上角「创建收付」生成一条。",
+        "No cash records yet.": "暂无收付记录。",
+        "No changes": "没有改动",
+        "No changes to \"": "无变更：",
+        "No contract projects available to import": "没有可引入的签约项目",
+        "No customer linked": "未关联客户",
+        "No customers": "暂无客户",
+        "No customers yet — click \"+ New customer\" at top right to start": "还没有客户 · 点右上角「+ 新建客户」开始",
+        "No data": "暂无数据",
+        "No data for this project": "该项目下暂无数据",
+        "No data under the parent": "该上级下暂无数据",
+        "No defects": "暂无缺陷",
+        "No delivery unit assigned": "未分配交付单元",
+        "No delivery units": "暂无交付单元",
+        "No details for this date.": "该日期下暂无明细。",
+        "No details for this filter.": "该筛选下暂无明细。",
+        "No details.": "没有明细。",
+        "No due date": "无截止日",
+        "No due date · all": "未填截止日 · 全部",
+        "No entry ID": "无流水ID",
+        "No file selected (you can also drop one here)": "未选择文件（也可拖入到这里）",
+        "No importable plans selected": "未勾选任何可导入的计划",
+        "No ledger ID": "无记账ID",
+        "No matching organization": "未找到匹配的组织",
+        "No matching projects": "没有匹配的项目",
+        "No matching projects · try another keyword": "没有匹配的项目 · 试试换个关键词",
+        "No matching receivable or payable": "找不到对应收付款项",
+        "No matching receivable/payable line; cannot reverse": "找不到对应应收应付行，无法冲正",
+        "No matching requirements": "没有匹配的需求",
+        "No matching results": "没有匹配的结果",
+        "No matching tables": "没有匹配的表",
+        "No matching tasks": "没有匹配的任务",
+        "No matching-direction entries": "无同方向的记账记录",
+        "No members": "暂无成员",
+        "No members added yet": "暂未添加成员",
+        "No members found": "未找到成员",
+        "No members match the current filter": "当前筛选条件下没有成员",
+        "No members yet; click \"Add member\" at top right": "还没有成员，点击右上角「添加成员」",
+        "No milestone": "未分里程碑",
+        "No milestone set": "未设置里程碑",
+        "No open defects for this task": "该任务暂无未验收缺陷",
+        "No options": "暂无选项",
+        "No organization": "未关联组织",
+        "No organizations yet — click \"New organization\" to start.": "暂无组织，点击「新建组织」开始。",
+        "No organizations yet; click \"New organization\" to start.": "暂无组织，点击「新建组织」开始。",
+        "No outstanding items": "暂无未结款项",
+        "No partner channels yet — click \"+ New channel\" at top right to start": "还没有合作渠道 · 点右上角「+ 新建渠道」开始",
+        "No payment records": "暂无付款记录",
+        "No payment records yet; register the first one below.": "暂无付款记录，可在下方登记第一笔。",
+        "No plan for this project yet — click \"+ Add milestone\" below to add milestones and tasks, or use \"Import plan\" to bring in step items.": "该项目暂无计划 —— 点击下方「+ 添加里程碑」新增里程碑和任务，或「导入计划」从工序细项带入。",
+        "No plan for this project yet — click \"Add milestone\" to create a milestone and task, or \"Import plan\" to bring in process details.": "该项目暂无计划 —— 点击右上角「添加里程碑」新增里程碑和任务，或「导入计划」从工序细项带入。",
+        "No plans": "暂无计划",
+        "No unissued plans in this project": "该项目没有未下发的计划",
+        "No plans yet — add plans on the project plan page, then come back to import.": "该项目暂无计划：请先到项目计划页添加计划，再回来批量导入。",
+        "No plans yet — click \"Add milestone\" at top right, or \"Import plan\" to bring in product features.": "该项目暂无计划 —— 点击右上角「添加里程碑」新增里程碑和任务，或「导入计划」从产品特性带入。",
+        "No pricing details yet · click \"+ Add pricing row\" at top right to start": "该项目还没有定价明细 · 点右上角「+ 添加计价行」开始配置",
+        "No pricing details yet — use \"+ Add detail\" at top right to enter sub items and unit prices.": "该项目还没有定价明细，点击右上角「+ 添加明细」录入计费子项和单价。",
+        "No pricing for this project yet; add it on the Project pricing page": "此项目暂无定价，请先到「项目定价」添加",
+        "No process details linked to this requirement.": "该需求下暂无关联的工序细项。",
+        "No process details selected to add": "未选择可添加的工序细项",
+        "No product features linked to this requirement.": "该需求下暂无关联的产品特性。",
+        "No project": "未填项目",
+        "No project details for this year": "该年度没有项目明细",
+        "No project selected": "未选项目",
+        "No projects yet — click \"New project pricing\" at top right to start.": "暂无项目，点击右上角「新增项目定价」开始配置。",
+        "No receipt records": "暂无收款记录",
+        "No receipt records yet; register the first one below.": "暂无到账记录，可在下方登记第一笔。",
+        "No receivables or payables yet.": "暂无应收应付明细。",
+        "No records yet — create one first": "暂无可选记录，请先创建",
+        "No reference no.": "无流水号",
+        "No role": "未设置角色",
+        "No signed projects yet": "还没有签约项目",
+        "No signed projects yet · click \"+ Signed project\" at top right to start": "还没有签约项目 · 点右上角「+ 签约项目」开始",
+        "No signed projects yet · click \\\"+ Signed project\\\" at top right to start": "还没有签约项目 · 点右上角「+ 签约项目」开始",
+        "No signed projects yet · sign projects in Project first": "还没有签约项目 · 先到项目管理签约",
+        "No task progress for this project, and no organization members.": "该项目暂无任务进度，也没有组织成员。",
+        "No task progress yet. Click \"Import plan\" at top right to import from the project plan.": "该项目暂无任务进度。点右上角「导入计划」从项目计划批量导入。",
+        "No task progress yet; failed to load organization members.": "暂无任务进度，组织成员读取失败。",
+        "No task records to delete": "没有可删除的任务记录",
+        "No tasks": "暂无任务",
+        "No tasks available in this project": "当前项目暂无可选任务",
+        "None at level": "该级别暂无",
+        "Normal": "正常",
+        "Not accepted": "未验收",
+        "Not accepted:": "未验收：",
+        "Not due": "未到期",
+        "Not filled": "未填",
+        "Not issued": "未下发",
+        "Not priced": "未定价",
+        "Not set": "未设置",
+        "Not started": "待启动",
+        "Note": "备注",
+        "Note (optional)": "备注（选填）",
+        "Nothing changed": "没有改动",
+        "November": "11月",
+        "October": "10月",
+        "One-line defect summary": "一句话描述缺陷",
+        "Only not issued": "只看未下发",
+        "Only SPMP is allowed": "仅允许访问 SPMP",
+        "Only deletes records in the Task progress table. Project plans and related defects are not deleted. This cannot be undone.": "仅删除「任务进度」表记录，不会删除「项目计划」与关联的「缺陷问题」记录；删除后不可恢复。",
+        "Only task progress is deleted. This cannot be undone.": "仅删除任务进度，不可恢复",
+        "Open defects": "未关闭缺陷",
+        "Open this page from Carly's local management entry": "请从 Carly 的本机管理入口打开此页面",
+        "Option": "选项",
+        "Option cannot be empty": "选项不能为空",
+        "Option language name must be a string": "选项多语种名称须为字符串",
+        "Option languages contain an unregistered option list:": "枚举语言包含未登记的选项列表：",
+        "Option languages contain an unregistered option:": "枚举语言包含未登记的选项：",
+        "Option list": "枚举列表",
+        "Optional": "选填",
+        "Options": "枚举选项",
+        "Organization": "组织",
+        "Organization code": "组织代号",
+        "Organization code / name": "组织代号 / 名称",
+        "Organization created": "已新建组织",
+        "Organization deleted": "已删除组织",
+        "Organization management": "组织管理",
+        "Organization name": "组织名称",
+        "Organization unit": "组织单元",
+        "Organization updated": "已更新组织",
+        "Original ledger ID": "原记账 ID",
+        "Original organization no longer exists — check the member's organization first": "原组织不存在，请先核对成员归属",
+        "Other": "另有",
+        "Out": "付",
+        "Outstanding": "未结",
+        "Over": "超额",
+        "Overdue details": "逾期明细",
+        "Overdue to pay": "逾期未付",
+        "Overdue to receive": "逾期未收",
+        "Overdue unsettled": "逾期未结",
+        "Overpaid": "已超付",
+        "Overpaid/overreceived": "超额收付",
+        "Overreceived": "已超收",
+        "Owner": "负责人",
+        "Owner ID": "负责人ID",
+        "Owner missing": "归属缺失",
+        "Owning project": "所属项目",
+        "Page navigation": "页面导航",
+        "Page session expired — reloading": "页面会话已过期，正在刷新",
+        "Pagination is incomplete — refresh to verify": "分页未完成，请刷新核对",
+        "Paid": "实付",
+        "Parent": "所属",
+        "Parse failed:": "解析失败：",
+        "Partial payment": "部分付",
+        "Partial receipt": "部分收",
+        "Partially saved — check and complete on the Pricing / Receivable pages": "部分已保存，请到定价/应收页核对补齐",
+        "Pay ·": "付 ·",
+        "Payable": "应付",
+        "Payable amount": "应付金额",
+        "Payable open": "应付未完成",
+        "Payable payments": "应付付款",
+        "Payables": "应付款项",
+        "Payment": "付款",
+        "Payment details": "付款明细",
+        "Payment rate": "付款率",
+        "Payment records": "付款记录",
+        "Pending": "待处理",
+        "Pending confirmation": "待确认",
+        "Pick a milestone first (its plans are selected by default)": "先选中所属里程碑（选中后默认全选）",
+        "Pick a task on the left, then add multiple defects for it on the right. Project, status and owner are linked automatically.": "左侧选择一个任务，右侧可为该任务连续添加多条缺陷；项目、状态与负责人由系统关联。",
+        "Pin": "固定",
+        "Pin page navigation": "固定页面导航",
+        "Plan actions": "计划操作",
+        "Plan count": "计划条数",
+        "Plan details": "计划明细",
+        "Planning & Scheduling": "计划排期",
+        "Plans took": "计划用时",
+        "Please enter": "请输入",
+        "Please enter a sub item": "请填写计费子项",
+        "Please enter open_id": "请填写 open_id",
+        "Please enter the channel name": "请填写渠道名称",
+        "Please enter the contact": "请填写联系人",
+        "Please enter the customer name": "请填写客户名称",
+        "Please enter the project name": "请填写项目名称",
+        "Please enter todo text": "请输入待办内容",
+        "Please select": "请选择",
+        "Please select a due date": "请选择截止日",
+        "Please select a sub item": "请选择计费子项",
+        "Points": "估点",
+        "Points (optional)": "估点（选填）",
+        "Points is not a non-negative number": "估点不是非负数字",
+        "Points must be a non-negative number": "估点必须是非负数字",
+        "Points must be a positive number": "估点须为正数",
+        "Points must be greater than 0 and within range after rounding to two decimals": "估点保留两位后须大于 0 且在有效范围内",
+        "Press Enter after the unit price to add the next row": "填完单价回车自动加下一行",
+        "Previous month": "上个月",
+        "Previous week": "前一周",
+        "Previous year": "上一年",
+        "Price later": "稍后定价",
+        "Priced": "已定价",
+        "Pricing": "项目定价",
+        "Pricing details": "定价明细",
+        "Pricing details added:": "定价明细已添加：",
+        "Pricing details saved": "已保存定价明细",
+        "Pricing line": "计价行",
+        "Pricing standard": "定价标准",
+        "Pricing standard details": "定价标准明细",
+        "Pricing without cash entries": "未发生收付的定价",
+        "Priority": "优先级",
+        "Process detail": "工序细项",
+        "Process detail status update failed:": "工序细项状态更新失败：",
+        "Product": "产品",
+        "Product development - development service": "产品开发-开发服务",
+        "Product feature": "产品特性",
+        "Product → Design → Dev → Test → Launch": "产品 → 设计 → 开发 → 测试 → 上线",
+        "Progress": "进度",
+        "Project": "项目",
+        "Project / requirement filter": "项目 / 需求筛选",
+        "Project ID": "项目ID",
+        "Project ID contains unsupported characters": "项目ID 含不支持的字符",
+        "Project Plan": "项目计划",
+        "Project and pricing saved, but no pricing ID matched \"": "项目与定价已保存，但未匹配到定价 ID「",
+        "Project and pricing saved, but receivable/payable fields are not configured": "项目与定价已保存，缺少应收应付款项字段配置",
+        "Project and pricing saved, but the": "项目与定价已保存，但",
+        "Project collection ranking": "项目回款排行",
+        "Project contribution": "项目经营贡献",
+        "Project created, but pricing \"": "项目已创建，但定价「",
+        "Project introduced:": "已引入项目：",
+        "Project management": "项目管理",
+        "Project name": "项目名称",
+        "Project name cannot be empty": "项目名称不能为空",
+        "Project name is required": "项目名称不能为空",
+        "Project payment ranking": "项目付款排行",
+        "Project plan": "项目计划",
+        "Project saved": "已保存项目",
+        "Project saved, but reload failed:": "项目已保存，但刷新失败：",
+        "Project saved, but reloading the list failed:": "项目已保存，但刷新列表失败：",
+        "Project status": "项目状态",
+        "Project status changed to \"": "项目状态已切换为「",
+        "Project status update result unknown; reloading to verify": "项目状态修改结果未知，正在重新加载核对",
+        "Project update result unknown; reloading": "项目修改结果未知，正在重新加载",
+        "Project ·": "项目 ·",
+        "Projected net difference": "预计收支差额",
+        "Projected net inflow": "预计净流入",
+        "Projected payments": "预计付款",
+        "Projected receipts": "预计收款",
+        "Projects with progress": "有进度项目",
+        "Public pool": "公海",
+        "Quality": "质量管理",
+        "Quality management": "质量管理",
+        "Quantity": "数量",
+        "Quantity must be greater than 0": "数量必须大于 0",
+        "Read-only mode — cannot create defects": "只读模式，无法创建缺陷",
+        "Read-only mode — cannot save": "只读模式，无法保存",
+        "Read-only · not connected to platform": "只读 · 未连接平台",
+        "Read-only · not connected to the platform": "只读 · 未连接平台",
+        "Read-only · timus-cred.js not found": "只读 · 未找到 timus-cred.js",
+        "Receipt": "到账",
+        "Receipt details": "到账明细",
+        "Receipt records": "收款记录",
+        "Receipts": "收款记录",
+        "Receivable": "应收",
+        "Receivable / Payable": "应收应付",
+        "Receivable amount": "应收金额",
+        "Receivable collections": "应收回款",
+        "Receivable open": "应收未完成",
+        "Receivable − Payable": "应收 − 应付",
+        "Receivables": "应收款项",
+        "Receive ·": "收 ·",
+        "Received": "实收",
+        "Received − Paid": "实收 − 实付",
+        "Reconcile cash entries, open balances and unclaimed flows by project": "按项目核对收付明细、未结余额和待认领流水",
+        "Reconcile cash entries, outstanding balances and unclaimed transactions by project": "按项目核对收付明细、未结余额和待认领流水",
+        "Record ID:": "记录 ID：",
+        "Record ID: ": "记录 ID：",
+        "Record receipt": "登记实收",
+        "Records": "记录",
+        "Register payment": "登记实付",
+        "Register receipt": "登记实收",
+        "Registered": "已登记",
+        "Regular": "正式",
+        "Reload after save failed:": "保存后刷新失败：",
+        "Reload projects": "重新加载项目",
+        "Remaining": "剩余",
+        "Remaining after registration": "登记后剩余",
+        "Remote metadata synced": "已同步远端元数据与业务数据",
+        "Remove": "移除",
+        "Remove from the list (front-end only; platform data is kept)": "从列表移除（仅前端不展示，不删除平台数据）",
+        "Remove member": "移除成员",
+        "Remove this row": "移除此行",
+        "Removed unsaved item \"": "已移除未保存项「",
+        "Reopen the customer and project page through Carly.": "请通过 Carly 重新打开客户与项目页面。",
+        "Request failed (": "请求失败（",
+        "Request timed out": "请求超时",
+        "Request timed out. The local page service may have restarted; reload or reopen the page with python3 -S runtime/open.py config.": "请求超时。本机页面服务可能已重启；请刷新页面，或重新运行 python3 -S runtime/open.py config 打开。",
+        "Required": "必填",
+        "Required, e.g. mobile login": "必填，例如：手机号登录",
+        "Requirement": "需求",
+        "Requirement breakdown board": "研发结构级联看板",
+        "Requirement created": "需求已创建",
+        "Requirement deleted": "需求已删除",
+        "Requirement deletion incomplete:": "需求删除未完成：",
+        "Requirement saved": "需求已保存",
+        "Response is not JSON (HTTP": "响应不是 JSON（HTTP",
+        "Result unknown": "结果未知",
+        "Retry": "重试",
+        "Reverse": "冲正",
+        "Reverse this": "冲正本笔",
+        "Reversed": "已冲正",
+        "Revert": "还原",
+        "Risk": "风险",
+        "Role": "角色",
+        "Role / Owner": "角色 / 负责人",
+        "Role name cannot be empty": "角色名不能为空",
+        "Role → ": "角色→",
+        "Rows": "行",
+        "S M T W T F S": "日一二三四五六",
+        "Sat": "六",
+        "Save": "保存",
+        "Save and continue": "保存并下一步",
+        "Save changes": "保存修改",
+        "Save config": "保存配置",
+        "Save details": "保存明细",
+        "Save failed": "保存失败",
+        "Save failed (": "保存失败（",
+        "Save failed for \"": "保存失败（",
+        "Save failed:": "保存失败：",
+        "Save this plan first, then check it": "先保存这条计划再勾选",
+        "Saved": "保存成功",
+        "Saved \"": "已保存「",
+        "Saved the schedule for \"": "已保存排期「",
+        "Saved, but reloading failed:": "已保存，但刷新失败：",
+        "Saving": "保存中",
+        "Saving payable item…": "正在保存应付款项…",
+        "Saving pricing": "定价保存中",
+        "Saving receivable item…": "正在保存应收款项…",
+        "Saving…": "保存中…",
+        "Schedule": "排期",
+        "Schedule TBD": "暂无排期",
+        "Scheduled": "排期",
+        "Search": "搜索",
+        "Search account / billing item": "搜索科目 / 计费项",
+        "Search channels": "搜索渠道",
+        "Search customers": "搜索客户",
+        "Search organization name, ID or owner": "搜索组织名称、编号或负责人",
+        "Search organizations": "搜索组织",
+        "Search project": "搜索项目",
+        "Search project / requirement / project ID": "搜索项目 / 需求 / 项目ID",
+        "Search project ID, account, sub item or entry ID": "搜索项目 ID、科目、计费子项或流水 ID",
+        "Search project ID, account, sub item or flow type": "搜索项目 ID、科目、计费子项或收支类型",
+        "Search project ID, billing item or sub item": "搜索项目 ID、计费项或计费子项",
+        "Search project or account": "搜索项目或科目",
+        "Search project or cash entry": "搜索项目或流水",
+        "Search project, ID or delivery unit": "搜索项目、编号、交付单元",
+        "Search project, customer or delivery unit": "搜索项目、客户、交付单元",
+        "Search projects": "搜索项目",
+        "Search table name": "搜索表名",
+        "Search tables": "搜索表",
+        "Search tasks": "搜索任务",
+        "Search tasks, modules, structures": "搜索任务、模块、结构",
+        "Select": "选择",
+        "Select (Shift for range; right-click to delete)": "选择（Shift 连选，右键可删除）",
+        "Select a billing item": "选择计费子项",
+        "Select a billing item, enter quantity and due date": "选择计费子项，填写数量与截止日",
+        "Select a billing sub-item": "请选择计费子项",
+        "Select a billing sub-item, enter quantity and due date (optional)": "选择计费子项，填数量与截止日（可跳过）",
+        "Select a channel": "选择渠道",
+        "Select a customer": "请选择客户",
+        "Select a delivery unit": "请选择交付单元",
+        "Select a due date": "请选择截止日",
+        "Select a matching-direction entry": "请选择同方向的记账记录",
+        "Select a member": "请选择成员",
+        "Select a pricing line": "选择一条定价标准",
+        "Select a project above first": "请先在上方选择项目",
+        "Select a project first": "请先选择项目",
+        "Select a project from the \"Signed project\" list at top left first": "请先从左上角「签约项目」下拉框选择项目",
+        "Select a project or create the first requirement first": "请先选择项目或创建首条需求",
+        "Select a project without pricing yet": "请选择尚未定价的项目",
+        "Select a signed project": "选择签约项目",
+        "Select a signed project first": "请先选择签约项目",
+        "Select a status": "请选择状态",
+        "Select a task": "请选择任务",
+        "Select a task on the left": "请选择左侧任务",
+        "Select a task on the left first": "请先从左侧选择任务",
+        "Select a valid organization": "请选择有效的组织",
+        "Select all": "全选",
+        "Select all / clear plan selection": "全选 / 取消全选当前项目计划",
+        "Select all / clear task selection": "全选 / 取消全选当前项目任务",
+        "Select all in this requirement": "全选本需求",
+        "Select all plans in this project": "全选当前项目计划",
+        "Select all requirements": "全选需求",
+        "Select all tasks in this project": "全选当前项目任务",
+        "Select an existing channel": "请选择已有渠道",
+        "Select an organization": "请选择组织",
+        "Select an organization unit": "请选择组织单元",
+        "Select an organization unit at top right first": "请先在右上角选择组织单元",
+        "Select an organization unit first": "请先选择组织单元",
+        "Select an organization unit with members and at least one todo": "请选择有成员的组织单元和至少一条待办",
+        "Select an owner": "请选择负责人",
+        "Select an owner from this organization": "请选择该组织的负责人",
+        "Select at least one process detail first": "请先选择至少一条工序细项",
+        "Select billing item": "选择计费项",
+        "Select members": "选择成员",
+        "Select or add a table": "请选择或新增一张表",
+        "Select the parent first": "请先选择上级",
+        "Select this milestone to select all of its plans": "选择该里程碑（单选），自动全选其下",
+        "Selected": "已选",
+        "Selected 0": "已选 0",
+        "Selected members share the role and type below.": "所选成员共用下方角色和类型。",
+        "Selected plans will be written to task progress. Pick the real date for \"day 1\"; unscheduled plans are saved with that date.": "把勾选的计划写入任务进度，请指定这批计划「第 1 天」对应的实际日期；未排期的计划按第 1 天日期落库。",
+        "Selected task actions": "已选任务操作",
+        "September": "9月",
+        "Session channel code (agentCode) for the Timus messaging API; default OTER.": "Timus 消息接口的会话通道标识（agentCode），默认 OTER。",
+        "Settings": "初始化配置",
+        "Settled": "已平",
+        "Settled — no balance to register": "已结清，无可登记余额",
+        "Severity": "级别",
+        "Share": "占比",
+        "Share of receivables and payables": "按应收与应付合计占比",
+        "Signed project": "签约项目",
+        "Signed projects": "签约项目",
+        "Signing & Pricing": "签约与定价",
+        "Signing complete": "签约完成",
+        "Signing progress": "签约进度",
+        "Single config entry:": "唯一配置入口：",
+        "Skipped:": "跳过：",
+        "Some columns did not load; cannot confirm descendants — deletion cancelled": "部分列数据未加载，无法确认下级，已取消删除",
+        "Source:": "原文：",
+        "Stage": "阶段",
+        "Start": "开始",
+        "Start date": "开始日期",
+        "Start day": "第几天开始",
+        "Start day must be an integer ≥ 1, or blank": "第几天开始须为 ≥1 的整数，或留空",
+        "Status": "状态",
+        "Status of \"": "状态：",
+        "Status saved, but reloading failed:": "状态已保存，但刷新失败：",
+        "Status update failed:": "状态更新失败：",
+        "Steps to reproduce, expected and actual result (optional)": "复现步骤、预期与实际结果（可留空）",
+        "Story points": "故事点",
+        "Structure design": "结构设计",
+        "Sub item": "计费子项",
+        "Sub-item \"": "计费子项「",
+        "Sub-item cannot be empty": "计费子项不能为空",
+        "Subcontract": "专业分包",
+        "Submission failed:": "提交失败：",
+        "Submission interrupted — check whether the project and pricing were saved first": "提交中断，请先核对项目与定价是否已保存",
+        "Submit failed — check the board, re-check and retry ·": "提交失败 — 请核对看板后重试 ·",
+        "Submit failed:": "提交失败：",
+        "Submitted, but reload failed. Check and try again.": "已提交，刷新失败。请核对后再操作。",
+        "Submitting…": "提交中…",
+        "Succeeded": "成功",
+        "Sun": "日",
+        "Switched to": "已切换为",
+        "Switching organizations clears the selected owners. Continue?": "切换组织将清空已选的负责人，继续吗？",
+        "Sync complete": "同步完成",
+        "Sync failed": "同步失败",
+        "Sync remote": "同步远端",
+        "Syncing remote ontology and metadata, please wait…": "正在同步远端本体与元数据，请稍候…",
+        "Syncing remote will reload the config and discard unsaved changes. Continue?": "同步远端会重新加载配置并丢弃未保存的修改，点击「同步元数据」再次确认。",
+        "Syncing…": "同步中…",
+        "System field": "系统字段",
+        "System module": "系统模块",
+        "Table": "表",
+        "Table IDs must be unique": "表 ID 不能重复",
+        "Table definition, form, languages and options": "表定义、表单、多语种与枚举",
+        "Tables": "数据表",
+        "Task": "任务",
+        "Task ID": "任务ID",
+        "Task actions": "任务操作",
+        "Task and points are editable inline. Drag the bar on the timeline to change dates (whole bar or either end); release to save, blank means unscheduled. Double-click a row to change its milestone.": "任务 / 估点 可在行内改，回车或点别处即落库；起止拖时间轴上的条调整（整体拖动或拉左右两端），松手即保存，留空表示未排期。双击行可改里程碑。",
+        "Task count": "任务条数",
+        "Task defects": "任务缺陷",
+        "Task details": "任务详情",
+        "Task is empty": "任务为空",
+        "Task levels": "任务分级",
+        "Task list": "任务列表",
+        "Task name": "任务名",
+        "Task name is required": "任务名不能为空",
+        "Task progress": "任务进度",
+        "Task progress did not load — refresh and try again": "未加载到任务进度，请刷新后重试",
+        "Task status": "任务状态",
+        "Team code on the platform.": "平台团队编码。",
+        "Technical layer": "技术分层",
+        "Testing": "测试",
+        "That member name already exists": "成员姓名已存在",
+        "That name already exists": "姓名已存在",
+        "That open_id already exists": "该 open_id 已存在",
+        "That option already exists": "选项已存在",
+        "That organization": "该组织",
+        "That organization code already exists": "该组织代号已存在",
+        "That organization name already exists": "该组织名称已存在",
+        "The amount formula returned no valid value — refresh to verify": "金额公式暂未返回有效数值，请刷新核对",
+        "The due date format is invalid": "截止日格式不正确",
+        "The following is pending data (not written to the platform); writing requires the assistant to call the connector MCP": "以下为待提交数据（未写入平台），写入须由助手调用连接器 MCP",
+        "The list is read-only; only timeline bars can be dragged left/right or stretched at both ends to change start/end days, and releasing saves. Check milestones and tasks, then click \"Import to task progress\" at top right; make other plan changes on the Project plan page.": "列表只读；仅时间轴上的时间条可左右拖动或拉伸两端调整起止天数，松手即保存。勾选里程碑与任务后点击右上角「导入到任务进度」；其他计划修改请到项目计划页操作。",
+        "The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.": "本机页面服务已停止。请重新运行 python3 -S runtime/open.py 打开页面。",
+        "Local service stopped or restarted — reopen with open.py to verify the save.": "本机页面服务已停止或重启，请重新运行 open.py 打开页面并核对保存结果。",
+        "The owner is linked automatically and cannot be changed manually": "负责人由系统自动关联，不支持手动修改",
+        "The platform accepted it, but the list is not updated yet. Refresh to verify and do not resubmit.": "平台已接收，列表尚未更新。请刷新核对，勿重复提交。",
+        "The platform did not return a record ID": "平台未返回记录ID",
+        "The pricing unit price is invalid": "该定价单价异常",
+        "The project write result is unknown — check the project list before continuing.": "项目写入结果未知，请核对项目列表后再操作。",
+        "The project write result is unknown; check the project list before retrying.": "项目写入结果未知，请核对项目列表后再操作。",
+        "The rest was not submitted — review and try again.": "其余未提交，请核对后重试。",
+        "The selected pricing has no project ID": "所选定价缺少项目ID",
+        "The semantic pack does not declare a channel ID field": "语义包未声明渠道 ID 字段",
+        "Theme": "主题风格",
+        "Theme must be light or dark": "主题风格仅支持浅色或深色",
+        "Theme switched to": "已切换主题：",
+        "Theme switched to Dark; save to apply": "主题风格已切换为「深色」，保存后生效",
+        "Theme switched to Light; save to apply": "主题风格已切换为「浅色」，保存后生效",
+        "This adds a": "这将新增一笔",
+        "This cannot be undone. Delete anyway?": "删除后不可恢复。仍要删除吗？",
+        "This cannot be undone; plans already imported to task progress are not affected.": "删除后不可恢复；已导入到任务进度的记录不受影响。",
+        "This customer has no projects yet": "该客户还没有项目",
+        "This entry is over-received; reverse it first": "该条已超收，先冲正再登记",
+        "This entry is settled; nothing to register": "该条已平，无需再登记",
+        "This member owns the organization — change or clear the owner first.": "该成员是组织负责人，请先在组织管理更换或清空负责人。",
+        "This milestone has no importable plans": "该里程碑暂无可导入的计划",
+        "This organization has no members yet": "该组织暂无成员",
+        "This organization still has members — move or remove them first.": "该组织仍有成员，请先移除或调走成员。",
+        "This page is a read-only preview; open it with": "当前页面为只读预览；请通过",
+        "This page session has expired; reloading the current configuration page.": "页面会话已过期，正在重新加载当前配置页。",
+        "This plan has no record ID, so it cannot be operated on": "该计划缺少记录 ID，无法操作",
+        "This plan row has no record ID and cannot be imported": "该计划缺少记录 ID，无法导入",
+        "This project has no customer requirements yet": "该项目下暂无客户需求",
+        "This project has no customer requirements — nothing to import.": "当前项目还没有客户需求，无法导入。",
+        "This sub-item already exists": "该计费子项已存在",
+        "This sub-item already exists under the billing item": "同一计费项下已存在该子项",
+        "This task has no record ID, so it cannot be operated on": "该任务缺少记录 ID，无法操作",
+        "Thu": "四",
+        "To pay": "待付",
+        "To receive": "待收",
+        "Today": "今天",
+        "Today is outside the task range": "今天不在任务时间范围内",
+        "Todo": "待办",
+        "Todo board": "待办看板",
+        "Todo content": "待办内容",
+        "Toggle customer status (currently": "切换客户状态，当前",
+        "Toggle customer status (no status yet)": "切换客户状态，当前 未设置",
+        "Toggle failed:": "切换失败：",
+        "Total defects": "缺陷总数",
+        "Total paid": "实付合计",
+        "Total payable": "应付总额",
+        "Total points": "总估点",
+        "Total receivable": "应收总额",
+        "Total received": "实收合计",
+        "Tue": "二",
+        "Type": "类型",
+        "Type a todo; paste multiple lines to split": "输入待办，粘贴多行可拆分",
+        "UI language for every skill page (interface text only, not business data); save and refresh to apply.": "所有技能页面的界面文案语言（界面文案，不含业务数据）；保存后刷新页面生效。",
+        "UI theme for every skill page (light or dark); takes effect when opening a page after saving, and this page refreshes on save.": "所有技能页面的界面主题（浅色或深色）；保存后进入页面生效，当前页保存后刷新。",
+        "Unable to load project data": "无法读取项目数据",
+        "Unassigned": "未分配",
+        "Unassigned customer": "未归属客户",
+        "Uncategorized": "未分类",
+        "Unchanged": "未改动",
+        "Unclaimed": "待认领",
+        "Unclaimed entries · all": "未认领流水 · 全部",
+        "Unit price": "单价",
+        "Unit price must be greater than 0": "单价必须大于 0",
+        "Unit price × Qty": "单价 × 数量",
+        "Unit price × qty = subtotal": "单价 × 数量 = 小计",
+        "Unknown member": "未知成员",
+        "Unnamed sub-item": "未命名子项",
+        "Unpaid": "未付",
+        "Unreceived": "未收",
+        "Unrecognized status (": "未识别状态（",
+        "Unsaved changes exist — review them before deleting": "有改动尚未保存，请先核对后再删除",
+        "Unscheduled": "未排期",
+        "Unsettled only": "只看未结",
+        "Unsettled only (": "只看未结（",
+        "Untitled": "未命名",
+        "Untitled organization": "未命名组织",
+        "Untitled project": "未命名项目",
+        "Untitled task": "未命名任务",
+        "Update failed:": "更新失败：",
+        "Update result unknown; reloading": "修改结果未知，正在重新加载",
+        "Updated \"": "已修改「",
+        "Updating": "更新中",
+        "Updating…": "正在更新…",
+        "User open_id": "用户 open_id",
+        "Value": "数值",
+        "Verifying the save result…": "正在核对保存结果…",
+        "View defects": "查看缺陷",
+        "View defects of \"": "查看缺陷：\"",
+        "View defects of \\\"": "查看缺陷：\"",
+        "View defects →": "查看缺陷 →",
+        "View details": "查看明细",
+        "View members →": "查看成员 →",
+        "View open defects": "查看未验收缺陷",
+        "View progress of \"": "查看「",
+        "View progress →": "查看进度 →",
+        "View task levels": "点击查看任务分级",
+        "Wait for the pending status save to finish": "请等待状态保存完成",
+        "Wed": "三",
+        "Weighted aging": "加权账龄",
+        "Will join:": "将加入：",
+        "With defects": "有缺陷项目",
+        "Work item": "工作项",
+        "Write": "写入",
+        "Write failed, reverted \"": "写入失败，已还原「",
+        "Write result unknown — refresh to verify": "写入结果未知，请刷新核对",
+        "Write result unknown; check project pricing": "写入结果未知，请核对项目定价",
+        "Write result unknown; refresh to verify and avoid duplicates.": "写入结果未知，请刷新核对，避免重复提交。",
+        "Writing": "写入中",
+        "Written, but reload failed:": "已写入，但刷新失败：",
+        "Year": "年",
+        "You have unsaved changes — review the current project.": "有改动尚未确认保存，请核对当前项目。",
+        "billing items": "个计费项",
+        "billing sub-items": "units+' 个计费子项",
+        "cannot use this field name:": "无法使用该字段名：",
+        "chatbot cannot be empty": "chatbot 不能为空",
+        "connector cannot be empty": "connector 不能为空",
+        "days": "天",
+        "days (drag to move, stretch ends to resize)": "天（拖动调整，两端拉伸）",
+        "defect(s)": "个缺陷",
+        "defects, refreshing…": "个缺陷，刷新中…",
+        "e.g. 2026-12 first payment / bank reference": "如 2026-12 首期款 / 银行流水号",
+        "e.g. Emoo": "如：Emoo",
+        "e.g. Front-end development": "如：前端开发",
+        "e.g. Product": "如 产品",
+        "e.g. Tutian Trading": "如：图天贸易",
+        "entries · total": "笔 · 合计",
+        "field types contain an unregistered field:": "字段类型包含未登记字段：",
+        "field_types contains an unregistered table:": "field_types 包含未登记的表：",
+        "fields": "个字段",
+        "has a duplicate field:": "存在重复字段：",
+        "high risk": "风险高",
+        "i18n contains an unregistered table:": "i18n 包含未登记的表：",
+        "init section": "init 段",
+        "languages contain an unregistered field:": "语言包含未登记字段：",
+        "line locked once settled": "结清后该行锁定",
+        "linked process details.": "关联工序细项。",
+        "linked process details.\\nThis cannot be undone. Delete anyway?": "关联工序细项。\n删除后不可恢复。仍要删除吗？",
+        "locally to save.": "在本机打开后保存配置。",
+        "medium risk": "风险中",
+        "normal risk": "风险正常",
+        "number, up to 2 decimal places": "数字，保留两位小数",
+        "open_id must start with ou_": "open_id 格式应为 ou_ 开头",
+        "people": "人",
+        "plans": "条计划",
+        "pricing rows": "rows.length+' 条定价",
+        "project-plan-template.csv": "项目计划导入模板.csv",
+        "pts": "点",
+        "record": "记录",
+        "roles contains an unregistered table:": "roles 包含未登记的表：",
+        "selected items are hidden by the search": "条已选被搜索隐藏",
+        "sub items": "个计费子项",
+        "task progress records": "条任务进度记录",
+        "task progress records?": "条任务进度？",
+        "this organization": "该组织",
+        "this record": "这条记录",
+        "this requirement": "该需求",
+        "timus-cred.js not found next to this file — read-only preview (editable and draggable; changes are not written to the platform).": "未加载同目录 timus-cred.js，当前为只读预览（可编辑、可拖动，改动不会写入平台）。",
+        "timus-cred.js not found next to this file — read-only preview. Ask the assistant to regenerate the page when writing is needed.": "未加载同目录 timus-cred.js，当前为只读预览（可拖动、可编辑，但不会写入平台）。需要写入时让助手重新生成页面。",
+        "← Back": "← 返回",
+        "← Back to Gantt": "← 返回甘特",
+        "← Back to channels": "← 返回渠道",
+        "← Back to customers": "← 返回客户",
+        "← Back to defect board": "← 返回缺陷看板",
+        "← Back to pricing": "← 返回项目定价",
+        "← Back to project list": "← 返回项目列表",
+        "← Back to projects": "← 返回项目",
+        "＋ Add": "＋ 添加",
+        "＋ Add payable item": "＋ 新增应付项",
+        "＋ Add receivable item": "＋ 新增应收项",
+        "＋ Add sub item": "＋ 添加计费子项",
+        "＋ Add todo": "＋ 添加待办",
+        "＋ New member": "＋ 新增成员",
+        "＋ New organization": "＋ 新建组织",
+        "＋ New todo": "＋ 创建待办",
+        "Data source": "数据源",
+        "Timus Runtime": "Timus Runtime 服务",
+        "SQLite": "SQLite 本地库",
+        "Where business data is read from and written to; Timus Runtime uses the configured connector, SQLite uses a local database file.": "业务数据的读写来源；Timus Runtime 使用已配置的连接器，SQLite 使用本地数据库文件。",
+        "Schema": "数据结构",
+        "Field relations": "字段关系",
+        "Add relation": "新增关系",
+        "Source field": "源字段",
+        "Target table": "目标表",
+        "Target field": "目标字段",
+        "Local key": "本地外键",
+        "Target key": "目标键",
+        "Save relation": "保存关系",
+        "None": "无",
+        "Select field": "选择字段",
+        "Select target table": "选择目标表",
+        "No field relations yet": "暂无字段关系",
+        "Select the lookup field": "请选择源字段",
+        "Select the target table and field": "请选择目标表与目标字段",
+        "Field relation saved to the config; click Save config to apply": "字段关系已写入配置，点击保存配置生效",
+        "Field relation removed from the config; click Save config to apply": "字段关系已从配置移除，点击保存配置生效",
+        "Relation saved": "关系已保存",
+        "Relation removed": "关系已移除",
+        "Data source switched; save the config to apply": "数据源已切换，保存配置后生效",
+        "Data source must be Timus Runtime or SQLite": "数据源必须为 Timus Runtime 或 SQLite",
+        "Field relations contain an unregistered field: ": "字段关系包含未注册字段：",
+        "Field relation ": "字段关系 ",
+        " target table is not registered": " 的目标表未注册",
+        " target field is not registered": " 的目标字段未注册",
+        " local key is not registered": " 的本地外键未注册",
+        " target key is not registered": " 的目标键未注册",
+        " is invalid": " 无效",
+        "Formulas contain an unregistered field: ": "公式包含未注册字段：",
+        "Formula ": "公式 ",
+        " cannot be empty": " 不能为空",
+        "Remove relation ": "移除关系 ",
+        "Field relation": "字段关系",
+        "Field relations contain an unregistered field:": "字段关系包含未注册字段：",
+        "Formula": "公式",
+        "Formulas contain an unregistered field:": "公式包含未注册字段：",
+        "Focus table": "聚焦表",
+        "All tables": "全部表",
+        "Show all fields": "显示全部字段",
+        "Show more": "展开更多",
+        "Show less": "收起",
+        "No relations": "暂无关系",
+        "Database": "数据库",
+        "SQLite file": "SQLite 文件",
+        "Not created": "尚未创建",
+        "No records": "暂无数据",
+        "Previous page": "上一页",
+        "Next page": "下一页",
+        "Page size": "每页条数",
+        "Failed to load local database": "本地数据库读取失败",
+        "Select a table": "请选择数据表",
+        "Syncing remote ontology, metadata and data, please wait…": "正在同步远端本体、元数据与业务数据，请稍候…",
+        " rows": " 行",
+        "Push to remote": "推送到远端",
+        "Pushing…": "推送中…",
+        "Pushing local data to remote, please wait…": "正在推送本地数据到远端，请稍候…",
+        "Push local data to remote? Local changes are uploaded; conflicts are resolved in favor of remote.": "将本地数据推送到远端？本地变更会上传；冲突以远端为准覆盖本地。",
+        "Push local data to remote? Local changes are uploaded; conflicts are resolved in favor of remote. Continue?": "将本地数据推送到远端？本地变更会上传；冲突以远端为准覆盖本地。点击「推送队列」再次确认。",
+        "Click again to confirm": "再点一次确认",
+        "Push complete": "推送完成",
+        "Push failed": "推送失败",
+        "Push finished with errors": "推送完成但有错误",
+        "Config was changed elsewhere — refresh before pushing": "配置已被其他操作修改，请刷新页面后再推送",
+        "Push complete: ": "推送完成：",
+        " pushed / ": " 已推送 / ",
+        " created / ": " 已新建 / ",
+        " pulled / ": " 已拉取 / ",
+        " conflicts / ": " 冲突 / ",
+        " failed": " 失败",
+        "Push complete:": "推送完成：",
+        "Missing pricing rows": "缺少报价明细",
+        "Pricing \"": "报价“",
+        "Ledger item \"": "收付款项“",
+        "No pricing ID matched \"": "未匹配到计费项ID“",
+        "Pricing saved, but reloading failed:": "报价已保存，但刷新失败：",
+        "Signed data saved, but status update failed:": "签约数据已保存，但状态更新失败：",
+        "Signed, but reloading failed:": "已签约，但刷新失败：",
+        "Receivable/payable fields are not configured": "应收/应付字段未配置",
+        "Saving pricing…": "正在保存报价…",
+        "Saving receivable/payable items…": "正在保存应收/应付项…",
+        "Updating project status…": "正在更新项目状态…",
+        "+ Create project": "+ 创建项目",
+        "New project": "新建项目",
+        "Project created": "项目已创建",
+        "No signed projects yet · click \"+ Create project\" at top right to start": "暂无签约项目 · 点击右上角「+ 创建项目」开始",
+        "Project signing": "项目签约",
+        "Summary": "摘要",
+        "Previous": "上一步",
+        "Add payable items linked to the pricing sub-items. You can skip this step.": "添加关联计费子项的应付款项，可跳过此步骤。",
+        "Add receivable items linked to the pricing sub-items. You can skip this step.": "添加关联计费子项的应收款项，可跳过此步骤。",
+        "Enter the billing sub-items and unit prices for this project. Each row becomes a pricing detail.": "填写本项目的计费子项与单价，每一行将生成一条定价明细。",
+        "Loading pricing IDs…": "正在获取定价编号…",
+        "No items yet · click the button below to add one": "暂无条目 · 点击下方按钮添加",
+        "Saving pricing ·": "正在保存定价 ·",
+        "Signing failed": "签约失败",
+        "Member added": "成员已添加",
+        "Search member, ID, role or type": "搜索成员、编号、角色或类型",
+        "This member is already in the organization": "该成员已在此组织中",
+        "This organization has no members yet — click \"+ New member\" at top right": "此组织暂无成员 · 点击右上角「+ 新增成员」添加",
+        "Will join": "将加入",
+        "← Back to organizations": "← 返回组织列表",
+        "Remote sync": "远端同步",
+        "Off — local only": "关闭（纯本地）",
+        "On — push to remote": "开启（推送到远端）",
+        "Off keeps everything local. On pushes queued revisions to the connector and pulls each page's tables when it opens.": "关闭时全部本地执行；开启后把队列推送到连接器，并在打开页面时拉取该页数据。",
+        "Pull interval (seconds)": "拉取间隔（秒）",
+        "Minimum gap between page-entry pulls; 5-3600 seconds.": "打开页面时拉取的最小间隔，5–3600 秒。",
+        "Push batch": "推送批量",
+        "Records sent per queue drain; 1-200.": "每次推送的条数，1–200。",
+        "Local ID prefix": "本地编号前缀",
+        "Number segment for locally generated IDs so remote sequences never collide; up to 8 characters.": "本地生成的编号段，避免与远端序号冲突；最多 8 个字符。",
+        "Remote sync switched on; save the config to apply": "已开启远端同步，保存配置后生效",
+        "Remote sync switched off; save the config to apply": "已关闭远端同步，保存配置后生效",
+        "Remote sync is off; queued changes stay in the local SQLite store": "远端同步已关闭，队列变更只保留在本地 SQLite",
+        "Remote sync is off": "远端同步已关闭",
+        "A push is already running; retry in a moment": "已有推送在执行，请稍后再试",
+        "Pushing queued changes, please wait…": "正在推送队列变更，请稍候…",
+        "Push queued local changes to remote? Failed changes are retried automatically.": "把本地队列变更推送到远端？失败的变更会自动重试。",
+        "Sync metadata": "同步元数据",
+        "Push queue": "推送队列",
+        "Syncing remote metadata, please wait…": "正在同步远端元数据，请稍候…",
+        "Remote connection": "远端连接",
+        "skill-managed, stored locally": "由 Skill 管理，存于本地",
+        "Gateway base URL": "服务域名",
+        "Access token": "访问令牌",
+        "Connection": "连接状态",
+        "Save connection": "保存连接",
+        "Test connection": "测试连接",
+        "Connected to ": "已连接 ",
+        "Not configured — local only.": "未配置 — 仅本地运行。",
+        "Connection saved": "连接设置已保存",
+        "Connection OK": "连接正常",
+        "Connection failed": "连接失败",
+        "Connection settings saved": "连接设置已保存"
+    },
+    "patterns": [
+        [
+            "^Import finished: (\\d+) written; (\\d+) plan status write-back failed, mark them \"Issued\" on the project plan page manually$",
+            "批量导入完成：成功写入 {1} 条；{2} 条计划状态回写失败，请到项目计划页手动标记「已下发」"
+        ],
+        [
+            "^Request not delivered: make sure csp_relay\\.py is running at 127\\.0\\.0\\.1:47831$",
+            "请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行"
+        ],
+        [
+            "^Unable to load project data\\. Check the project and connection, then refresh\\.$",
+            "无法读取项目数据。请核对项目和连接后刷新。"
+        ],
+        [
+            "^Delete (\\d+) selected task progress records\\? This cannot be undone\\.$",
+            "确认删除选中的 {1} 条任务进度记录？删除后不可恢复。"
+        ],
+        [
+            "^Select this milestone to select all of its (\\d+) plans$",
+            "选择该里程碑（单选），自动全选其下 {1} 条计划"
+        ],
+        [
+            "^(\\d+) pending · (\\d+) in progress · No milestone picked$",
+            "待处理 {1} 条 · 已在进度 {2} 条 · 未选里程碑"
+        ],
+        [
+            "^Remote metadata synced: (\\d+) tables / (\\d+) fields$",
+            "已同步远端元数据：{1} 张表 / {2} 个字段"
+        ],
+        [
+            "^Succeeded (\\d+), check the next entry status$",
+            "已成功 {1} 笔，请核对下一笔状态"
+        ],
+        [
+            "^Pricing without cash entries · all (\\d+) ›$",
+            "未发生收付的定价 · 全部{1}›"
+        ],
+        [
+            "^(\\d+) more selected items hidden by search$",
+            "另有{1}条已选被搜索隐藏"
+        ],
+        [
+            "^Import finished: (\\d+) succeeded, (\\d+) failed$",
+            "批量导入完成：成功 {1} 条，失败 {2} 条"
+        ],
+        [
+            "^(\\d+) items in this requirement · (\\d+) chosen$",
+            "当前需求 {1} 条 · 已选 {2} 条"
+        ],
+        [
+            "^Succeeded (\\d+), the rest was not written$",
+            "已成功 {1} 笔，余下未写入"
+        ],
+        [
+            "^Import finished: (\\d+) written, (\\d+) skipped$",
+            "批量导入完成：成功写入{1}条（跳过{2}条）"
+        ],
+        [
+            "^No ID · No delivery unit assigned$",
+            "未编号 · 未分配交付单元"
+        ],
+        [
+            "^Monthly (\\d{4}) receivable and received$",
+            "{1} 年月度应收与实收"
+        ],
+        [
+            "^Delete (\\d+) task progress records\\?$",
+            "删除 {1} 条任务进度？"
+        ],
+        [
+            "^Deleted (\\d+) task progress records$",
+            "已删除 {1} 条任务进度记录"
+        ],
+        [
+            "^(\\d+) rows · (\\d+) writeable · (\\d+) skipped$",
+            "共 {1} 行 · 可写入 {2} 行 · 跳过 {3} 行"
+        ],
+        [
+            "^Gateway returned non-JSON \\(HTTP (\\d+)\\)$",
+            "网关返回非 JSON（HTTP {1}）"
+        ],
+        [
+            "^Created (\\d+) defects, refreshing…$",
+            "已创建 {1} 条缺陷，正在刷新…"
+        ],
+        [
+            "^Remaining after registration (¥.+)$",
+            "登记后剩余 {1}"
+        ],
+        [
+            "^No milestone / Untitled task$",
+            "未分里程碑 / 未命名任务"
+        ],
+        [
+            "^Invalid gateway response \\(HTTP (\\d+)\\)$",
+            "网关响应无效（HTTP {1}）"
+        ],
+        [
+            "^(\\d+) tasks selected · (\\d+) to create$",
+            "已选 {1} 个任务 · 待创建 {2} 条"
+        ],
+        [
+            "^(\\d+) plans · (\\d+) milestones · ([\\d.]+) pts$",
+            "{1} 条计划 · {2} 个里程碑 · {3} 点"
+        ],
+        [
+            "^(\\d+) tasks · (\\d+) milestones · ([\\d.]+) pts$",
+            "{1} 个任务 · {2} 个里程碑 · {3} 点"
+        ],
+        [
+            "^(\\d+) tasks in ([\\d.]+)s · Plans took ([\\d.]+)s$",
+            "任务 {1} 条 {2}s · 计划 用时 {3}s"
+        ],
+        [
+            "^(\\d+) projects · (\\d+) cash entries$",
+            "{1} 个项目 · {2} 条收付明细"
+        ],
+        [
+            "^Import finished: (\\d+) written$",
+            "批量导入完成：成功写入 {1} 条"
+        ],
+        [
+            "^Monthly (\\d{4}) payable and paid$",
+            "{1} 年月度应付与实付"
+        ],
+        [
+            "^(\\d+) projects · (\\d+) in progress$",
+            "{1} 个项目 · 进行中 {2}"
+        ],
+        [
+            "^(\\d+) items · editable inline$",
+            "{1} 条 · 可直接编辑"
+        ],
+        [
+            "^Response is not JSON \\(HTTP (\\d+)\\)$",
+            "响应不是 JSON（HTTP {1}）"
+        ],
+        [
+            "^Exceeds remaining (¥.+), max (¥.+)$",
+            "超出剩余 {1}，最多 {2}"
+        ],
+        [
+            "^(\\d+) tasks · (\\d+) milestones · (\\d+)$",
+            "{1} 个任务 · {2} 个里程碑 · {3}"
+        ],
+        [
+            "^(\\d+) pending · (\\d+) in progress$",
+            "待处理 {1} 条 · 已在进度 {2} 条"
+        ],
+        [
+            "^(\\d+) tasks · ([\\d.]+) pts · (\\d+) people$",
+            "{1} 个任务 · {2} 点 · {3} 人"
+        ],
+        [
+            "^(\\d+) entries · Outstanding (¥.+)$",
+            "{1} 笔 · 未结 {2}"
+        ],
+        [
+            "^Pricing details added: (\\d+)$",
+            "已添加 {1} 条定价明细"
+        ],
+        [
+            "^Receipts (\\d+) · Payments (\\d+)$",
+            "实收 {1} 笔 · 实付 {2} 笔"
+        ],
+        [
+            "^Created (\\d+) cash records$",
+            "已创建 {1} 笔实收实付"
+        ],
+        [
+            "^Confirm registration (¥.+)$",
+            "确认登记 {1}"
+        ],
+        [
+            "^Fill in Delivery unit$",
+            "请填写交付单元"
+        ],
+        [
+            "^Choose a billing item$",
+            "请选择计费项"
+        ],
+        [
+            "^Connected · (\\d+) defects$",
+            "已连接 · 缺陷 {1} 条"
+        ],
+        [
+            "^Confirm import (\\d+) rows$",
+            "确认导入 {1} 条"
+        ],
+        [
+            "^Fill in Project name$",
+            "请填写项目名称"
+        ],
+        [
+            "^Select Delivery unit$",
+            "请选择交付单元"
+        ],
+        [
+            "^Fill in Billing item$",
+            "请填写计费项"
+        ],
+        [
+            "^Delete records \\((\\d+)\\)…$",
+            "删除记录（{1}）…"
+        ],
+        [
+            "^Registered (¥.+) payment$",
+            "已登记实付 {1}"
+        ],
+        [
+            "^Registered (¥.+) receipt$",
+            "已登记实收 {1}"
+        ],
+        [
+            "^Billed (¥.+) · Received (¥.+)$",
+            "应收 {1} · 实收 {2}"
+        ],
+        [
+            "^Select Project name$",
+            "请选择项目名称"
+        ],
+        [
+            "^Select Billing item$",
+            "请选择计费项"
+        ],
+        [
+            "^Monthly cash flow (\\d{4})$",
+            "{1} 年月度收支"
+        ],
+        [
+            "^and (\\d+) more in total$",
+            "等共 {1} 条"
+        ],
+        [
+            "^(\\d+) rows · (\\d+) writeable$",
+            "共 {1} 行 · 可写入 {2} 行"
+        ],
+        [
+            "^Request failed \\((\\d+)\\)$",
+            "请求失败（{1}）"
+        ],
+        [
+            "^Deleting (\\d+) records…$",
+            "正在删除 {1} 条…"
+        ],
+        [
+            "^(\\d+) entries · Cleared$",
+            "{1} 笔 · 已结清"
+        ],
+        [
+            "^Unsettled only \\((\\d+)\\)$",
+            "只看未结 ({1})"
+        ],
+        [
+            "^Billing item · (.*) · (.*)$",
+            "计费项 · {1} · {2}"
+        ],
+        [
+            "^Fill in Unit price$",
+            "请填写单价"
+        ],
+        [
+            "^Saving pricing (\\d+)/(\\d+)…$",
+            "正在保存定价 {1}/{2}…"
+        ],
+        [
+            "^(\\d+) entries · expand$",
+            "{1} 笔 · 展开"
+        ],
+        [
+            "^Select Unit price$",
+            "请选择单价"
+        ],
+        [
+            "^(\\d+) rows · (\\d+) skipped$",
+            "共{1}条 · 跳过{2}条"
+        ],
+        [
+            "^Deleted (\\d+) plans \\(this page only\\)$",
+            "已删除 {1} 条计划（仅本页）"
+        ],
+        [
+            "^(\\d+) items · (\\d+) chosen$",
+            "{1} 条 · 已选 {2}"
+        ],
+        [
+            "^(\\d+) defects · (\\d+) open$",
+            "{1} 个缺陷 · {2} 未关闭"
+        ],
+        [
+            "^(.*) · (\\d+) days overdue$",
+            "{1} · 逾期 {2} 天"
+        ],
+        [
+            "^Fill in Customer$",
+            "请填写客户"
+        ],
+        [
+            "^Fill in Sub item$",
+            "请填写计费子项"
+        ],
+        [
+            "^Billed (¥.+) · Paid (¥.+)$",
+            "应付 {1} · 实付 {2}"
+        ],
+        [
+            "^Select Customer$",
+            "请选择客户"
+        ],
+        [
+            "^Select Sub item$",
+            "请选择计费子项"
+        ],
+        [
+            "^(\\d+) billing items$",
+            "{1} 个计费项"
+        ],
+        [
+            "^Deleted (\\d+) plans$",
+            "已删除 {1} 条计划"
+        ],
+        [
+            "^Not accepted: (\\d+)$",
+            "未验收 {1} 个"
+        ],
+        [
+            "^Added \"([^\"]+)\" to \"([^\"]+)\"$",
+            "已添加「{1}」到「{2}」"
+        ],
+        [
+            "^Next · (\\d+) chosen$",
+            "下一步 · 已选 {1}"
+        ],
+        [
+            "^Planned days (\\d+)–(\\d+)$",
+            "排期 第 {1}–{2} 天"
+        ],
+        [
+            "^Created (\\d+) items$",
+            "已创建 {1} 条"
+        ],
+        [
+            "^· Billing item$",
+            "· 计费项"
+        ],
+        [
+            "^Fill in Status$",
+            "请填写状态"
+        ],
+        [
+            "^(\\d+) members added$",
+            "已添加 {1} 名成员"
+        ],
+        [
+            "^(\\d+) tasks · ([\\d.]+) pts$",
+            "{1} 个任务 · {2} 点"
+        ],
+        [
+            "^(\\d+) requirements$",
+            "{1}项需求"
+        ],
+        [
+            "^(\\d+) pricing rows$",
+            "{1} 条定价"
+        ],
+        [
+            "^Delete (\\d+) plans$",
+            "删除 {1} 条计划"
+        ],
+        [
+            "^Selected (\\d+) \\/ (\\d+)$",
+            "已选 {1} / {2}"
+        ],
+        [
+            "^Create (\\d+) items$",
+            "创建 {1} 条"
+        ],
+        [
+            "^Select Status$",
+            "请选择状态"
+        ],
+        [
+            "^Wrote (\\d+) items$",
+            "写入{1}条"
+        ],
+        [
+            "^Importing (\\d+)/(\\d*)…$",
+            "导入中 {1}/{2}…"
+        ],
+        [
+            "^Plans took ([\\d.]+)s$",
+            "计划 用时 {1}s"
+        ],
+        [
+            "^Added (\\d+) items$",
+            "已添加 {1} 条"
+        ],
+        [
+            "^Creating (\\d+)\\/(\\d+)…$",
+            "创建中 {1}/{2}…"
+        ],
+        [
+            "^(\\d+) of (\\d+) settled$",
+            "结清 {1}/{2} 笔"
+        ],
+        [
+            "^Outstanding (¥.+)$",
+            "未结 {1}"
+        ],
+        [
+            "^Fill in Note$",
+            "请填写备注"
+        ],
+        [
+            "^(\\d+) milestones$",
+            "{1}个里程碑"
+        ],
+        [
+            "^Deleting (\\d+)/(\\d+)…$",
+            "删除中 {1}/{2}…"
+        ],
+        [
+            "^Day (\\d+) → Day (\\d+)$",
+            "第 {1} 天→第 {2} 天"
+        ],
+        [
+            "^(\\d+) tasks in ([\\d.]+)s$",
+            "任务 {1} 条 {2}s"
+        ],
+        [
+            "^Write (\\d+) rows$",
+            "写入 {1} 条"
+        ],
+        [
+            "^Added (\\d+) rows$",
+            "已添加 {1} 条"
+        ],
+        [
+            "^Belongs to ([\\u4e00-\\u9fff].*)$",
+            "所属{1}"
+        ],
+        [
+            "^(\\d+) to receive$",
+            "{1} 笔待收"
+        ],
+        [
+            "^Unreceived (¥.+)$",
+            "未收 {1}"
+        ],
+        [
+            "^Select Note$",
+            "请选择备注"
+        ],
+        [
+            "^Next (\\d+) days$",
+            "未来{1}天"
+        ],
+        [
+            "^(\\d+) customers$",
+            "{1}个客户"
+        ],
+        [
+            "^(\\d+) sub items$",
+            "{1} 个计费子项"
+        ],
+        [
+            "^(\\d+) to import$",
+            "待导入 {1} 条"
+        ],
+        [
+            "^Saving (\\d+)\\/(\\d+)…$",
+            "保存中 {1}/{2}…"
+        ],
+        [
+            "^Show (\\d+) more$",
+            "展开其余 {1} 条"
+        ],
+        [
+            "^Remaining (¥.+)$",
+            "剩余 {1}"
+        ],
+        [
+            "^(\\d+) sub-items$",
+            "{1} 个计费子项"
+        ],
+        [
+            "^(\\d{2})-(\\d{2}) created$",
+            "{1}-{2} 创建"
+        ],
+        [
+            "^\\((\\d+) items\\)$",
+            "（{1}条）"
+        ],
+        [
+            "^(\\d+) projects$",
+            "{1}个项目"
+        ],
+        [
+            "Day (\\d+) → Day (\\d+)",
+            "第{1}天→第{2}天"
+        ],
+        [
+            "^(\\d+) selected$",
+            "已选 {1} 条"
+        ],
+        [
+            "^Bulk add ([\\u4e00-\\u9fff].*)$",
+            "批量新增{1}"
+        ],
+        [
+            "^Progress (\\d+%)$",
+            "进度 {1}"
+        ],
+        [
+            "^(\\d+) details$",
+            "{1}条明细"
+        ],
+        [
+            "^(\\d+) defects$",
+            "{1}个缺陷"
+        ],
+        [
+            "^(\\d+) members$",
+            "{1}名成员"
+        ],
+        [
+            "^(\\d+) entries$",
+            "{1}笔"
+        ],
+        [
+            "^Added \"([^\"]+)\"$",
+            "已新增「{1}」"
+        ],
+        [
+            "^Fill in ([\\u4e00-\\u9fff].*)$",
+            "请填写{1}"
+        ],
+        [
+            "^Delete (\\d+)$",
+            "删除 {1} 条"
+        ],
+        [
+            "^Select ([\\u4e00-\\u9fff].*)$",
+            "请选择{1}"
+        ],
+        [
+            "^(\\d+) to pay$",
+            "{1} 笔待付"
+        ],
+        [
+            "^Unpaid (¥.+)$",
+            "未付 {1}"
+        ],
+        [
+            "^(\\d+) tasks$",
+            "{1}个任务"
+        ],
+        [
+            "^(\\d+) items$",
+            "{1} 条"
+        ],
+        [
+            "^Value ([\\d.]+)$",
+            "数值 {1}"
+        ],
+        [
+            "^Day (\\d+)–(\\d+)$",
+            "第 {1}–{2} 天"
+        ],
+        [
+            "^(\\d+) days$",
+            "{1}天"
+        ],
+        [
+            "^Edit ([\\u4e00-\\u9fff].*)$",
+            "编辑{1}"
+        ],
+        [
+            "^(\\d+) rows$",
+            "共 {1} 行"
+        ],
+        [
+            "^Todo (\\d+)$",
+            "待办 {1}"
+        ],
+        [
+            "^Paid (¥.+)$",
+            "已付 {1}"
+        ],
+        [
+            "^Over (¥.+)$",
+            "超额 {1}"
+        ],
+        [
+            "^Day (\\d+)$",
+            "第{1}天"
+        ],
+        [
+            "^(\\d+) pts$",
+            "{1}点"
+        ],
+        [
+            "^New ([\\u4e00-\\u9fff].*)$",
+            "新增{1}"
+        ],
+        [
+            "^([\\d.]+) pts$",
+            "{1} 点"
+        ],
+        [
+            "Day (\\d+)–(\\d+)",
+            "第{1}–{2}天"
+        ],
+        [
+            "^(\\d{4})-(\\d{1,2})$",
+            "{1}年{2}月"
+        ],
+        [
+            "^Deleting requirement \"(.+)\" also deletes its (\\d+) linked process details\\.\\nThis cannot be undone\\. Delete anyway\\?$",
+            "删除需求「{1}」将同时删除关联的 {2} 条工序细项。\n此操作不可撤销，确认删除？"
+        ],
+        [
+            "^Project and pricing saved, but no pricing ID matched \"(.+)\"; check and complete on the receivable/payable page$",
+            "项目与定价已保存，但未能匹配「{1}」的定价ID；请在应收应付页核对补充"
+        ],
+        [
+            "^Request not delivered: make sure csp_relay\\.py is running at 127\\.0\\.0\\.1:47831 \\((.+)\\)$",
+            "请求未送达：请确认 csp_relay.py 已在 127.0.0.1:47831 运行（{1}）"
+        ],
+        [
+            "^Added (\\d+) rows · Add failed (\\d+) rows: (.+?) · Process detail status update failed: (.+)$",
+            "已添加 {1} 条 · 添加失败 {2} 条：{3} · 工序细项状态更新失败：{4}"
+        ],
+        [
+            "^Unrecognized status \\((.+)\\) — drag it into a status column to fix$",
+            "未识别状态（{1}）— 拖到状态列即可修正"
+        ],
+        [
+            "^Add failed (\\d+) rows: (.+?) · Process detail status update failed: (.+)$",
+            "添加失败 {1} 条：{2} · 工序细项状态更新失败：{3}"
+        ],
+        [
+            "^Write failed — reverted \"(.+)\" and re-sorted by start time\\.$",
+            "写入失败，已还原「{1}」的排期，并按开始时间重排（早的在上）"
+        ],
+        [
+            "^Saved the schedule for \"(.+)\" and re-sorted by start time\\.$",
+            "已保存「{1}」的排期，并按开始时间重排（早的在上）"
+        ],
+        [
+            "^Option languages contain an unregistered option list: (.+)$",
+            "选项多语种包含未登记枚举：{1}"
+        ],
+        [
+            "^Submit failed — check the board, re-check and retry · (.+)$",
+            "提交异常，请核对看板后再勾选重试 · {1}"
+        ],
+        [
+            "^Submitted, but reload failed\\. Check and try again\\.(.+)$",
+            "已提交，刷新失败。请核对后再操作。{1}"
+        ],
+        [
+            "^Deleted (\\d+) task progress records, failed to delete (\\d+): (.+)$",
+            "已删除 {1} 条任务进度记录，删除失败 {2} 条：{3}"
+        ],
+        [
+            "^Added (\\d+) rows · Process detail status update failed: (.+)$",
+            "已添加 {1} 条 · 工序细项状态更新失败：{2}"
+        ],
+        [
+            "^(.+)\\. Check the project and connection, then refresh\\.$",
+            "{1}。请核对项目和连接后刷新。"
+        ],
+        [
+            "^Language code not supported for option languages: (.+)$",
+            "选项多语种不支持的语言代码：{1}"
+        ],
+        [
+            "^(\\d+) pending · (\\d+) in progress · Milestone \"(.+)\" selected (\\d+)$",
+            "待处理 {1} 条 · 已在进度 {2} 条 · 里程碑「{3}」已选 {4} 条"
+        ],
+        [
+            "^Delete requirement \"(.+)\"\\? This cannot be undone\\.$",
+            "删除需求「{1}」？此操作不可撤销。"
+        ],
+        [
+            "^Project saved, but reloading the list failed: (.+)$",
+            "项目已保存，列表回查失败：{1}"
+        ],
+        [
+            "^(.+) pagination is incomplete — refresh to verify$",
+            "{1} 分页未完成，请刷新核对"
+        ],
+        [
+            "^Deleted requirement \"(.+)\" and its (\\d+) process items$",
+            "已删除需求「{1}」及其 {2} 条工序细项"
+        ],
+        [
+            "^(.+) data did not load fully — refresh to verify$",
+            "{1} 数据未加载完整，请刷新核对"
+        ],
+        [
+            "^field_types contains an unregistered table: (.+)$",
+            "field_types 包含未登记表：{1}"
+        ],
+        [
+            "^Requirement deletion incomplete: (.+) \\((\\d+) failed\\)$",
+            "需求删除未全部成功：{1} 等 {2} 条失败"
+        ],
+        [
+            "^Language code not supported for languages: (.+)$",
+            "多语种不支持的语言代码：{1}"
+        ],
+        [
+            "^Delete \"(.+)\"\\? This action cannot be undone\\.$",
+            "删除「{1}」？此操作不可撤销。"
+        ],
+        [
+            "^(.+) more selected items hidden by the search$",
+            "另有{1}条已选被搜索隐藏"
+        ],
+        [
+            "^Import finished: (\\d+) succeeded, (\\d+) failed \\((.+)\\)$",
+            "批量导入完成：成功 {1} 条，失败 {2} 条（{3}）"
+        ],
+        [
+            "^Failed to query linked process details: (.+)$",
+            "关联工序细项查询失败：{1}"
+        ],
+        [
+            "^ID: (.+) · name, owner and note are editable$",
+            "编号：{1} · 可修改组织代号（名称）、负责人和备注"
+        ],
+        [
+            "^Update failed; previous results kept\\. (.+)$",
+            "更新失败，保留上次结果。{1}"
+        ],
+        [
+            "^roles contains an unregistered table: (.+)$",
+            "roles 包含未登记表：{1}"
+        ],
+        [
+            "^Click anywhere to add a task under \"(.+)\"$",
+            "点击任意位置在「{1}」下添加任务"
+        ],
+        [
+            "^Process detail status update failed: (.+)$",
+            "工序细项状态更新失败：{1}"
+        ],
+        [
+            "^i18n contains an unregistered table: (.+)$",
+            "i18n 包含未登记表：{1}"
+        ],
+        [
+            "^Updated \"(.+)\" — risk is now Medium risk$",
+            "「{1}」已保存，风险更新为中风险"
+        ],
+        [
+            "^Can only drop into a status column: (.+)$",
+            "只能拖到状态列：{1}"
+        ],
+        [
+            "^Status saved, but reloading failed: (.+)$",
+            "状态已保存，刷新失败：{1}"
+        ],
+        [
+            "^Delete \"(.+)\"\\? This cannot be undone\\.$",
+            "确认删除「{1}」？删除后不可恢复。"
+        ],
+        [
+            "^Deleted (\\d+) plans, failed to delete (\\d+): (.+)$",
+            "已删除 {1} 条计划，删除失败 {2} 条：{3}"
+        ],
+        [
+            "^Updated \"(.+)\" — risk is now High risk$",
+            "「{1}」已保存，风险更新为高风险"
+        ],
+        [
+            "^Project saved, but reload failed: (.+)$",
+            "项目已保存，回查失败：{1}"
+        ],
+        [
+            "^Failed to load organization data: (.+)$",
+            "组织数据加载失败：{1}"
+        ],
+        [
+            "^(.+) data did not load fully — refresh$",
+            "{1} 数据未加载完整，请刷新"
+        ],
+        [
+            "^Requirement deletion incomplete: (.+)$",
+            "需求删除未全部成功：{1}"
+        ],
+        [
+            "^Deletion incomplete \\((\\d+) deleted\\): (.+)$",
+            "删除未完成（已删 {1} 条）：{2}"
+        ],
+        [
+            "^Added (\\d+) rows · Add failed (\\d+) rows: (.+)$",
+            "已添加 {1} 条 · 添加失败 {2} 条：{3}"
+        ],
+        [
+            "^Role (.+) is missing a field mapping$",
+            "角色 {1} 缺少字段映射"
+        ],
+        [
+            "^Drop here to move tasks into \"(.+)\"$",
+            "拖到此处分组线可把任务移入「{1}」"
+        ],
+        [
+            "^Updated \"(.+)\" — risk is now Normal$",
+            "「{1}」已保存，风险更新为正常"
+        ],
+        [
+            "^Table (.+) needs at least one field$",
+            "表 {1} 至少需要一个字段"
+        ],
+        [
+            "^Deleted \"(.+)\" and its (\\d+) descendants$",
+            "已删除「{1}」及其 {2} 条下级"
+        ],
+        [
+            "^Change project status; current (.+)$",
+            "切换项目状态，当前 {1}"
+        ],
+        [
+            "^Added \"(.+)\" — you can keep adding$",
+            "已添加「{1}」，可继续添加"
+        ],
+        [
+            "^Table (.+) has an empty field name$",
+            "表 {1} 存在空字段名"
+        ],
+        [
+            "^Failed to create the project: (.+)$",
+            "创建项目失败：{1}"
+        ],
+        [
+            "^Customer status switched to \"(.+)\"$",
+            "客户状态已切换为「{1}」"
+        ],
+        [
+            "^Failed to load project data: (.+)$",
+            "读取项目数据失败：{1}"
+        ],
+        [
+            "^Failed to load project plan: (.+)$",
+            "读取项目计划失败：{1}"
+        ],
+        [
+            "^Defect status update failed: (.+)$",
+            "缺陷状态更新失败：{1}"
+        ],
+        [
+            "^App (.+) needs at least one table$",
+            "应用 {1} 至少需要一张表"
+        ],
+        [
+            "^Failed to load project list: (.+)$",
+            "项目列表加载失败：{1}"
+        ],
+        [
+            "^Saved, but reloading failed: (.+)$",
+            "保存成功，刷新失败：{1}"
+        ],
+        [
+            "^(.+) · No delivery unit assigned$",
+            "{1} · 未分配交付单元"
+        ],
+        [
+            "^Table (.+) is missing a table ID$",
+            "表 {1} 缺少表 ID"
+        ],
+        [
+            "^Option list (.+) cannot be empty$",
+            "枚举选项 {1} 不能为空"
+        ],
+        [
+            "^Written, but reload failed: (.+)$",
+            "已写入，刷新失败：{1}"
+        ],
+        [
+            "^(.+) duplicate pagination cursor$",
+            "{1} 分页游标重复"
+        ],
+        [
+            "^Project status changed to \"(.+)\"$",
+            "项目状态已切换为「{1}」"
+        ],
+        [
+            "^Import to task progress \\((.+)\\)$",
+            "导入到任务进度（{1}）"
+        ],
+        [
+            "^Toggle customer status \\(currently (.+)\\)$",
+            "切换客户状态，当前 {1}"
+        ],
+        [
+            "^Delete this plan from \"(.+)\"\\?$",
+            "确认从「{1}」表删除这条计划？"
+        ],
+        [
+            "^(.+) · Created (\\d+) items, (\\d+) failed$",
+            "{1} · 已创建 {2} 条，异常 {3} 条"
+        ],
+        [
+            "^(.+) · Selected requirements: (\\d+)$",
+            "{1} · 已选 {2} 项需求"
+        ],
+        [
+            "^Sub-item \"(.+)\" already exists$",
+            "计费子项「{1}」已存在"
+        ],
+        [
+            "^Reload after save failed: (.+)$",
+            "保存后刷新失败：{1}"
+        ],
+        [
+            "^Toggle project status \\(currently (.+)\\)$",
+            "切换项目状态，当前 {1}"
+        ],
+        [
+            "^Click to change status → (.+)$",
+            "点击切换状态 → {1}"
+        ],
+        [
+            "^Failed to save schedule: (.+)$",
+            "保存排期失败：{1}"
+        ],
+        [
+            "^App (.+) is missing team_code$",
+            "应用 {1} 缺少 team_code"
+        ],
+        [
+            "^Created (\\d+) items; failed: (.+)$",
+            "已创建 {1} 条；失败 {2}"
+        ],
+        [
+            "^Failed to load pricing: (.+)$",
+            "加载定价失败：{1}"
+        ],
+        [
+            "^Removed unsaved item \"(.+)\"$",
+            "已移除未保存的条目「{1}」"
+        ],
+        [
+            "^Status update failed: (.+)$",
+            "状态更新失败：{1}"
+        ],
+        [
+            "^Loading tasks for \"(.+)\"…$",
+            "正在读取「{1}」的任务…"
+        ],
+        [
+            "^Defect switched to \"(.+)\"$",
+            "缺陷已切换为「{1}」"
+        ],
+        [
+            "^Project introduced: (.+)$",
+            "已引入项目 {1}"
+        ],
+        [
+            "^Credentials missing (.+)$",
+            "凭证中缺少 {1}"
+        ],
+        [
+            "^Add a task under \"(.+)\"$",
+            "在「{1}」下添加任务"
+        ],
+        [
+            "^View progress of \"(.+)\"$",
+            "查看「{1}」进度"
+        ],
+        [
+            "^Failed to delete (\\d+): (.+)$",
+            "删除失败 {1} 条：{2}"
+        ],
+        [
+            "^Submission failed: (.+)$",
+            "提交失败：{1}"
+        ],
+        [
+            "^Customer created · (.+)$",
+            "已创建客户 · {1}"
+        ],
+        [
+            "^Created (\\d+), (\\d+) failed: (.+)$",
+            "已创建 {1} 条，{2} 条失败：{3}"
+        ],
+        [
+            "^Original ledger ID (.+)$",
+            "原记账 ID {1}"
+        ],
+        [
+            "^Failed to refresh: (.+)$",
+            "刷新失败：{1}"
+        ],
+        [
+            "^Add failed (\\d+) rows: (.+)$",
+            "添加失败 {1} 条：{2}"
+        ],
+        [
+            "^Channel created · (.+)$",
+            "已创建渠道 · {1}"
+        ],
+        [
+            "^Failed to create: (.+)$",
+            "创建失败：{1}"
+        ],
+        [
+            "^(.+) missing data rows$",
+            "{1} 缺少数据行"
+        ],
+        [
+            "^(.+) tasks · selected (\\d+)$",
+            "{1} 个任务 · 已选 {2}"
+        ],
+        [
+            "^View defects of \"(.+)\"$",
+            "查看「{1}」缺陷"
+        ],
+        [
+            "^(\\d+) payments · total (.+)$",
+            "{1} 笔 · 合计 {2}"
+        ],
+        [
+            "^(.+) · Created (\\d+) items$",
+            "{1} · 已创建 {2} 条"
+        ],
+        [
+            "^View details for (.+)$",
+            "查看 {1} 详情"
+        ],
+        [
+            "^(.+) pricing details$",
+            "{1}条定价明细"
+        ],
+        [
+            "^View plans of \"(.+)\"$",
+            "查看「{1}」计划明细"
+        ],
+        [
+            "^View details of (.+)$",
+            "查看 {1} 详情"
+        ],
+        [
+            "^No changes to \"(.+)\"$",
+            "「{1}」未改动"
+        ],
+        [
+            "^Failed to load: (.+)$",
+            "加载失败：{1}"
+        ],
+        [
+            "^(.+) / Untitled task$",
+            "{1} / 未命名任务"
+        ],
+        [
+            "^Saved \"(.+)\": days (\\d+)–(\\d+)$",
+            "已保存「{1}」：第 {2}–{3} 天"
+        ],
+        [
+            "^Member removed: (.+)$",
+            "已移除成员：{1}"
+        ],
+        [
+            "^(.+) · 1 requirement$",
+            "{1} · 1 项需求"
+        ],
+        [
+            "^Level (.+) defects: (\\d+)$",
+            "{1} 级缺陷 {2} 个"
+        ],
+        [
+            "^Invalid amount: (.+)$",
+            "金额不合法：{1}"
+        ],
+        [
+            "^Add a todo for (.+)$",
+            "给{1}新增待办"
+        ],
+        [
+            "^Delete failed: (.+)$",
+            "删除失败：{1}"
+        ],
+        [
+            "^No milestone / (.+)$",
+            "未分里程碑 / {1}"
+        ],
+        [
+            "^Billing item · (.+)$",
+            "计费项 · {1}"
+        ],
+        [
+            "^Create failed: (.+)$",
+            "创建失败：{1}"
+        ],
+        [
+            "^Import failed: (.+)$",
+            "引入失败：{1}"
+        ],
+        [
+            "^Toggle failed: (.+)$",
+            "切换失败：{1}"
+        ],
+        [
+            "^Entry (\\d+) failed: (.+)$",
+            "第 {1} 笔失败：{2}"
+        ],
+        [
+            "^Submit failed: (.+)$",
+            "提交失败：{1}"
+        ],
+        [
+            "^Update failed: (.+)$",
+            "更新失败：{1}"
+        ],
+        [
+            "^Parse failed: (.+)$",
+            "解析失败：{1}"
+        ],
+        [
+            "^View plans of (.+)$",
+            "查看「{1}」计划明细"
+        ],
+        [
+            "^Member added: (.+)$",
+            "已添加成员：{1}"
+        ],
+        [
+            "^Please select (.+)$",
+            "请选择{1}"
+        ],
+        [
+            "^None at level (.+)$",
+            "无 {1} 级缺陷"
+        ],
+        [
+            "^Claim failed: (.+)$",
+            "认领失败：{1}"
+        ],
+        [
+            "^Tasks for \"(.+)\"…$",
+            "「?{1}」?的任务…"
+        ],
+        [
+            "^(.+) requirements$",
+            "{1} 项需求"
+        ],
+        [
+            "^Previous year(.+)$",
+            "上一年{1}"
+        ],
+        [
+            "^Select task: (.+)$",
+            "选择任务：{1}"
+        ],
+        [
+            "^Select plan: (.+)$",
+            "选择计划：{1}"
+        ],
+        [
+            "^Save failed: (.+)$",
+            "保存失败：{1}"
+        ],
+        [
+            "^Load failed\\.(.+)$",
+            "加载失败。{1}"
+        ],
+        [
+            "^Please enter (.+)$",
+            "请填写{1}"
+        ],
+        [
+            "^Reverse this (.+)$",
+            "冲正这笔{1}"
+        ],
+        [
+            "^Actions for (.+)$",
+            "{1} 的操作"
+        ],
+        [
+            "^Updated \"(.+)\" \\(read-only mode, not saved to platform\\)$",
+            "已修改「{1}」（只读模式，未写入平台）"
+        ],
+        [
+            "^Add failed: (.+)$",
+            "添加失败：{1}"
+        ],
+        [
+            "^Switched to (.+)$",
+            "已切换为{1}"
+        ],
+        [
+            "^(.+) milestones$",
+            "{1} 个里程碑"
+        ],
+        [
+            "^Receivable (.+)$",
+            "应收 {1}"
+        ],
+        [
+            "^Record ID: (.+)$",
+            "记录 ID：{1}"
+        ],
+        [
+            "^Writing (\\d+)/(\\d+): (.+)$",
+            "写入中 {1}/{2}：{3}"
+        ],
+        [
+            "^(.*) · Contact (.+)$",
+            "{1} · 联系人 {2}"
+        ],
+        [
+            "^(.*) · Channel (.+)$",
+            "{1} · 渠道 {2}"
+        ],
+        [
+            "^(.+) customers$",
+            "{1} 个客户"
+        ],
+        [
+            "^Updated \"(.+)\"$",
+            "已修改「{1}」"
+        ],
+        [
+            "^Deleted \"(.+)\"$",
+            "已删除「{1}」"
+        ],
+        [
+            "^Scheduled (.+)$",
+            "排期 {1}"
+        ],
+        [
+            "^Moved \"(.+)\" \\(read-only mode, not saved to platform\\)$",
+            "已移动「{1}」（只读模式，未写入平台）"
+        ],
+        [
+            "^Project · (.+)$",
+            "项目 · {1}"
+        ],
+        [
+            "^Created · (.+)$",
+            "已创建 · {1}"
+        ],
+        [
+            "^Deleted · (.+)$",
+            "已删除 · {1}"
+        ],
+        [
+            "^Defect ID (.+)$",
+            "缺陷ID {1}"
+        ],
+        [
+            "^Receive · (.+)$",
+            "收 · {1}"
+        ],
+        [
+            "^Linked to (.+)$",
+            "已挂到 {1}"
+        ],
+        [
+            "^(.+) selected$",
+            "已选{1}"
+        ],
+        [
+            "^(.+) projects$",
+            "{1} 个项目"
+        ],
+        [
+            "^Received (.+)$",
+            "实收 {1}"
+        ],
+        [
+            "^Next year(.+)$",
+            "下一年{1}"
+        ],
+        [
+            "^(.+) \\((\\d+) rows\\)$",
+            "{1}（{2} 行）"
+        ],
+        [
+            "^Reversed (.+)$",
+            "已冲正 {1}"
+        ],
+        [
+            "^(.+) created$",
+            "{1} 创建"
+        ],
+        [
+            "^(.+) defects$",
+            "{1} 个缺陷"
+        ],
+        [
+            "^(.+) details$",
+            "{1} 条明细"
+        ],
+        [
+            "^(.+) members$",
+            "{1} 名成员"
+        ],
+        [
+            "^Saved \"(.+)\"$",
+            "已保存「{1}」"
+        ],
+        [
+            "^(.+) entries$",
+            "{1} 笔"
+        ],
+        [
+            "^Points: (.+)$",
+            "估点：{1}"
+        ],
+        [
+            "^No ID · (.+)$",
+            "未编号 · {1}"
+        ],
+        [
+            "^Source: (.+)$",
+            "原文：{1}"
+        ],
+        [
+            "^(.+) · (\\d+) days$",
+            "{1} · {2} 天"
+        ],
+        [
+            "^Contact (.+)$",
+            "联系人 {1}"
+        ],
+        [
+            "^Channel (.+)$",
+            "渠道 {1}"
+        ],
+        [
+            "^Failed: (.+)$",
+            "失败：{1}"
+        ],
+        [
+            "^Fill in (.+)$",
+            "请填写{1}"
+        ],
+        [
+            "^Added · (.+)$",
+            "已添加 · {1}"
+        ],
+        [
+            "^Owner: (.+)$",
+            "负责人：{1}"
+        ],
+        [
+            "^Remove (.+)$",
+            "移除 {1}"
+        ],
+        [
+            "^Create (.+)$",
+            "创建{1}"
+        ],
+        [
+            "^Select (.+)$",
+            "请选择{1}"
+        ],
+        [
+            "^(.+) tasks$",
+            "{1} 个任务"
+        ],
+        [
+            "^Pay · (.+)$",
+            "付 · {1}"
+        ],
+        [
+            "^(.+) days$",
+            "{1} 天"
+        ],
+        [
+            "^Due (.+)$",
+            "截止 {1}"
+        ],
+        [
+            "^This adds a (¥.+) (.+) entry, note \"Reverse (.+)\"\\. The original record is kept; the outstanding amount goes back up after the reversal\\.$",
+            "将新增一笔 {1} 的{2}，备注「冲正 {3}」。原记录保留不删除，冲正后该条待收付额会回升。"
+        ],
+        [
+            "^Project created, but pricing \"(.+)\" failed to save: (.+); check and complete on the project pricing page$",
+            "项目已创建，定价「{1}」保存失败：{2}；请在项目定价页核对补齐"
+        ],
+        [
+            "^Deleting \"(.+)\" also deletes its (\\d+) descendant records \\((.+)\\)\\.\\nThis cannot be undone\\. Delete anyway\\?$",
+            "删除「{1}」将同时删除其下 {2} 条下级记录（{3}）。\n此操作不可撤销，确认删除？"
+        ],
+        [
+            "^Remove \"(.+)\" from \"(.+)\"\\? Only the membership is removed; the account and history are kept\\.$",
+            "确认将「{1}」移出「{2}」？仅移除本条成员关系，账号与历史业务记录保留。"
+        ],
+        [
+            "^Added (\\d+) members, stopped at (.+)\\. (.+) The rest was not submitted — review and try again\\.$",
+            "已添加 {1} 人，在「{2}」处停止。{3}。其余未提交，请核对后再操作。"
+        ],
+        [
+            "^Project and pricing saved, but the receivable item \"(.+)\" failed to save: (.+)$",
+            "项目、定价已保存，应收款项「{1}」保存失败：{2}"
+        ],
+        [
+            "^Project and pricing saved, but the payable item \"(.+)\" failed to save: (.+)$",
+            "项目、定价已保存，应付款项「{1}」保存失败：{2}"
+        ],
+        [
+            "^Option languages contain an unregistered option: (.+) / (.+)$",
+            "选项多语种包含未登记选项：{1} / {2}"
+        ],
+        [
+            "^Table (.+) field types contain an unregistered field: (.+)$",
+            "表 {1} 的字段类型包含未登记字段：{2}"
+        ],
+        [
+            "^Table (.+) languages contain an unregistered field: (.+)$",
+            "表 {1} 的多语种包含未登记字段：{2}"
+        ],
+        [
+            "^Delete \"(.+)\" \\((.+)\\)\\? This cannot be undone\\.$",
+            "确认删除「{1}」（{2}）？删除后不可恢复。"
+        ],
+        [
+            "^Table (.+) field (.+) is missing a field type$",
+            "表 {1} 字段 {2} 缺少字段类型"
+        ],
+        [
+            "^Table (.+) cannot use this field name: (.+)$",
+            "表 {1} 的字段名不能为：{2}"
+        ],
+        [
+            "^Collected (.+) / Receivable-payable (.+)$",
+            "已收付 {1} / 应收付 {2}"
+        ],
+        [
+            "^Saved (\\d+) entries, stopped at \"(.+)\"\\. (.+)$",
+            "已保存 {1} 条，停止于「{2}」。{3}"
+        ],
+        [
+            "^Received (.+) / Receivable-payable (.+)$",
+            "已到账 {1} / 应收付 {2}"
+        ],
+        [
+            "^Table (.+) has a duplicate field: (.+)$",
+            "表 {1} 存在重复字段：{2}"
+        ],
+        [
+            "^(.+) · Created (\\d+) items, (\\d+) failed · (.+)$",
+            "{1} · 已创建 {2} 条，异常 {3} 条 · {4}"
+        ],
+        [
+            "^Status of \"(.+)\" switched to (.+) \\(read-only mode, not saved to platform\\)$",
+            "已切换「{1}」状态为{2}（只读模式，未写入平台）"
+        ],
+        [
+            "^Write failed, reverted \"(.+)\": (.+)$",
+            "写入失败，已还原「{1}」：{2}"
+        ],
+        [
+            "^Status of \"(.+)\" updated to \"(.+)\"$",
+            "「{1}」状态已更新为「{2}」"
+        ],
+        [
+            "^(.+) people, stopped at \"(.+)\"\\.$",
+            "{1}人，在「{2}」处停止。"
+        ],
+        [
+            "^Owner (.+) · Organization: (.+)$",
+            "负责人：{1} · 组织：{2}"
+        ],
+        [
+            "^(.*) · Contact (.+) · Channel (.+)$",
+            "{1} · 联系人 {2} · 渠道 {3}"
+        ],
+        [
+            "^Save failed for \"(.+)\": (.+)$",
+            "「{1}」保存失败：{2}"
+        ],
+        [
+            "^(.+) · Created (\\d+) items · (.+)$",
+            "{1} · 已创建 {2} 条 · {3}"
+        ],
+        [
+            "^Contact (.+) · Channel (.+)$",
+            "联系人 {1} · 渠道 {2}"
+        ],
+        [
+            "^Delete failed \\((.+)\\): (.+)$",
+            "删除失败（{1}）：{2}"
+        ],
+        [
+            "^Save failed \\((.+)\\): (.+)$",
+            "保存失败（{1}）：{2}"
+        ],
+        [
+            "^Payable (.+) / Paid (.+)$",
+            "应付 {1} / 实付 {2}"
+        ],
+        [
+            "^Will join: (.+) · (.+)$",
+            "将加入：{1} · {2}"
+        ],
+        [
+            "^Added \"(.+)\" \\(record ID: (.+)\\)$",
+            "已新增「{1}」，记录 ID：{2}"
+        ],
+        [
+            "^(.+) · (.+) selected$",
+            "{1}·已选{2}"
+        ],
+        [
+            "^(.+) → (.+) \\((\\d+) days\\)$",
+            "{1} → {2}（{3} 天）"
+        ],
+        [
+            "^Created (.+) · (.+)$",
+            "已创建{1} · {2}"
+        ],
+        [
+            "^In (.+) · Out (.+)$",
+            "收 {1} · 付 {2}"
+        ],
+        [
+            "^Owner (.+) · Status (.+) · Risk (.+)$",
+            "负责人 {1} · 状态 {2} · 风险 {3}"
+        ]
     ]
-  ]
 }

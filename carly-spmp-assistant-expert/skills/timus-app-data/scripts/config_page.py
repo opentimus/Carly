@@ -58,6 +58,7 @@ def state(path: Path | None = None) -> dict[str, Any]:
         "config": load_config(str(source)),
         "version": file_version(source),
         "file": DISPLAY_PATH,
+        "remote": remote_state(),
     }
 
 
@@ -67,6 +68,7 @@ def render(data: dict[str, Any]) -> str:
         "config": data["config"],
         "version": data["version"],
         "file": data.get("file", DISPLAY_PATH),
+        "remote": data.get("remote") or remote_state(),
     }
     return render_html(payload, str(TEMPLATE))
 
@@ -114,6 +116,7 @@ def _post_json(base: str, token: str, path: str, payload: dict[str, Any]) -> dic
 
 
 def _connector_settings() -> tuple[str, str]:
+    """Remote gateway settings owned by this skill; a connector install is only a legacy fallback."""
     try:
         connector = read_connector()
     except SystemExit as error:
@@ -121,8 +124,48 @@ def _connector_settings() -> tuple[str, str]:
     base = str(connector.get("base") or "").strip()
     token = str(connector.get("token") or "").strip()
     if not base or not token:
-        raise RemoteError("connector URL or token not resolved")
+        raise RemoteError("remote gateway is not configured; set base URL and token on the global config page")
     return base, token
+
+
+def remote_state() -> dict[str, Any]:
+    """Config page view of the remote settings: never returns the raw token."""
+    import remote_config
+    return remote_config.state()
+
+
+def remote_save(base: str, token: str) -> dict[str, Any]:
+    import remote_config
+    try:
+        remote_config.save(base, token)
+    except ValueError as error:
+        raise PackError(str(error))
+    return remote_config.state()
+
+
+def remote_test() -> dict[str, Any]:
+    """One cheap read against the gateway so a wrong domain/token fails on the config page, not mid-sync."""
+    import remote_config
+    base, token = _connector_settings()
+    app = (load_config(str(PACK)).get("metadata") or {}).get("apps") or {}
+    name = next(iter(app), "")
+    tables = (app.get(name) or {}).get("tables") or {}
+    sources = (app.get(name) or {}).get("sources") or {}
+    table_key = next(iter(tables), "")
+    if not table_key:
+        raise PackError("configuration has no app table to test")
+    table_source = str(sources.get(table_key) or "").strip()
+    if not table_source:
+        raise PackError("remote table {} has no source name".format(table_key))
+    field_sources = [sources.get(field) for field in tables[table_key] if sources.get(field)][:1]
+    path = REMOTE_PAGE_PATH + "?" + urllib.parse.urlencode({"pageNum": "1", "pageSize": "1"})
+    _post_json(base, token, path, {
+        "appName": (app.get(name) or {}).get("team_code") or "",
+        "tableName": table_source,
+        "record": {"payloadFieldList": [{"name": field} for field in field_sources],
+                   "queryFieldList": []},
+    })
+    return {"ok": True, "base_url": base, "token": remote_config.mask(token)}
 
 
 def fetch_remote(team_code: str) -> list[Any]:
@@ -215,11 +258,14 @@ def convert_remote_rows(app: dict[str, Any], table_key: str, raw_rows: list[Any]
     return [payload for _, payload in convert_remote_records(app, table_key, raw_rows)]
 
 
-def fetch_remote_data(team_code: str, app: dict[str, Any]) -> tuple[dict[str, list[tuple[str, dict[str, Any]]]], int]:
+def fetch_remote_data(team_code: str, app: dict[str, Any],
+                      tables: list[str] | None = None) -> tuple[dict[str, list[tuple[str, dict[str, Any]]]], int]:
     base, token = _connector_settings()
     data: dict[str, list[tuple[str, dict[str, Any]]]] = {}
     row_count = 0
-    for table_key in app.get("tables") or {}:
+    known = app.get("tables") or {}
+    wanted = [name for name in (tables if tables is not None else list(known)) if name in known]
+    for table_key in wanted:
         raw_rows = fetch_remote_table_rows(team_code, app, table_key, base, token)
         records = convert_remote_records(app, table_key, raw_rows)
         data[table_key] = records
@@ -482,6 +528,7 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
 
 
 def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str, Any]:
+    """Metadata sync only: refresh the semantic pack from the platform; data rows stay local."""
     source = Path(path) if path is not None else PACK
     if not isinstance(version, str) or version != file_version(source):
         raise ConflictError("configuration was changed by another operation; refresh the page before syncing")
@@ -497,16 +544,11 @@ def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str
     merge_remote(config, target, remote_tables)
     validate_config(config, allow_pending=True)
     app = config["metadata"]["apps"][target]
-    remote_data, row_count = fetch_remote_data(team_code, app)
     db_path = data_backend.sqlite_path(config)
-    try:
-        data_backend.sqlite_backend(config, db_path).pull_tables(team_code, remote_data)
-    except data_backend.BackendError as error:
-        raise RemoteError("failed to write local SQLite data: {}".format(error))
-    except Exception as error:
-        raise RemoteError("failed to write local SQLite data: {}".format(error))
     if version != file_version(source):
         raise ConflictError("configuration was changed by another operation; refresh the page before syncing")
+    data_backend.sqlite_backend(config, db_path).set_sync_status(
+        "meta", json.dumps(config.get("metadata") or {}, ensure_ascii=False))
     write_config(str(source), config)
     return {
         "ok": True,
@@ -516,7 +558,6 @@ def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str
             "tables": len(app["tables"]),
             "fields": sum(len(fields) for fields in app["tables"].values()),
             "options": len(app["options"]),
-            "rows": row_count,
             "db": str(db_path),
         },
     }
@@ -549,6 +590,11 @@ def _remote_record_id(response: Any) -> str:
     return pick(data) or pick(response)
 
 
+# Remote write cannot bind these: computed fields and User fields come back as read shapes
+# (it casts the JSON array straight to String[] and fails with HTTP 500), so they stay local-only.
+PUSH_SKIP_TYPES = {"Formula", "AutoNumber", "User"}
+
+
 def _write_fields(app: dict[str, Any], table_key: str, payload: dict[str, Any],
                   field_keys: set[str] | None = None) -> list[dict[str, Any]]:
     types = (app.get("field_types") or {}).get(table_key) or {}
@@ -557,7 +603,7 @@ def _write_fields(app: dict[str, Any], table_key: str, payload: dict[str, Any],
     for field_key, value in (payload or {}).items():
         if field_keys is not None and field_key not in field_keys:
             continue
-        if types.get(field_key) in ("Formula", "AutoNumber"):
+        if types.get(field_key) in PUSH_SKIP_TYPES:
             continue
         source = sources.get(field_key)
         if not source or value is None:
@@ -618,133 +664,6 @@ def _remote_delete_record(base: str, token: str, team_code: str, app: dict[str, 
     _remote_write(base, token, REMOTE_DELETE_PATH, {
         "appName": team_code, "tableName": table_source, "record": {"id": remote_id},
     })
-
-
-def push(version: Any, app_name: str = "", path: Path | None = None) -> dict[str, Any]:
-    """Three-way sync local -> remote. Conflicts are always resolved in favor of remote."""
-    source = Path(path) if path is not None else PACK
-    if not isinstance(version, str) or version != file_version(source):
-        raise ConflictError("configuration was changed by another operation; refresh the page before pushing")
-    config = load_config(str(source))
-    apps = config["metadata"]["apps"]
-    target = app_name or next(iter(apps))
-    if target not in apps:
-        raise PackError("unknown app: {}".format(target))
-    team_code = str(apps[target].get("team_code") or "").strip()
-    if not team_code:
-        raise PackError("app {} is missing team_code".format(target))
-    app = apps[target]
-    base, token = _connector_settings()
-    remote_tables, _ = fetch_remote_data(team_code, app)
-    backend = data_backend.sqlite_backend(config)
-    summary = {"pulled": 0, "pushed": 0, "created": 0, "deletedRemote": 0,
-               "deletedLocal": 0, "conflicts": 0, "failed": 0}
-    errors: list[str] = []
-
-    def fail(message: str) -> None:
-        summary["failed"] += 1
-        if len(errors) < 5:
-            errors.append(message)
-
-    for table_key in app.get("tables") or {}:
-        remote = {str(remote_id): payload for remote_id, payload in remote_tables.get(table_key, [])
-                  if str(remote_id).strip()}
-        state = backend.sync_state(team_code, table_key)
-        local_by_remote = {row["remote_id"]: row for row in state["local"] if row["remote_id"]}
-        local_new = [row for row in state["local"] if not row["remote_id"]]
-        base_map = state["base"]
-        touched_remote: set[str] = set()
-        for remote_id in list(state["tombstones"]):
-            if remote_id in local_by_remote:
-                backend.clear_tombstone(team_code, table_key, remote_id)
-                continue
-            remote_payload = remote.get(remote_id)
-            if remote_payload is None:
-                backend.delete_remote_mapping(team_code, table_key, remote_id)
-                continue
-            base_hash = base_map.get(remote_id)
-            remote_hash = data_backend.payload_hash(remote_payload)
-            if base_hash is not None and remote_hash != base_hash:
-                # Remote changed while local deleted it: remote wins, restore locally.
-                backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-                summary["conflicts"] += 1
-                summary["pulled"] += 1
-            else:
-                try:
-                    _remote_delete_record(base, token, team_code, app, table_key, remote_id)
-                    backend.delete_remote_mapping(team_code, table_key, remote_id)
-                    summary["deletedRemote"] += 1
-                except RemoteError as error:
-                    fail("{} {}: {}".format(table_key, remote_id, error))
-            touched_remote.add(remote_id)
-
-        matched_remote: set[str] = set()
-        for remote_id, row in local_by_remote.items():
-            remote_payload = remote.get(remote_id)
-            if remote_payload is None:
-                # Remote deleted it: remote wins.
-                base_hash = base_map.get(remote_id)
-                if base_hash is not None and data_backend.payload_hash(row["payload"]) != base_hash:
-                    summary["conflicts"] += 1
-                backend.delete_local_by_remote(team_code, table_key, remote_id)
-                summary["deletedLocal"] += 1
-                continue
-            matched_remote.add(remote_id)
-            local_hash = data_backend.payload_hash(row["payload"])
-            remote_hash = data_backend.payload_hash(remote_payload)
-            base_hash = base_map.get(remote_id)
-            if local_hash == remote_hash:
-                if base_hash != remote_hash:
-                    backend.upsert_base(team_code, table_key, remote_id, remote_hash)
-                continue
-            if base_hash is None:
-                # No baseline yet: remote wins.
-                backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-                summary["conflicts"] += 1
-                summary["pulled"] += 1
-                continue
-            local_changed = local_hash != base_hash
-            remote_changed = remote_hash != base_hash
-            if local_changed and not remote_changed:
-                changed = _changed_write_fields(app, table_key, row["payload"], remote_payload)
-                fields = _write_fields(app, table_key, row["payload"], set(changed))
-                if not fields:
-                    backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-                    summary["pulled"] += 1
-                    continue
-                try:
-                    _remote_edit_record(base, token, team_code, app, table_key, remote_id, fields)
-                    backend.upsert_base(team_code, table_key, remote_id, local_hash)
-                    summary["pushed"] += 1
-                except RemoteError as error:
-                    fail("{} {}: {}".format(table_key, remote_id, error))
-            elif remote_changed and not local_changed:
-                backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-                summary["pulled"] += 1
-            else:
-                # Both sides changed: remote wins.
-                backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-                summary["conflicts"] += 1
-                summary["pulled"] += 1
-
-        for row in local_new:
-            payload = row["payload"]
-            try:
-                new_remote_id = _remote_add_record(base, token, team_code, app, table_key, payload)
-                backend.mark_local_remote_id(team_code, table_key, row["rid"], new_remote_id,
-                                             data_backend.payload_hash(payload))
-                summary["created"] += 1
-            except RemoteError as error:
-                fail("{}: {}".format(table_key, error))
-
-        for remote_id, remote_payload in remote.items():
-            if remote_id in matched_remote or remote_id in touched_remote or remote_id in local_by_remote:
-                continue
-            backend.apply_remote_record(team_code, table_key, remote_id, remote_payload)
-            summary["pulled"] += 1
-        backend.refresh_auto_counters(team_code, table_key)
-
-    return {"ok": True, "version": file_version(source), "summary": summary, "errors": errors}
 
 
 def database_tables(path: Path | None = None) -> dict[str, Any]:

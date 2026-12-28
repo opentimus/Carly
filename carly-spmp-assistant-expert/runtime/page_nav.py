@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from router import title_of
+import sync_widget
 
 NAV_LABELS = {
     "zh": {"nav": "页面导航", "pin": "固定页面导航"},
@@ -35,15 +36,15 @@ STYLE = (
     ".carly-nav-list{flex:1 1 auto;width:100%;min-width:0;min-height:0;margin:0;padding:0;list-style:none;overflow:auto;"
     "overscroll-behavior:contain;scrollbar-width:thin}"
     ".carly-nav-item{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;height:28px;"
-    "padding:0 4px;border-radius:6px;overflow:hidden;"
+    "padding:0 4px;border-radius:6px;border:0;overflow:hidden;font-weight:400;"
     "color:light-dark(#505050,#c5c5c5);text-decoration:none;white-space:nowrap}"
     ".carly-nav-item:hover{background:light-dark(#ededee,#313131);color:light-dark(#181818,#f4f4f4)}"
     ".carly-nav-item[aria-current='page']{background:light-dark(#e7f0fd,#254567);"
     "color:light-dark(#1769ce,#73afff);font-weight:600}"
     ".carly-nav-idx{flex:0 0 24px;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;"
-    "color:light-dark(#707070,#a2a2a2)}"
+    "padding:0;border:0;color:light-dark(#707070,#a2a2a2)}"
     ".carly-nav-item[aria-current='page'] .carly-nav-idx{color:inherit}"
-    ".carly-nav-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:0;"
+    ".carly-nav-name{flex:1 1 auto;min-width:0;padding:0;border:0;overflow:hidden;text-overflow:ellipsis;opacity:0;"
     "transition:opacity .12s}"
     ".carly-nav:hover .carly-nav-name,.carly-nav:focus-within .carly-nav-name,"
     ".carly-nav[data-pin='1'] .carly-nav-name{opacity:1}"
@@ -65,6 +66,20 @@ SCRIPT = (
     "if(!btn)return;btn.addEventListener('click',function(){"
     "var next=nav.getAttribute('data-pin')!=='1';set(next);"
     "try{localStorage.setItem(KEY,next?'1':'0')}catch(e){}});})();</script>"
+)
+
+# The server retires itself when its Python code or connector settings change, so an open tab
+# can lose its backend mid-session; say so once instead of only failing the next write.
+DOWN_SCRIPT = (
+    "<script>window.addEventListener('timus:local-down',function(){"
+    "if(document.getElementById('carlyDown'))return;"
+    "var d=document.createElement('div');d.id='carlyDown';"
+    "d.textContent='Local service stopped (code or settings changed). "
+    "本地服务已停止，请重新运行 python3 -S runtime/open.py 打开新地址后重试。';"
+    "d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;"
+    "max-width:min(92vw,560px);padding:8px 14px;border-radius:8px;border:1px solid #e0b4b4;"
+    "background:#fff4f4;color:#b3261e;font:12px/1.5 -apple-system,BlinkMacSystemFont,PingFang SC,sans-serif;"
+    "box-shadow:0 6px 20px #0002';document.body.appendChild(d);});</script>"
 )
 
 
@@ -117,7 +132,8 @@ def inject(page: bytes | str, routes: dict[str, dict[str, Any]], current_view: s
            lang: str = "zh") -> bytes:
     """Insert the nav right after <body> and mark the body so the left gutter is reserved."""
     text = page.decode("utf-8") if isinstance(page, (bytes, bytearray)) else str(page)
-    snippet = STYLE + nav_html(routes, current_view, lang) + SCRIPT
+    snippet = (STYLE + nav_html(routes, current_view, lang) + SCRIPT + DOWN_SCRIPT
+               + sync_widget.STYLE + sync_widget.html(lang) + sync_widget.SCRIPT)
     at = text.find("<body")
     if at >= 0:
         end = text.find(">", at)

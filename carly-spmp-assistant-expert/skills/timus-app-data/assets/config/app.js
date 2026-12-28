@@ -20,8 +20,10 @@ const SOURCES_ALLOWED = ["timus-runtime", "sqlite"];
 let STATE = {
   config: JSON.parse(JSON.stringify(DATA.config || {})),
   version: DATA.version || "",
-  file: DATA.file || "skills/timus-app-data/references/timus-team.yaml"
+  file: DATA.file || "skills/timus-app-data/references/timus-team.yaml",
+  remote: Object.assign({}, DATA.remote || {})
 };
+let remoteBusy = false;
 let activeTab = "init";
 let metadataSubtab = "schema";
 let relationFocus = "";
@@ -33,11 +35,16 @@ let tableQuery = "";
 let dirty = false;
 let saving = false;
 let syncing = false;
-let pushing = false;
 let toastTimer = 0;
+let armedConfirm = "";
+let armedTimer = 0;
 
 function blankApp(){
   return {team_code:"", tables:{}, table_ids:{}, field_types:{}, i18n:{}, options:{}, option_i18n:{}, roles:{}, members:{}, relations:{}, formulas:{}};
+}
+function clampInt(value, fallback, low, high){
+  const parsed = parseInt(String(value == null ? "" : value), 10);
+  return isNaN(parsed) ? fallback : Math.min(high, Math.max(low, parsed));
 }
 function normalizeConfig(){
   const cfg = STATE.config = STATE.config || {};
@@ -93,7 +100,16 @@ function normalizeConfig(){
   const init = cfg.init = cfg.init && typeof cfg.init === "object" ? cfg.init : {};
   init.language = LANGS_ALLOWED.includes(String(init.language || "").toLowerCase()) ? String(init.language).toLowerCase() : "zh";
   init.theme = THEMES_ALLOWED.includes(String(init.theme || "").toLowerCase()) ? String(init.theme).toLowerCase() : "dark";
-  init.data_source = SOURCES_ALLOWED.includes(String(init.data_source || "").toLowerCase()) ? String(init.data_source).toLowerCase() : "timus-runtime";
+  const legacySource = String(init.data_source || "").toLowerCase();
+  const rawSync = init.sync && typeof init.sync === "object" ? init.sync : {};
+  init.sync = {
+    enabled: /^(true|1|yes|on)$/i.test(String(rawSync.enabled != null ? rawSync.enabled : legacySource === "timus-runtime")) ? "true" : "false",
+    pull_interval: String(clampInt(rawSync.pull_interval, 30, 5, 3600)),
+    batch: String(clampInt(rawSync.batch, 50, 1, 200)),
+    local_prefix: String(rawSync.local_prefix || "L-").slice(0, 8) || "L-",
+    conflict: ["field-lww", "remote-wins"].includes(String(rawSync.conflict || "")) ? String(rawSync.conflict) : "field-lww"
+  };
+  delete init.data_source;
   const billing = init.billing_item = init.billing_item && typeof init.billing_item === "object" ? init.billing_item : {};
   billing.id = String(billing.id || "");
   billing.name = String(billing.name || "");
@@ -122,6 +138,25 @@ function showMessage(text, bad){
   if(!text){ el.textContent = ""; el.className = "message hidden"; return; }
   el.textContent = text;
   el.className = "message " + (bad ? "bad" : "ok");
+}
+/* window.confirm is unavailable in the embedded browser, so ask on the button itself. */
+function confirmInPage(key, text){
+  if(armedConfirm === key){
+    armedConfirm = "";
+    clearTimeout(armedTimer);
+    renderHeader();
+    return true;
+  }
+  armedConfirm = key;
+  showMessage(text);
+  renderHeader();
+  clearTimeout(armedTimer);
+  armedTimer = setTimeout(function(){
+    armedConfirm = "";
+    renderHeader();
+    showMessage("");
+  }, 8000);
+  return false;
 }
 function toast(msg, bad){
   const el = $("toast");
@@ -220,31 +255,27 @@ function renderHeader(){
   if(path) path.textContent = STATE.file || "skills/timus-app-data/references/timus-team.yaml";
   const metadata = activeTab === "metadata";
   const relations = metadata && metadataSubtab === "relations";
-  const busy = saving || syncing || pushing;
+  const busy = saving || syncing;
   const btn = $("btnSave");
   btn.disabled = !LOCAL || busy || activeTab === "database";
   btn.classList.toggle("hidden", activeTab === "database");
   btn.textContent = relations
     ? (saving ? "Saving…" : "Save config")
     : metadata
-      ? (syncing ? "Syncing…" : "Sync remote")
+      ? (syncing ? "Syncing…" : (armedConfirm === "sync" ? "Click again to confirm" : "Sync metadata"))
       : activeTab === "members"
         ? "Add member"
         : (saving ? "Saving…" : "Save config");
-  const pushBtn = $("btnPush");
-  if(pushBtn){
-    const showPush = metadata && metadataSubtab === "schema";
-    pushBtn.classList.toggle("hidden", !showPush);
-    pushBtn.disabled = !LOCAL || busy || !showPush;
-    pushBtn.textContent = pushing ? "Pushing…" : "Push to remote";
-  }
   $("readonlyBar").classList.toggle("hidden", LOCAL);
 }
 function renderInit(){
   const billing = STATE.config.init.billing_item;
   if($("initLanguage")) $("initLanguage").value = STATE.config.init.language;
   if($("initTheme")) $("initTheme").value = STATE.config.init.theme;
-  if($("initDataSource")) $("initDataSource").value = STATE.config.init.data_source;
+  const sync = STATE.config.init.sync || {};
+  if($("initSyncEnabled")) $("initSyncEnabled").value = sync.enabled === "true" ? "true" : "false";
+  if($("initPushBatch")) $("initPushBatch").value = sync.batch || "50";
+  if($("initLocalPrefix")) $("initLocalPrefix").value = sync.local_prefix || "L-";
   $("initItemId").value = billing.id;
   $("initItemName").value = billing.name;
 }
@@ -336,12 +367,72 @@ function renderTableDetail(){
     '<div class="enum-groups">' + enumHtml + '</div>';
   applyReadonly();
 }
+function renderRemote(){
+  const info = STATE.remote || {};
+  if($("remoteBase")) $("remoteBase").value = info.base_url || "";
+  if($("remoteToken")){
+    $("remoteToken").value = "";
+    $("remoteToken").placeholder = info.token ? ("saved " + info.token + " — leave blank to keep") : "paste the access token";
+  }
+  const line = $("remoteState");
+  if(line){
+    line.textContent = info.configured
+      ? ("Connected to " + info.base_url + (info.source === "connector" ? " (from connector install)" : ""))
+      : "Not configured — local only.";
+  }
+  ["btnRemoteSave", "btnRemoteTest"].forEach(id => {
+    const btn = $(id);
+    if(btn) btn.disabled = !LOCAL || remoteBusy;
+  });
+}
+async function saveRemote(){
+  if(remoteBusy) return;
+  const base = String(($("remoteBase") || {}).value || "").trim();
+  const token = String(($("remoteToken") || {}).value || "").trim();
+  if(!base){ toast("请填写域名，例如 https://example.com", true); return; }
+  remoteBusy = true;
+  renderRemote();
+  try{
+    const data = await api("./config/remote", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({base_url: base, token: token})
+    });
+    STATE.remote = data.remote || data;
+    renderRemote();
+    toast("连接设置已保存");
+  }catch(err){
+    toast(err.message || "保存失败", true);
+  }finally{
+    remoteBusy = false;
+    renderRemote();
+  }
+}
+async function testRemote(){
+  if(remoteBusy) return;
+  remoteBusy = true;
+  renderRemote();
+  try{
+    await api("./config/remote/test", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: "{}"
+    }, 30000);
+    toast("连接正常");
+  }catch(err){
+    toast(err.message || "连接失败", true);
+  }finally{
+    remoteBusy = false;
+    renderRemote();
+  }
+}
 function renderAll(){
   normalizeConfig();
   currentApp();
   currentTable();
   renderHeader();
   renderInit();
+  renderRemote();
   renderMembers();
   renderTableList();
   renderTableDetail();
@@ -725,10 +816,10 @@ function renderDatabaseStatus(){
   if(!el) return;
   if(DB.error){ el.innerHTML = '<span class="db-error">' + esc(DB.error) + '</span>'; return; }
   if(!DB.info){ el.innerHTML = '<span>Loading…</span>'; return; }
-  const source = String((STATE.config.init && STATE.config.init.data_source) || "timus-runtime");
-  const sourceLabel = source === "sqlite" ? "SQLite" : "Timus Runtime";
+  const sync = (STATE.config.init && STATE.config.init.sync) || {};
+  const syncLabel = sync.enabled === "true" ? "On" : "Off — local only";
   const missing = DB.info.exists ? "" : ' <span class="db-missing">Not created</span>';
-  el.innerHTML = '<span>Data source</span>: <b>' + esc(sourceLabel) + '</b>' +
+  el.innerHTML = '<span>Remote sync</span>: <b>' + esc(syncLabel) + '</b>' +
     ' · <span>SQLite file</span>: <code>' + esc(DB.info.path || "") + '</code>' + missing;
 }
 function renderDbTableList(){
@@ -971,13 +1062,18 @@ function validateLocal(){
   if(!LANGS_ALLOWED.includes(language)) throw new Error("Language must be Chinese or English");
   const theme = String((cfg.init || {}).theme || "").toLowerCase();
   if(!THEMES_ALLOWED.includes(theme)) throw new Error("Theme must be light or dark");
-  const dataSource = String((cfg.init || {}).data_source || "").toLowerCase();
-  if(!SOURCES_ALLOWED.includes(dataSource)) throw new Error("Data source must be Timus Runtime or SQLite");
+  const sync = (cfg.init || {}).sync || {};
+  if(!["true", "false"].includes(String(sync.enabled))) throw new Error("Remote sync must be on or off");
+  const interval = Number(sync.pull_interval);
+  if(!Number.isInteger(interval) || interval < 5 || interval > 3600) throw new Error("Pull interval must be 5-3600 seconds");
+  const batch = Number(sync.batch);
+  if(!Number.isInteger(batch) || batch < 1 || batch > 200) throw new Error("Push batch must be 1-200 records");
+  if(!String(sync.local_prefix || "").trim()) throw new Error("Local ID prefix cannot be empty");
   const billing = (cfg.init || {}).billing_item || {};
   if(!String(billing.id || "").trim() || !String(billing.name || "").trim()) throw new Error("Billing item ID and name are required");
 }
 async function save(){
-  if(!LOCAL || saving || syncing || pushing) return;
+  if(!LOCAL || saving || syncing) return;
   try{
     validateLocal();
   }catch(err){
@@ -1016,11 +1112,11 @@ async function save(){
   }
 }
 async function syncRemote(){
-  if(!LOCAL || saving || syncing || pushing) return;
-  if(dirty && !window.confirm("Syncing remote will reload the config and discard unsaved changes. Continue?")) return;
+  if(!LOCAL || saving || syncing) return;
+  if(dirty && !confirmInPage("sync", "Syncing remote will reload the config and discard unsaved changes. Continue?")) return;
   syncing = true;
   renderHeader();
-  showMessage("Syncing remote ontology, metadata and data, please wait…");
+  showMessage("Syncing remote metadata, please wait…");
   try{
     const out = await api("./config/sync", {
       method: "POST",
@@ -1034,7 +1130,7 @@ async function syncRemote(){
     renderAll();
     const summary = out.summary || {};
     const text = "Remote metadata synced" + (summary.tables != null
-      ? ": " + summary.tables + " tables / " + (summary.fields || 0) + " fields / " + (summary.rows || 0) + " rows"
+      ? ": " + summary.tables + " tables / " + (summary.fields || 0) + " fields"
       : "");
     showMessage(text);
     toast("Sync complete");
@@ -1044,37 +1140,6 @@ async function syncRemote(){
     const text = err.status === 409
       ? (err.message || "Config was changed elsewhere — refresh before syncing")
       : (err.message || "Sync failed");
-    showMessage(text, true);
-    toast(text, true);
-    if(!dirty) recoverExpiredSession(err);
-  }
-}
-async function pushRemote(){
-  if(!LOCAL || saving || syncing || pushing) return;
-  if(!window.confirm("Push local data to remote? Local changes are uploaded; conflicts are resolved in favor of remote.")) return;
-  pushing = true;
-  renderHeader();
-  showMessage("Pushing local data to remote, please wait…");
-  try{
-    const out = await api("./config/push", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({app: selectedApp, version: STATE.version})
-    }, 300000);
-    pushing = false;
-    renderHeader();
-    const summary = out.summary || {};
-    const text = "Push complete: " + (summary.pushed || 0) + " pushed / " + (summary.created || 0) + " created / " +
-      (summary.pulled || 0) + " pulled / " + (summary.conflicts || 0) + " conflicts / " + (summary.failed || 0) + " failed";
-    const bad = (summary.failed || 0) > 0;
-    showMessage(text, bad);
-    toast(bad ? "Push finished with errors" : "Push complete", bad);
-  }catch(err){
-    pushing = false;
-    renderHeader();
-    const text = err.status === 409
-      ? (err.message || "Config was changed elsewhere — refresh before pushing")
-      : (err.message || "Push failed");
     showMessage(text, true);
     toast(text, true);
     if(!dirty) recoverExpiredSession(err);
@@ -1159,12 +1224,25 @@ function removeMember(name){
 function bindEvents(){
   document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => setTab(btn.dataset.tab)));
   document.querySelectorAll(".subtab").forEach(btn => btn.addEventListener("click", () => setMetadataSubtab(btn.dataset.subtab)));
-  if($("initDataSource")) $("initDataSource").addEventListener("change", e => {
-    const before = STATE.config.init.data_source;
-    STATE.config.init.data_source = SOURCES_ALLOWED.includes(e.target.value) ? e.target.value : "timus-runtime";
-    if(STATE.config.init.data_source === before) return;
+  if($("initSyncEnabled")) $("initSyncEnabled").addEventListener("change", e => {
+    const before = STATE.config.init.sync.enabled;
+    STATE.config.init.sync.enabled = e.target.value === "true" ? "true" : "false";
+    if(STATE.config.init.sync.enabled === before) return;
     markDirty();
-    showMessage("Data source switched; save the config to apply");
+    showMessage(STATE.config.init.sync.enabled === "true"
+      ? "Remote sync switched on; save the config to apply"
+      : "Remote sync switched off; save the config to apply");
+  });
+  [["initPushBatch", "batch", 50]].forEach(([id, key, fallback]) => {
+    const el = $(id);
+    if(el) el.addEventListener("input", e => {
+      STATE.config.init.sync[key] = String(clampInt(e.target.value, fallback, key === "batch" ? 1 : 5, key === "batch" ? 200 : 3600));
+      markDirty();
+    });
+  });
+  if($("initLocalPrefix")) $("initLocalPrefix").addEventListener("input", e => {
+    STATE.config.init.sync.local_prefix = String(e.target.value || "").slice(0, 8);
+    markDirty();
   });
   if($("initLanguage")) $("initLanguage").addEventListener("change", e => {
     const before = STATE.config.init.language;
@@ -1195,7 +1273,8 @@ function bindEvents(){
     else if(activeTab === "members") openMemberPop();
     else save();
   });
-  if($("btnPush")) $("btnPush").addEventListener("click", pushRemote);
+  if($("btnRemoteSave")) $("btnRemoteSave").addEventListener("click", saveRemote);
+  if($("btnRemoteTest")) $("btnRemoteTest").addEventListener("click", testRemote);
   if($("toggleRelationForm")) $("toggleRelationForm").addEventListener("click", () => {
     const form = $("relationForm");
     if(form.classList.contains("hidden")){

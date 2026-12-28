@@ -29,6 +29,7 @@ let selectedPlanKeys = new Set();
 let planSelAnchor = "";
 let planDeleting = false;
 let planToastTimer = null;
+let onlyPending = false;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, function (c) {
@@ -278,11 +279,9 @@ function cardHtml(project) {
   const summary = stats.planCount
     ? (stats.planCount + " plans · " + stats.milestoneCount + " milestones · " + fmt(stats.totalPoints) + " pts")
     : "No plans";
-  const status = project.status || "Not set";
   return '<article class="cust-card plan-card" tabindex="0" role="button" data-pid="' + escapeHtml(project.id) +
     '" aria-label="View plans of ' + escapeHtml(project.name || project.id) + '">' +
-    '<div class="cust-head"><h3>' + escapeHtml(project.name || "Untitled project") + '</h3>' +
-    '<span class="chip" data-v="' + escapeHtml(project.status || "") + '">' + escapeHtml(status) + '</span></div>' +
+    '<div class="cust-head"><h3>' + escapeHtml(project.name || "Untitled project") + '</h3></div>' +
     '<p class="cust-meta">' + escapeHtml(project.id || "No ID") + ' · ' + escapeHtml(project.unit || "No delivery unit assigned") + '</p>' +
     '<p class="cust-meta">' + escapeHtml(summary) + '</p>' +
     '<p class="cust-names">' + escapeHtml(scope) + '</p>' +
@@ -308,7 +307,6 @@ function renderBadges() {
   set("badgePlans", String(totalPlans));
   set("badgePoints", String(Number(totalPoints.toFixed(2))));
 }
-let selectedStatus = "";
 function compareProjectNoDesc(a, b) {
   const no = function (p) {
     const parts = String((p && p.id) || "").match(/\d+/g);
@@ -326,7 +324,6 @@ function renderCards() {
   const input = document.getElementById("projectSearch");
   const query = String((input && input.value) || "").trim().toLowerCase();
   const list = projects.filter(function (p) {
-    if (selectedStatus && String(p.status || "") !== selectedStatus) return false;
     if (!query) return true;
     return [p.name, p.id, p.unit, p.status].some(function (v) {
       return String(v || "").toLowerCase().indexOf(query) >= 0;
@@ -805,7 +802,7 @@ function startDrag(event, index, mode) {
   window.addEventListener("mouseup", up);
 }
 
-function makeGroupRow(name, items) {
+function makeGroupRow(name, items, visibleCount) {
   const el = document.createElement("div");
   el.className = "group-row";
   const input = document.createElement("input");
@@ -846,7 +843,7 @@ function makeGroupRow(name, items) {
   el.appendChild(input);
   const meta = document.createElement("span");
   meta.className = "group-meta";
-  meta.textContent = items.length + " items";
+  meta.textContent = (visibleCount == null ? items.length : visibleCount) + " items";
   el.appendChild(meta);
   el.addEventListener("dragover", function (event) {
     if (dragIndex === null) return;
@@ -868,10 +865,12 @@ function makeGroupRow(name, items) {
   });
   return el;
 }
+function isIssuedRow(row) {
+  return String(row && row.状态 == null ? "" : row.状态).trim() === "已下发";
+}
 function makeRow(row, index, displayIndex) {
   const line = document.createElement("div");
-  const status = String(row.状态 == null ? "" : row.状态).trim();
-  line.className = "row" + (status === "已下发" ? " issued" : "");
+  line.className = "row" + (isIssuedRow(row) ? " issued" : "");
   line.setAttribute("data-i", index);
   line.setAttribute("data-key", planRowKey(row));
 
@@ -1344,11 +1343,8 @@ async function deletePlanRows(keys) {
       ? ("Deleted " + deleted.length + " plans, failed to delete " + failed.length + ": " + first)
       : ("Failed to delete " + failed.length + ": " + first);
     showPlanToast(msg, true);
-    setStatus(msg, true);
   } else {
-    const msg = "Deleted " + deleted.length + " plans" + (CRED_MISSING ? " (this page only)" : "");
-    showPlanToast(msg, false);
-    setStatus(msg);
+    showPlanToast("Deleted " + deleted.length + " plans" + (CRED_MISSING ? " (this page only)" : ""), false);
   }
 }
 function groupRows() {
@@ -1370,15 +1366,25 @@ function renderRows() {
   const box = document.getElementById("rows");
   box.innerHTML = "";
   let display = 0;
+  let shown = 0;
   groupRows().forEach(function (group) {
-    box.appendChild(makeGroupRow(group.name, group.items));
-    group.items.forEach(function (item) {
+    const items = onlyPending
+      ? group.items.filter(function (item) { return !isIssuedRow(item.row); })
+      : group.items;
+    if (!items.length) return;
+    box.appendChild(makeGroupRow(group.name, group.items, items.length));
+    items.forEach(function (item) {
       display += 1;
+      shown += 1;
       box.appendChild(makeRow(item.row, item.index, display));
     });
     box.appendChild(makeGroupAddRow(group.name));
   });
-  document.getElementById("empty").classList.toggle("hidden", rows.length > 0);
+  const empty = document.getElementById("empty");
+  if (!empty.getAttribute("data-default")) empty.setAttribute("data-default", empty.textContent);
+  const filteredOut = onlyPending && rows.length > 0 && !shown;
+  empty.textContent = filteredOut ? "No unissued plans in this project" : empty.getAttribute("data-default");
+  empty.classList.toggle("hidden", rows.length > 0 && !filteredOut);
   syncPlanSelectionUi();
 }
 function renderAll() {
@@ -1857,16 +1863,6 @@ function init() {
     }
   });
   document.getElementById("projectSearch").addEventListener("input", renderCards);
-  const statusFilters = document.getElementById("projectStatusFilters");
-  statusFilters.addEventListener("click", function (event) {
-    const button = event.target.closest && event.target.closest("button[data-status]");
-    if (!button) return;
-    selectedStatus = button.getAttribute("data-status") || "";
-    statusFilters.querySelectorAll("button[data-status]").forEach(function (item) {
-      item.setAttribute("aria-pressed", String((item.getAttribute("data-status") || "") === selectedStatus));
-    });
-    renderCards();
-  });
   document.getElementById("projectCards").addEventListener("click", function (event) {
     const card = event.target.closest && event.target.closest(".plan-card");
     if (!card) return;
@@ -1882,6 +1878,10 @@ function init() {
   document.getElementById("import").addEventListener("click", openImport);
   document.getElementById("addMilestone").addEventListener("click", function () {
     insertRow(nextMilestoneName(), {focus: "group"});
+  });
+  document.getElementById("onlyPending").addEventListener("change", function () {
+    onlyPending = this.checked;
+    renderRows();
   });
   document.getElementById("fea-close").addEventListener("click", closeImport);
   document.getElementById("fea-add").addEventListener("click", addSelected);

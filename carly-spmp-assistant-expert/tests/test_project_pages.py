@@ -125,16 +125,11 @@ class ProjectPageTests(unittest.TestCase):
         self.assertEqual(payload["plansByProject"]["A"][0]["状态"], "未下发")
         self.assertEqual(payload["planStatusOptions"], ["未下发", "已下发"])
 
-    @patch("timus_api._page", side_effect=[{"rows": [1], "pageToken": "pt"}, {"rows": [2]}])
-    def test_cursor(self, page):
-        self.assertEqual(timus_api.fetch_all("SPMP", "任务进度"), [1, 2])
-        self.assertEqual(page.call_args.args[-2:], (2, "pt"))
-
-    def test_incomplete_pages_are_not_cached(self):
-        for data in [[{"total":2,"rows":[1]}, {"rows":[]}],
-                     [{"pageToken":"x","rows":[1]}, {"pageToken":"x","rows":[2]}]]:
-            with patch("timus_api._page", side_effect=data), self.assertRaises(RuntimeError):
-                timus_api.fetch_all("SPMP", "组织成员")
+    def test_local_store_is_the_default_reader(self):
+        import data_backend
+        with patch.object(data_backend, "sqlite_fetch_all", return_value=[1, 2]) as local:
+            self.assertEqual(timus_api.fetch_all("SPMP", "任务进度"), [1, 2])
+        self.assertEqual(local.call_args.args[1], "任务进度")
 
     def test_write_scope(self):
         def check(kind, op, table, name="", value="x", app="SPMP"):

@@ -25,6 +25,8 @@ from csp_relay import upstream_post
 import config_page
 import data_backend
 import directory_policy
+import sync_engine
+import sync_widget
 import build_page as build
 from pack_lib import key_of_source, source_of
 
@@ -161,6 +163,42 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    def background(self, work):
+        """Run connector work off the request thread; failures land in the service log."""
+        def run():
+            try:
+                work()
+            except Exception as error:
+                self.log_error(error)
+        threading.Thread(target=run, daemon=True).start()
+
+    def sync_after_write(self, page):
+        if not sync_engine.enabled(self.server.pages.pack):
+            return
+
+        def work():
+            # A concurrent flush holds the queue lock; retry briefly so a burst of edits still drains.
+            for _ in range(5):
+                result = sync_engine.flush(self.server.pages.pack)
+                if not result.get("busy"):
+                    return
+                time.sleep(3)
+
+        self.background(work)
+
+    def sync_on_entry(self, page):
+        if not sync_engine.enabled(self.server.pages.pack):
+            return
+        tables = sorted(getattr(page, "tables", set()) or ())
+
+        def work():
+            if tables:
+                sync_engine.pull(self.server.pages.pack, tables)
+            # Anything the write trigger could not drain (lock contention, earlier failure) goes out now.
+            sync_engine.flush(self.server.pages.pack)
+
+        self.background(work)
+
     def locate(self):
         if self.headers.get("Host") != self.server.host:
             self.reply(403)
@@ -216,11 +254,20 @@ class Handler(BaseHTTPRequestHandler):
         page, suffix, session = found
         if not suffix:
             html = page.html
+            stamp = sync_engine.pull_stamp(self.server.pages.pack)
             if isinstance(html, bytes):
                 html = html.replace(b"</body>", HEARTBEAT + b"</body>", 1) if b"</body>" in html else html + HEARTBEAT
+                html = html.replace(sync_widget.PULL_TOKEN.encode(), stamp.encode())
             else:
                 html = html.replace("</body>", HEARTBEAT.decode() + "</body>", 1) if "</body>" in html else html + HEARTBEAT.decode()
+                html = html.replace(sync_widget.PULL_TOKEN, stamp)
+            self.sync_on_entry(page)
             return self.reply(200, html, "text/html")
+        if suffix == "sync/status":
+            try:
+                return self.reply(200, sync_engine.status(self.server.pages.pack))
+            except (data_backend.BackendError, config_page.PackError, ValueError) as error:
+                return self.reply(400, {"errorMessage": str(error)})
         if suffix == "alive":
             return self.reply(200, {"ok": True})
         if page.view == "config" and suffix == "config/load":
@@ -277,8 +324,17 @@ class Handler(BaseHTTPRequestHandler):
         if not found:
             return
         page, suffix, _ = found
+        if suffix == "sync/flush":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if 0 < size <= 2**20:
+                    self.rfile.read(size)
+            except (TypeError, ValueError, OSError):
+                pass
+            return self.reply(200, sync_engine.flush(self.server.pages.pack))
         if page.view == "config":
-            if suffix not in ("config/save", "config/sync", "config/push"):
+            if suffix not in ("config/save", "config/sync", "config/push",
+                              "config/remote", "config/remote/test"):
                 return self.reply(404)
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -290,7 +346,12 @@ class Handler(BaseHTTPRequestHandler):
                 if suffix == "config/sync":
                     result = config_page.sync(data.get("version"), str(data.get("app") or ""))
                 elif suffix == "config/push":
-                    result = config_page.push(data.get("version"), str(data.get("app") or ""))
+                    result = sync_engine.flush(self.server.pages.pack)
+                elif suffix == "config/remote":
+                    result = config_page.remote_save(str(data.get("base_url") or ""),
+                                                     str(data.get("token") or ""))
+                elif suffix == "config/remote/test":
+                    result = config_page.remote_test()
                 else:
                     with self.server.write_lock:
                         result = config_page.save(data.get("config"), data.get("version"))
@@ -319,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, AttributeError, KeyError, ValueError):
             return self.reply(400)
         guarded = page.view in DIRECTORY and op != "page"
-        sqlite_mode = data_backend.data_source(self.server.pages.pack) == "sqlite"
+        sqlite_mode = True
         needs_lock = guarded or (sqlite_mode and op != "page")
         with self.server.write_lock if needs_lock else nullcontext():
             if guarded:
@@ -338,6 +399,8 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as err:
                     self.log_error(err)
                     return self.reply(500, {"errorMessage": "local SQLite store error; check the data file and retry"})
+                if op != "page":
+                    self.sync_after_write(page)
                 return self.reply(200, result)
             target = suffix[3:]
             query = urlsplit(self.path).query
@@ -401,15 +464,29 @@ class Control(socketserver.StreamRequestHandler):
         self.wfile.write(json.dumps(result).encode()+b"\n")
 
 
+def queue_watchdog(web, interval: float = 10.0) -> None:
+    """Drain queued revisions even when no write or page entry reached the trigger (lock contention, retries)."""
+    while not getattr(web, "retire", False):
+        time.sleep(interval)
+        try:
+            pack = web.pages.pack
+            if not sync_engine.enabled(pack):
+                continue
+            if sync_engine.queue(pack)["counts"].get("pending"):
+                sync_engine.flush(pack)
+        except Exception:
+            continue
+
+
 def main():
     registry()
-    source = data_backend.data_source(data_backend.load_config_cached())
     token = ""
-    if source != "sqlite":
+    try:
         config = read_connector()
-        if not config["token"]:
-            raise SystemExit("missing connector token")
-        token = config["token"]
+        token = str(config.get("token") or "")
+    except (Exception, SystemExit):
+        # No connector installed: local pages still work, only remote sync stays unavailable.
+        token = ""
     addr = Path(state_dir()) / "ctl"
     addr.unlink(missing_ok=True)
     with LocalServer((HOST,0), Handler) as web, socketserver.UnixStreamServer(str(addr),Control) as ctrl:
@@ -421,6 +498,7 @@ def main():
         web.pages = Pages()
         web.write_lock = threading.Lock()
         web.retire = False
+        threading.Thread(target=queue_watchdog, args=(web,), daemon=True).start()
         identity = addr.stat().st_ino
         try:
             with selectors.DefaultSelector() as poll:

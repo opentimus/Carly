@@ -221,12 +221,12 @@ class MockServiceTests(unittest.TestCase):
         self.thread.join()
         self.service.server_close()
 
-    def request(self,key,table,op="page",origin=None):
+    def request(self,key,table,op="page",origin=None,record=None):
         url=self.service.pages.launch({"route":key})[0]
         conn=HTTPConnection(self.service.host,timeout=4)
         try:
             headers={"Content-Type":"application/json","Origin":origin or "http://"+self.service.host}
-            body=json.dumps({"appName":"SPMP","tableName":table,"record":{}})
+            body=json.dumps({"appName":"SPMP","tableName":table,"record":record if record is not None else {}})
             conn.request("POST",url+server.API_PREFIX+op,body,headers)
             response=conn.getresponse()
             response.read()
@@ -264,16 +264,12 @@ class MockServiceTests(unittest.TestCase):
         upstream.assert_not_called()
         for _ in range(2):
             self.assertEqual(self.request("todo","sys.todo"),200)
-        self.assertEqual(upstream.call_count,1)
-        self.assertEqual(upstream.call_args.args[0],"/internal/lowcode/normal/app/table/record/page")
-        self.assertEqual(self.request("todo","sys.todo","add"),200)
-        self.assertFalse(upstream.call_args.kwargs["retry"])
-        self.assertEqual(self.request("todo","sys.todo"),200)
-        self.assertEqual(upstream.call_count,3)
-        self.service.pages.queries=QueryCache()
-        for _ in range(2):
-            self.assertEqual(self.request("analysis","sys.due"),200)
-        self.assertEqual(upstream.call_count,5)
+        self.assertEqual(self.request("todo","sys.todo","add",
+                                      record={"payloadFieldList": [
+                                          {"name": "sys.todo.task", "value": [{"text": "Queue task", "type": "text"}]}]}),200)
+        self.assertEqual(self.request("analysis","sys.due"),200)
+        # Every read and write stays in the local SQLite store; the platform is only a sync mirror.
+        upstream.assert_not_called()
 
     def test_bootstrap_error_messages(self):
         url = self.service.pages.launch({"route": "task"})[0]
@@ -400,7 +396,6 @@ class MockServiceTests(unittest.TestCase):
                     result = json.loads(body)
                     self.assertNotEqual(result["version"], version)
                     self.assertEqual(result["summary"]["tables"], len(remote))
-                    self.assertEqual(result["summary"]["rows"], 0)
                     self.assertEqual(result["summary"]["db"], str(db))
                     synced = result["config"]["metadata"]["apps"]["03.SPMP.TIMUS"]
                     new_key = next(k for k in synced["tables"]["sys.plan"] if k.startswith("sys.plan.unknown_"))
@@ -413,8 +408,8 @@ class MockServiceTests(unittest.TestCase):
                     self.assertEqual(post.call_args_list[0].args[2], config_page.REMOTE_SYNC_PATH)
                     self.assertEqual(post.call_args_list[0].args[3], {"teamCode": "SPMP"})
                     self.assertEqual(post.call_args_list[1].args[2], config_page.REMOTE_INFO_PATH)
-                    self.assertTrue(post.call_args_list[2].args[2].startswith(config_page.REMOTE_PAGE_PATH))
-                    self.assertEqual(len(post.call_args_list), 2 + len(remote))
+                    # Metadata sync never requests data pages.
+                    self.assertEqual(len(post.call_args_list), 2)
                     self.assertNotEqual(pack.read_text(encoding="utf-8"), original)
                     status, _ = self._post(url + "config/sync", {"version": version, "app": "03.SPMP.TIMUS"})
                     self.assertEqual(status, 409)

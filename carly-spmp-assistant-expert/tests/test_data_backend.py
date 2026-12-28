@@ -65,14 +65,17 @@ def make_xlsx(path: Path, sheets: list[tuple[str, list[list[str]]]]) -> None:
 class DataSourceConfigTests(unittest.TestCase):
     def test_default_and_validation(self):
         config = load_config(str(PACK))
-        self.assertEqual(config["init"]["data_source"], "timus-runtime")
+        sync = config["init"]["sync"]
+        self.assertEqual(sync["enabled"], "false")
+        self.assertEqual(sync["pull_interval"], "30")
+        self.assertEqual(sync["local_prefix"], "L-")
         self.assertIn("sys.due.amount", config["metadata"]["apps"][APP]["formulas"])
         self.assertIn("sys.customer.channel", config["metadata"]["apps"][APP]["relations"])
         text = dump_config(config)
         self.assertEqual(parse_config_text(text), config)
         bad = json.loads(json.dumps(config))
-        bad["init"]["data_source"] = "mysql"
-        with self.assertRaisesRegex(PackError, "data_source"):
+        bad["init"]["sync"]["pull_interval"] = "2"
+        with self.assertRaisesRegex(PackError, "pull_interval"):
             validate_config(bad)
         bad = json.loads(json.dumps(config))
         bad["metadata"]["apps"][APP]["relations"]["sys.customer.channel"]["table"] = "sys.nope"
@@ -87,7 +90,8 @@ class DataSourceConfigTests(unittest.TestCase):
         config = load_config(str(PACK))
         with patch.dict(os.environ, TIMUS_SQLITE_PATH="/tmp/custom.sqlite"):
             self.assertEqual(str(data_backend.sqlite_path(config)), "/tmp/custom.sqlite")
-        self.assertEqual(data_backend.data_source({"init": {"data_source": "sqlite"}}), "sqlite")
+        self.assertEqual(data_backend.sync_settings({"init": {"data_source": "timus-runtime"}})["enabled"], True)
+        self.assertEqual(data_backend.sync_settings({"init": {"sync": {"enabled": "false"}}})["enabled"], False)
 
 
 class SqliteBackendTests(unittest.TestCase):
@@ -405,7 +409,7 @@ class SqliteServerTests(unittest.TestCase):
                     thread.join()
                     service.server_close()
 
-    def test_sync_writes_remote_data_to_sqlite(self):
+    def test_metadata_sync_leaves_data_rows_alone(self):
         import config_page
         from pack_lib import write_config
 
@@ -429,206 +433,94 @@ class SqliteServerTests(unittest.TestCase):
                     items.append(item)
                 remote.append({"id": app["table_ids"][table], "name": app["sources"][table],
                                "fieldConfigList": items})
-            pages = {
-                "组织单元": [{"id": "r1", "payloadFieldList": [
-                    {"name": "S.组织单元ID", "value": "TJF-001"},
-                    {"name": "S.组织单元", "value": [{"text": "TIMUS", "type": "text"}]},
-                    {"name": "S.负责人", "value": [{"id": "on_x", "name": "Barry"}]},
-                ]}],
-                "合作渠道": [{"id": "ch1", "payloadFieldList": [
-                    {"name": "S.渠道ID", "value": "TQD-001"},
-                    {"name": "S.合作渠道", "value": "Emoo"},
-                ]}],
-                "客户关系": [{"id": "c1", "payloadFieldList": [
-                    {"name": "S.客户ID", "value": "TCLI-001"},
-                    {"name": "S.状态", "value": "正常"},
-                    {"name": "S.渠道ID", "value": "TQD-001"},
-                    {"name": "S.渠道", "value": "Emoo"},
-                    {"name": "S.客户", "value": "A2企划"},
-                ]}],
-            }
             connector = {"base": "https://remote.invalid", "token": "mock-token"}
+            calls = []
 
             def fake_post(base, token, path, payload):
+                calls.append(path)
                 if path == config_page.REMOTE_SYNC_PATH:
                     return {"traceId": "-"}
                 if path == config_page.REMOTE_INFO_PATH:
                     return {"data": {"tableConfigList": remote}}
-                if path.startswith(config_page.REMOTE_PAGE_PATH):
-                    rows = pages.get(payload["tableName"], [])
-                    return {"data": {"rows": rows, "total": len(rows)}}
                 raise AssertionError(path)
 
             with patch.object(config_page, "read_connector", return_value=connector), \
                     patch.object(config_page, "_post_json", side_effect=fake_post):
                 result = config_page.sync(config_page.file_version(pack), APP, path=pack)
-            self.assertEqual(result["summary"]["rows"], 3)
-            saved = load_config(str(pack))
-            overview = data_backend.database_overview(saved, db)
-            counts = {item["key"]: item["rows"] for item in overview["tables"]}
-            self.assertEqual(counts["sys.org"], 1)
-            self.assertEqual(counts["sys.customer"], 1)
-            self.assertEqual(counts["sys.channel"], 1)
-            backend = data_backend.sqlite_backend(saved, db)
-            rows = backend.fetch_all("SPMP", "sys.customer", [], ["sys.customer.customer", "sys.customer.channel"])
-            values = {f["name"]: f["value"] for f in rows[0]["payloadFieldList"]}
-            self.assertEqual(values["sys.customer.channel"][0]["text"], "Emoo")
+            self.assertNotIn("rows", result["summary"])
+            self.assertGreater(result["summary"]["tables"], 0)
+            self.assertFalse([path for path in calls if path.startswith(config_page.REMOTE_PAGE_PATH)])
 
-            # A remote page failure leaves both the config and the local SQLite data untouched.
+            saved = load_config(str(pack))
+            counts = {item["key"]: item["rows"] for item in data_backend.database_overview(saved, db)["tables"]}
+            self.assertEqual(counts["sys.org"], 0)
+            self.assertEqual(counts["sys.channel"], 0)
+
             before = pack.read_text(encoding="utf-8")
 
             def failing_post(base, token, path, payload):
-                if path == config_page.REMOTE_SYNC_PATH:
-                    return {"traceId": "-"}
-                if path == config_page.REMOTE_INFO_PATH:
-                    return {"data": {"tableConfigList": remote}}
-                if path.startswith(config_page.REMOTE_PAGE_PATH):
-                    if payload["tableName"] == "客户关系":
-                        raise config_page.RemoteError("remote page failed")
-                    return {"data": {"rows": [], "total": 0}}
-                raise AssertionError(path)
+                raise config_page.RemoteError("remote info failed")
 
             with patch.object(config_page, "read_connector", return_value=connector), \
                     patch.object(config_page, "_post_json", side_effect=failing_post):
                 with self.assertRaises(config_page.RemoteError):
                     config_page.sync(config_page.file_version(pack), APP, path=pack)
             self.assertEqual(pack.read_text(encoding="utf-8"), before)
-            counts = {item["key"]: item["rows"] for item in data_backend.database_overview(saved, db)["tables"]}
-            self.assertEqual(counts["sys.customer"], 1)
 
-    def test_push_three_way_sync(self):
+    def test_revision_queue_merges_and_flushes(self):
         import config_page
-        from pack_lib import write_config
+        import sync_engine
 
         with tempfile.TemporaryDirectory() as temp:
-            pack = Path(temp) / "timus-team.yaml"
-            db = Path(temp) / "push.sqlite"
+            db = Path(temp) / "queue.sqlite"
             config = load_config(str(PACK))
             config["init"]["sqlite_path"] = str(db)
-            write_config(str(pack), config)
-            app = config["metadata"]["apps"][APP]
-            remote = []
-            for table, fields in app["tables"].items():
-                items = []
-                for field in fields:
-                    item = {"id": "fld-" + field, "name": app["sources"][field],
-                            "type": app["field_types"][table][field]}
-                    if item["type"] == "SingleSelect":
-                        item["property"] = {"options": [
-                            {"id": "opt-" + str(i), "name": name}
-                            for i, name in enumerate(app["options"].get(field, []))]}
-                    items.append(item)
-                remote.append({"id": app["table_ids"][table], "name": app["sources"][table],
-                               "fieldConfigList": items})
-            remote_rows = {
-                "组织单元": [{"id": "r-org-1", "payloadFieldList": [
-                    {"name": "S.组织单元ID", "value": "TJF-001"},
-                    {"name": "S.组织单元", "value": [{"text": "TIMUS", "type": "text"}]},
-                    {"name": "S.备注", "value": "初始"},
-                ]}],
-                "合作渠道": [{"id": "r-ch-1", "payloadFieldList": [
-                    {"name": "S.渠道ID", "value": "TQD-001"},
-                    {"name": "S.合作渠道", "value": "Emoo"},
-                ]}],
-            }
-            calls = {"add": [], "edit": [], "delete": []}
-            created = iter(["REMOTE-NEW-1"])
-            connector = {"base": "https://remote.invalid", "token": "mock-token"}
+            config["init"]["sync"] = {"enabled": "true", "pull_interval": "30", "batch": "50",
+                                      "local_prefix": "L-", "conflict": "field-lww"}
+            backend = data_backend.sqlite_backend(config, db)
 
-            def fake_post(base, token, path, payload):
-                if path == config_page.REMOTE_SYNC_PATH:
-                    return {"traceId": "-"}
-                if path == config_page.REMOTE_INFO_PATH:
-                    return {"data": {"tableConfigList": remote}}
-                if path.startswith(config_page.REMOTE_PAGE_PATH):
-                    rows = remote_rows.get(payload["tableName"], [])
-                    return {"data": {"rows": rows, "total": len(rows)}}
-                if path == config_page.REMOTE_ADD_PATH:
-                    calls["add"].append(payload)
-                    return {"data": {"id": next(created)}}
-                if path == config_page.REMOTE_EDIT_PATH:
-                    calls["edit"].append(payload)
-                    return {"success": True, "data": {}}
-                if path == config_page.REMOTE_DELETE_PATH:
-                    calls["delete"].append(payload)
-                    return {"success": True, "data": {}}
-                raise AssertionError(path)
+            def add_org(name):
+                return backend.add("SPMP", "sys.org", {"payloadFieldList": [
+                    {"name": "sys.org.unit", "value": [{"text": name, "type": "text"}]}]})["data"]["id"]
 
-            with patch.object(config_page, "read_connector", return_value=connector), \
-                    patch.object(config_page, "_post_json", side_effect=fake_post):
-                result = config_page.sync(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["rows"], 2)
-                saved = load_config(str(pack))
-                backend = data_backend.sqlite_backend(saved, db)
-                state = backend.sync_state("SPMP", "sys.org")
-                self.assertEqual(state["local"][0]["remote_id"], "r-org-1")
-                self.assertEqual(state["base"][state["local"][0]["remote_id"]],
-                                 data_backend.payload_hash(state["local"][0]["payload"]))
-                org_rid = state["local"][0]["rid"]
-                # 1. Local edit with unchanged remote -> push edit with only the changed field
-                backend.edit("SPMP", "sys.org", {"id": org_rid, "payloadFieldList": [
-                    {"name": "sys.org.note", "value": "本地修改"}]})
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["pushed"], 1)
-                self.assertEqual(result["summary"]["conflicts"], 0)
-                self.assertEqual(len(calls["edit"]), 1)
-                edit_body = calls["edit"][0]
-                self.assertEqual(edit_body["tableName"], "组织单元")
-                self.assertEqual(edit_body["record"]["id"], "r-org-1")
-                self.assertEqual(edit_body["record"]["payloadFieldList"],
-                                 [{"name": "S.备注", "value": "本地修改"}])
+            rid = add_org("Queue A")
+            self.assertEqual(backend.queue_rows()["counts"].get("pending"), 1)
+            unit_id = backend.raw_table("SPMP", "sys.org")[0]["payload"]["sys.org.unit_id"]
+            self.assertTrue(str(unit_id).startswith("L-"), unit_id)
 
-                # 2. Both sides changed -> remote wins, local overwritten, no remote write
-                backend.edit("SPMP", "sys.org", {"id": org_rid, "payloadFieldList": [
-                    {"name": "sys.org.note", "value": "本地再次修改"}]})
-                remote_rows["组织单元"][0]["payloadFieldList"][2]["value"] = "远端修改"
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["conflicts"], 1)
-                self.assertEqual(result["summary"]["pushed"], 0)
-                self.assertEqual(len(calls["edit"]), 1)
-                info = backend.page("SPMP", "sys.org", {"payloadFieldList": [{"name": "sys.org.note"}]}, 1, 10)
-                self.assertEqual(info["data"]["rows"][0]["payloadFieldList"][0]["value"], "远端修改")
+            backend.edit("SPMP", "sys.org", {"id": rid, "payloadFieldList": [
+                {"name": "sys.org.unit", "value": [{"text": "Queue A2", "type": "text"}]}]})
+            queue = backend.queue_rows()
+            self.assertEqual(queue["counts"].get("pending"), 1)
+            self.assertEqual(queue["rows"][0]["op"], "add")
 
-                # 3. Locally created record -> pushed with remote add, remote id stored
-                backend.add("SPMP", "sys.channel", {"payloadFieldList": [
-                    {"name": "sys.channel.channel", "value": "LocalNew"}]})
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["created"], 1)
-                self.assertEqual(len(calls["add"]), 1)
-                add_body = calls["add"][0]
-                self.assertEqual(add_body["tableName"], "合作渠道")
-                names = [item["name"] for item in add_body["record"]["payloadFieldList"]]
-                self.assertNotIn("S.渠道ID", names)
-                self.assertIn("S.合作渠道", names)
-                state = backend.sync_state("SPMP", "sys.channel")
-                remote_ids = {row["remote_id"] for row in state["local"] if row["remote_id"]}
-                self.assertIn("REMOTE-NEW-1", remote_ids)
+            pushed = []
 
-                # 4. Local delete of a synced row -> remote delete only when baseline unchanged
-                backend.delete("SPMP", "sys.org", {"id": org_rid})
-                self.assertEqual(list(backend.sync_state("SPMP", "sys.org")["tombstones"]), ["r-org-1"])
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["deletedRemote"], 1)
-                self.assertEqual(calls["delete"][0]["tableName"], "组织单元")
-                self.assertEqual(calls["delete"][0]["record"]["id"], "r-org-1")
-                self.assertEqual(backend.sync_state("SPMP", "sys.org")["tombstones"], {})
+            def fake_add(base, token, team, app, table, payload):
+                pushed.append(payload)
+                return "remote-1"
 
-                # 5. Remote new record -> pulled locally
-                remote_rows["合作渠道"].append({"id": "r-ch-new", "payloadFieldList": [
-                    {"name": "S.渠道ID", "value": "TQD-009"},
-                    {"name": "S.合作渠道", "value": "RemoteNew"},
-                ]})
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertGreaterEqual(result["summary"]["pulled"], 1)
-                state = backend.sync_state("SPMP", "sys.channel")
-                self.assertIn("r-ch-new", {row["remote_id"] for row in state["local"]})
+            with patch.object(config_page, "_connector_settings", return_value=("https://remote.invalid", "t")), \
+                    patch.object(config_page, "_remote_add_record", side_effect=fake_add):
+                result = sync_engine.flush(config)
+            self.assertEqual(result["summary"]["created"], 1)
+            self.assertEqual(len(pushed), 1)
+            state = backend.sync_state("SPMP", "sys.org")
+            self.assertEqual(state["local"][0]["remote_id"], "remote-1")
+            self.assertEqual(backend.queue_rows()["counts"].get("pending", 0), 0)
 
-                # 6. Remote delete -> local row removed (remote wins)
-                remote_rows["合作渠道"] = [row for row in remote_rows["合作渠道"] if row["id"] != "r-ch-1"]
-                result = config_page.push(config_page.file_version(pack), APP, path=pack)
-                self.assertEqual(result["summary"]["deletedLocal"], 1)
-                state = backend.sync_state("SPMP", "sys.channel")
-                self.assertNotIn("r-ch-1", {row["remote_id"] for row in state["local"]})
+            local_only = add_org("Queue B")
+            backend.delete("SPMP", "sys.org", {"id": local_only})
+            self.assertEqual(backend.queue_rows()["counts"].get("pending", 0), 0)
+
+            add_org("Queue C")
+            with patch.object(config_page, "_connector_settings", return_value=("https://remote.invalid", "t")), \
+                    patch.object(config_page, "_remote_add_record",
+                                 side_effect=config_page.RemoteError("boom")):
+                result = sync_engine.flush(config)
+            self.assertEqual(result["summary"]["failed"], 1)
+            rows = backend.queue_rows()["rows"]
+            self.assertTrue(any(row["status"] == "pending" and row["attempts"] == 1 for row in rows))
 
     def test_config_sync_derives_relations_and_formulas(self):
         import config_page
