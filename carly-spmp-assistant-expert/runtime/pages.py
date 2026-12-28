@@ -83,11 +83,6 @@ class Page:
             self.tables = set()
             self.html = inject_page(local_html(config_page.render(config_page.state())), pack, view)
             return
-        if view == "overview":
-            self.tables = set()
-            payload = {"title": build.TITLES[view]}
-            self.html = inject_page(local_html(render_html(payload, str(build.TEMPLATES[view]))), pack, view)
-            return
         if view in finance_pages.PAGES:
             self.writes = finance_pages.writes(view, pack["apps"][build.APP])
             self.tables = finance_pages.tables(view)

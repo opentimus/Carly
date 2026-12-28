@@ -14,6 +14,10 @@ from client import launch, state_dir
 from metrics import record
 from router import resolve, registry
 
+# Flags that only make sense for a subset of routes: flag name -> allowed route keys.
+SCOPED = {"unit": ("org", "member"), "create": ("todo",),
+          "project": ("task", "plan"), "no_prefetch": ("task", "plan"), "input": ("plan",)}
+
 
 def request_url(request):
     key = request["route"]
@@ -47,22 +51,16 @@ def main():
         return
     if not args.route:
         parser.error("enter a route key or an entry name")
-    key = resolve(args.route)
-    if args.unit and key not in ("org","member"):
-        parser.error("--unit only applies to org and member")
-    if args.create and key != "todo":
-        parser.error("--create only applies to todo")
-    if (args.project or args.no_prefetch) and key not in ("task","plan"):
-        parser.error("--project and --no-prefetch only apply to plan and task")
+    args.route = resolve(args.route)
+    for flag, allowed in SCOPED.items():
+        if getattr(args, flag) and args.route not in allowed:
+            parser.error("--{} only applies to {}".format(flag.replace("_", "-"), " and ".join(allowed)))
     if args.input is not None:
-        if key != "plan":
-            parser.error("--input only applies to plan")
         if args.input == "-":
             args.input = sys.stdin.read()
         else:
             with open(args.input, encoding="utf-8") as stream:
                 args.input = stream.read()
-    args.route = key
     request_url(vars(args))
 
 

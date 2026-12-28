@@ -1,9 +1,9 @@
 ---
 name: manage-receivable-payable
-description: Receivables/payables, receipt and payment progress, due calendar, and batch creation of receivables/payables from project pricing.
+description: Receivables and payables — due calendar, collection progress, batch creation from project pricing.
 
 ---
 
-`python3 -S runtime/open.py ar`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py ar`
 
-Query the monthly calendar and progress by project. Creating a record only writes the SPMP pricing ID, receipt/payment type, quantity and due date. The unit price and project are linked by the platform and the amount comes from a formula. When a batch is interrupted, verify the successful items and the pending items first. Deletion is forbidden.
+Progress and due calendar by project, plus batch creation from pricing. A new record writes only the pricing ID, receivable/payable type, quantity and due date; unit price and project come from the platform and the amount from a formula. On an interrupted batch verify the successful and pending items first. Deletion is forbidden.

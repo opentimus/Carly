@@ -23,30 +23,22 @@ def title_of(row, lang="zh"):
     return row["title"]
 
 
-def aliases_of(row):
-    return [*row.get("aliases", []), *row.get("aliases_en", [])]
-
-
 def index(routes):
+    """Map every key, title, view, alias and skill name to its route key."""
     names = {}
     for key, row in routes.items():
         values = [key, row["title"], row.get("title_en") or "", row.get("view", key),
-                  *aliases_of(row), row["skill"]]
+                  *row.get("aliases", []), *row.get("aliases_en", []), row["skill"]]
         for value in values:
             token = value.strip().casefold()
             if not token:
-                if value == "":
-                    continue
-                raise ValueError(f"blank route {value!r}")
-            existing = names.get(token)
-            if existing is None:
-                names[token] = key
+                if value:
+                    raise ValueError(f"blank route {value!r}")
                 continue
-            if existing == key:
-                continue
-            if value == row["skill"] and routes.get(existing, {}).get("skill") == row["skill"]:
-                continue
-            raise ValueError(f"duplicate or blank route {value!r}")
+            owner = names.setdefault(token, key)
+            # A skill named by several routes may also resolve by its own name; the first route wins.
+            if owner != key and not (value == row["skill"] and routes[owner]["skill"] == row["skill"]):
+                raise ValueError(f"duplicate or blank route {value!r}")
     return names
 
 

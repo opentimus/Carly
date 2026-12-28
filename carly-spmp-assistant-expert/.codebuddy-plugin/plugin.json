@@ -26,8 +26,7 @@
     "./skills/manage-project-pricing",
     "./skills/manage-receivable-payable",
     "./skills/manage-cash-flow",
-    "./skills/analyze-business",
-    "./skills/business-overview"
+    "./skills/analyze-business"
   ],
   "dependencies": {
     "connectors": [

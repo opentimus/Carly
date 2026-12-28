@@ -19,8 +19,6 @@ PAGE_SKILLS = {
     "organization": "manage-organization",
     "members": "manage-organization-member",
     "defect": "manage-defect",
-    "overview": "business-overview",
-
 }
 TEMPLATES = {name: SKILLS / skill / "assets/index.html.tpl" for name, skill in PAGE_SKILLS.items()}
 TEMPLATES["channel"] = TEMPLATES["customer"] = HERE.parent / "assets/customer/index.html.tpl"
@@ -35,7 +33,7 @@ OUTPUT = {"organization": str(TMP / "organization.html"), "members": str(TMP / "
           "master": str(TMP / "master.html")}
 TITLES = {"board": "Todo board", "master": "Organization management", "organization": "Organization management",
           "members": "Members", "defect": "Defect board", "channel": "Channel management",
-          "customer": "Customer management", "project": "Project management", "overview": "Business Overview"}
+          "customer": "Customer management", "project": "Project management"}
 
 APP = "03.SPMP.TIMUS"
 TODO, MEMBER, UNIT = "sys.todo", "sys.member", "sys.org"

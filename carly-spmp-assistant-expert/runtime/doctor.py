@@ -21,10 +21,10 @@ def inspect():
     from build_cred import read_connector
     routes, _ = registry()
     registered = json.loads((root/".codebuddy-plugin/plugin.json").read_text(encoding="utf-8"))["skills"]
-    skills = sorted({"./skills/"+row["skill"] for row in routes.values()})
     issues = []
-    if skills != sorted(registered):
-        issues.append("skill registration does not match routes")
+    # Skills without a route (send-feishu-message) are registered but never listed here.
+    if {"./skills/"+row["skill"] for row in routes.values()} - set(registered):
+        issues.append("routes reference unregistered skills")
     if guide() not in (root/"AGENTS.md").read_text(encoding="utf-8"):
         issues.append("quick-route table out of sync")
     pages = Pages()

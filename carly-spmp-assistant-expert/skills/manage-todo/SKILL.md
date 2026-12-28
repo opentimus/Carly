@@ -1,10 +1,11 @@
 ---
 name: manage-todo
-description: View and manage todos, create single or batch todos manually, dispatch work from a conversation, and adjust owners and statuses.
+description: Todo board — view todos, create and batch-create manually, dispatch work from a conversation, adjust owners and statuses.
 
 ---
 
-`python3 -S runtime/open.py todo`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py todo` (`--create manual` opens the creation page)
 
-Manual creation appends `--create manual`. The board list offers no top create button: first choose a specific organization unit in the organization filter at the top right, and only then does a small "+" icon appear to the right of the owner row; clicking it opens a popover below the button where entering just the todo text creates the todo (owner taken from that row, organization from the current filter, Pending by default), and cancel or clicking outside closes it; when no organization is selected (all organization units) the "+" icon is not shown. Drafts are kept. Choose the organization first, then a member of that organization; when unspecified, reuse an explicit choice or ask. Batch pastes are proofread line by line.
-Only when directly dispatching work is explicitly requested, write according to the [dispatch rules](references/todo-creation-rules.md). Never submit a draft twice. Change the title through `apaas_*`, deletion needs a second confirmation, and never write again after a failure.
+A todo needs only its text: owner from the row, organization from the filter, Pending by default. Pick an organization unit first — the per-owner "+" exists only with a unit selected — then one of its members, never across units. Drafts are kept; batch pastes are proofread line by line.
+
+Direct dispatch from a conversation follows the [dispatch rules](references/todo-creation-rules.md). Never submit a draft twice; change titles through `apaas_*`; deletion takes a second confirmation; never write again after a failure.

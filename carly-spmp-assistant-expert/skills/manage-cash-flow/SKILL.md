@@ -1,9 +1,9 @@
 ---
 name: manage-cash-flow
-description: Payment management, actual cash in/out, receipt registration, batch receipts/payments, reconciliation, reversal and claim.
+description: Payment management — actual cash in/out, receipt and payment registration, batch entry, reconciliation, reversal and claim.
 
 ---
 
-`python3 -S runtime/open.py cash`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py cash`
 
-Only registers receipts/payments in SPMP; never executes bank transfers. Matching is by ledger ID and the same direction. Registrations are positive; a reversal adds a new negative entry that notes the original cash-in/out ID and keeps the original record. A claim must be chosen by the user from same-direction records and only changes the ledger ID. Receivables/payables can be added from pricing. Deletion is forbidden.
+Only registers receipts/payments in SPMP; never moves money. Matching is by ledger ID and direction. New entries are positive; a reversal adds a negative entry referencing the original and keeps it. A claim is picked by the user from same-direction records and only changes the ledger ID. Receivables/payables can be added from pricing. Deletion is forbidden.

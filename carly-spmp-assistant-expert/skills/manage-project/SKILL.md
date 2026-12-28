@@ -1,11 +1,11 @@
 ---
 name: manage-project
-description: Manage contracted projects, create projects linked to a customer and a delivery unit, edit projects and maintain project pricing standard details.
+description: Contracted projects — sign, edit and maintain a project's pricing standard details.
 
 ---
 
-`python3 -S runtime/open.py project`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py project`
 
-The top right of the project list signs a new project, which requires a customer, a delivery unit, a project name and a status. It is saved to the "Contracted project" table and the auto-generated project ID is read back. A project card can edit the project; clicking a card opens the detail to maintain pricing standard details.
+Signing needs a customer, a delivery unit, a project name and a status; the generated project ID is read back. A card opens the detail with its pricing details.
 
-New pricing details always write the billing item from `init.billing_item` in the global config `timus-team.yaml` (currently `TJF-400` product development - development service) and the current project ID. Several billing sub-items and unit prices can be added at once; billing sub-items must be unique within a project and the unit price must be greater than 0. Existing pricing only allows changing billing sub-items and unit prices, never the billing item or the project it belongs to. Only changed fields are submitted and there is no delete entry. When a save partially fails the unsaved rows are kept; when the write result is unknown, refresh and verify first, and never write automatically.
+Pricing rows always carry the billing item from `init.billing_item` of `skills/timus-app-data/references/timus-team.yaml` plus the current project ID; sub-items are unique per project and the unit price > 0. Existing rows only allow changing sub-item and unit price. Only changed fields are submitted; there is no delete entry. On a partial or unknown result, refresh and verify first — never write again automatically.

@@ -1,18 +1,18 @@
 ---
 name: timus-app-data
-description: Timus local data layer and global config, covering the visual config page, semantic pack parsing into platform parameters, todo batch validation, and point/"day N" conversion.
+description: Timus local data layer and global config — semantic pack, config page, todo validation, point and "day N" conversion.
 
 ---
 
-The single entry point for global config is `references/timus-team.yaml`, split into `metadata` (app, tables, fields, multilingual `i18n`, options, multilingual `option_i18n`, roles and members) and `init` (initialization config, such as the default billing item). To view or change the config, run `python3 -S runtime/open.py config` to open the visual Global Config page; writes are only allowed from the local config page, and the result is whatever the save returns.
+Global config is the single file `references/timus-team.yaml`: `metadata` (app, tables, fields, `i18n`, options, `option_i18n`, roles, members) and `init` (defaults such as the billing item). Read or change it only through `python3 -S runtime/open.py config`; the result is whatever the save returns.
 
-`init.language` decides the UI language of every skill page: `zh` (default) or `en`. The language is only changed on the config page and takes effect after saving and refreshing the page; UI copy in source files is English; at render time `scripts/page_i18n.py` injects `assets/i18n/en-zh.json` for zh pages (English source → Chinese) and `assets/i18n/zh-en.json` for en pages (Chinese platform data and metadata labels → English), and the frontend only translates UI copy, never rewrites business data. Table names, field names and enum names reuse `i18n`/`option_i18n` from `metadata`. New English UI copy must add a Chinese entry in `en-zh.json`; check coverage with `python3 -S scripts/i18n_lint.py --strict`.
+`init.language` (`zh` default / `en`) sets the UI language of every page and applies after saving and reloading. UI copy in source is English: zh pages get `assets/i18n/en-zh.json` (source → Chinese), en pages get `zh-en.json` (platform data and metadata labels → English), injected by `scripts/page_i18n.py`. Business data is never rewritten. New English copy needs an `en-zh.json` entry; check with `python3 -S scripts/i18n_lint.py --strict`.
 
-Run the following Python scripts in `skills/timus-app-data/scripts/` and act on the JSON result. On failure read stderr; never guess parameters or retry.
+Run these from `skills/timus-app-data/scripts/` and act on the JSON result; on failure read stderr, never guess parameters or retry.
 
-- Resolve table fields with `data_tool.py resolve table --app 03.SPMP.TIMUS --table <table name>`. To query a single field change `table` to `field` and add `--name <field name>`.
-- Validate todos and build payloads with `prep_task.py --input -`.
-- Use `point_util.py <value>` for point estimates and `date_util.py batch --start-date <date> --task '<task name>|start day|end day'` for scheduling.
-- Use `config_page.py` to read and validate the config page; after saving, other pages pick it up the next time they are opened.
+- `data_tool.py resolve table --app 03.SPMP.TIMUS --table <name>` for table fields; use `field --name <field>` for one field.
+- `prep_task.py --input -` to validate todos and build payloads.
+- `point_util.py <value>` for points, `date_util.py batch --start-date <date> --task '<task>|start day|end day'` for scheduling.
+- `config_page.py` reads and validates the config page; other pages pick up a save when reopened.
 
-Platform parameters are whatever the scripts resolve. Business data is only written through authorized pages or connectors.
+Platform parameters are whatever the scripts resolve; business data is written only through authorized pages or connectors.

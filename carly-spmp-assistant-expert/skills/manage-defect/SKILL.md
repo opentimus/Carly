@@ -1,10 +1,13 @@
 ---
 name: manage-defect
-description: Start from the project card page, click a project to enter the quality management board, view defects by owner and status, create defects linked to tasks, and drag cards to update status.
+description: Quality board per project — view defects by owner and status, create defects linked to tasks, update status, edit defects.
 
 ---
 
-`python3 -S runtime/open.py defect`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py defect` (`--project <ID>` preselects a project)
 
-It first shows the "Contracted project" card list (ID descending, status filter + search + defect statistics badges); click a card to enter that project's quality management board, and use the top-left button to return to the list; `--project ID` can be appended to preselect a project. The project card shows the status, defect count, open count and severity statistics.
-The board uses one row per owner and one column per status. Creating a defect opens a dedicated creation page (not a dialog): the top has "Back to defect board" and there are two columns. The left column lists all tasks by default, folded into four levels Customer Requirement → Professional Subcontract → System Module → Module Structure (group headers show the count and can be expanded/collapsed; the search box splits on spaces and matches the full path), and each task row shows "ID + step item" on a single line (the full task name is in the hover title), with the structure hierarchy conveyed by the grouping. The right column holds defect details (several rows, internally scrollable), one defect per task, and supports multi-select: ticking a task on the left appends a row on the right, and clicking the same task again removes its row; inside a row the severity and the defect can be changed (× deletes), and "Cancel/Create" at the bottom right submits everything at once; the owner is derived from the task, project and status are filled in by the system, and Esc behaves like Cancel and returns to the board. Dragging only updates the status and never changes the owner across rows. An unrecognized status can be dragged into a normal column, and a failed save rolls back. Clicking a card slides out the "Defect details" drawer from the right: apart from "Defect ID, auto-numbered, read-only", the defect, task, project, severity, status, owner and description can all be edited in place; task/project/owner are dropdowns (the owner comes from "Organization member"); "Save" at the bottom writes back to the platform, and Cancel / clicking the mask / × / Esc closes it.
+Starts on the contracted project cards with defect statistics; a card opens that project's board, one row per owner and one column per status.
+
+Creating defects: tick tasks on the left, one defect row per task, owner derived from the task; project and status are filled by the platform; severity and description are set per row and submitted once. A card opens a details drawer where every field except the auto-numbered defect ID is editable in place (owner from the member table).
+
+Status cycles To start → In progress → Completed and is written immediately; accepted defects are not counted. Dragging a card changes status only, never the owner; a failed save rolls back.

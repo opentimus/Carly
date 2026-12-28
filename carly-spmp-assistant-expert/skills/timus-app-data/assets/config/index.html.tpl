@@ -77,7 +77,6 @@ __STYLE_CSS__</style>
     </section>
 
     <section id="panel-metadata" class="panel hidden">
-      <p class="group-desc metadata-desc">Metadata is generated from the remote ontology and is read-only. Click "Sync remote" at top right to refresh.</p>
       <div class="table-layout">
         <aside class="table-side">
           <div class="group-head"><h2>Tables</h2></div>

@@ -1,11 +1,11 @@
 ---
 name: decompose-requirement
-description: Break customer requirements down into business domains, professional subcontracts, system modules, module structures and step items.
+description: Break customer requirements into business domains, professional subcontracts, system modules, module structures and step items.
 
 ---
 
-`python3 -S runtime/open.py requirement`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py requirement`
 
-Only accesses SPMP. Use the `+` at the top right of the panel to bring the current browser list in from the contracted project table; the trash icon only removes entries from the list (not rendered in the frontend, does not delete platform data); the project is single-select, while customer requirements are multi-select and only filter step items. The plus sign next to a requirement adds a requirement under the current project.
-The column order is Business Domain → Professional Subcontract → System Module → Module Structure → Step Item, and each level inherits the ID of its parent (system modules use `S.<subcontract ID>` to store the parent `S.<professional ID>`). The role of a step item is read-only and taken from the professional subcontract; dragging within the same column only reorders. Deleting a requirement or breakdown record also deletes the associated step items/child records. Confirm the scope first, delete from the lowest level upward, and stop on the first failure.
-After editing `references/config.yaml`, validate with `python3 skills/decompose-requirement/scripts/build.py --check`.
+SPMP only. Five columns: Business Domain → Professional Subcontract → System Module → Module Structure → Step Item. Each level stores its parent's ID (`S.<subcontract ID>` for system modules); the step item role is inherited read-only from the subcontract; a drag inside one column only reorders.
+
+Deleting a requirement or breakdown record also deletes its step items and child records: confirm the scope, delete from the lowest level upward, stop on the first failure.

@@ -1,43 +1,33 @@
 ---
 name: send-feishu-message
-description: Send Feishu direct messages to users through lark-cli, to yourself by default or to someone else by open_id, name or email, as rich text by default. Use only when the user explicitly asks to send.
+description: Send a Feishu direct message through lark-cli, to yourself by default or to others by open_id, name or email. Only when the user explicitly asks.
 metadata:
   requires:
     bins: ["lark-cli"]
   cliHelp: "lark-cli im +messages-send --help"
 ---
 
-# Send Feishu messages
-
-Use it only when the user explicitly asks to "send a Feishu message / notify someone"; ordinary replies, page operations and todo writes never trigger a send.
+Send only when the user explicitly asks to "send a Feishu message / notify someone"; replies, page operations and todo writes never trigger it.
 
 ## Invocation
 
-In the project root, pass the parameters to the script as JSON on standard input (do not build shell strings):
+From the project root, pass JSON on stdin (never build shell strings):
 
 ```sh
-printf '%s' '{"message":"This message uses **Markdown**","to":"","as":"bot","format":"markdown"}' \
+printf '%s' '{"message":"**Title**\nBody","to":"","as":"bot","format":"markdown"}' \
   | python3 -S skills/send-feishu-message/scripts/send_feishu_message.py
 ```
 
-Fields:
+- `message` (required): body in Markdown.
+- `to`: empty = yourself; `ou_xxx` = an open_id; anything else = name or email keyword.
+- `as`: `bot` (default) or `user`. `format`: `markdown` (default) or `text`. `dry_run`: `true` rehearses only.
 
-- `message` (required): the body, written in Markdown; quotes and newlines are escaped by JSON.
-- `to` (optional): empty = send to yourself; `ou_xxx` = a specific open_id; any other value = a name or email keyword.
-- `as`: `bot` (default, shown as the app bot) or `user` (shown as yourself).
-- `format`: `markdown` (default, rich text) or `text`.
-- `dry_run`: `true` only rehearses the request and sends nothing.
-
-Health check and rehearsal:
-
-```sh
-python3 -S skills/send-feishu-message/scripts/send_feishu_message.py --check
-```
+`--check` runs a health check (CLI installed, auth, own open_id) and sends nothing.
 
 ## Rules
 
-- When the recipient is not yourself, first confirm "recipient + body preview" with the user, and report back only the name and `messageId`.
-- When several people share a name the script returns `recipient_ambiguous` with a candidate list: list the candidates and let the user choose; never pick one on your own.
-- When the bot identity is rejected (e.g. 230002/230013) the script automatically resends once with `--as user` and sets `fallback: true` in the result; other failures report only the error code, with no automatic retry and no resend to a different recipient.
-- `auth_not_ready` / `cli_missing` are reported truthfully as they are; do not switch to another channel.
-- Never echo any credential, token or full API error text; when the result is unknown, let the user verify first and do not send twice.
+- For another recipient, confirm "recipient + preview" first; report back only the name and `messageId`.
+- `recipient_ambiguous` returns candidates: let the user choose, never pick one.
+- A rejected bot identity (230002/230013) is retried once as `user` with `fallback: true`; other failures report the code only — no retry, no other recipient.
+- Report `auth_not_ready` / `cli_missing` as they are; do not switch channel.
+- Never echo credentials, tokens or full API errors; when unsure, let the user verify instead of sending twice.

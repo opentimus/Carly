@@ -1,9 +1,9 @@
 ---
 name: manage-channel
-description: Add and edit partner channels, view all customers under a channel, and add or edit channel customers.
+description: Add and edit partner channels, list a channel's customers, and add or edit channel customers.
 
 ---
 
-`python3 -S runtime/open.py channel`, open with the built-in browser (iab) only, reusing the page at the same address.
+`python3 -S runtime/open.py channel`
 
-Click a channel card to enter its customer list. A new customer is automatically linked to that channel ID. Editing a customer keeps the original channel; use Customer to change ownership. Only changed fields are submitted, and after an auto-numbered save the record is read back. Contracted projects are handled in Customer.
+A channel card opens its customer list; a new customer is linked to that channel ID automatically. Editing keeps the original channel; ownership moves in Customer. Only changed fields are submitted and auto-numbered saves are read back. Contracted projects live in Customer.

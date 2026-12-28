@@ -14,6 +14,5 @@
   "cash": {"view":"payment","skill":"manage-cash-flow","title":"实收实付","title_en":"Cash In / Out","aliases":["付款管理","实收实付管理","收付管理","对账"],"aliases_en":["cash","cash in","cash out","cash flow","payment","payments","reconciliation"]},
   "analysis": {"view":"analytics","skill":"analyze-business","title":"经营分析","title_en":"Business Analysis","aliases":["经营看板","经营总览","收付总览","财务分析"],"aliases_en":["analysis","analytics","business analysis","business dashboard","finance overview"]},
   "data": {"skill":"timus-app-data","title":"数据服务","title_en":"Data Service","aliases":["元数据"],"aliases_en":["data","data service","metadata"]},
-  "config": {"view":"config","skill":"timus-app-data","title":"全局配置","title_en":"Global Config","aliases":["配置","全局配置","系统配置","初始化配置","配置管理"],"aliases_en":["config","configuration","settings","global config","system config","setup"]},
-  "overview": {"view":"overview","skill":"business-overview","title":"经营全景","title_en":"Business Overview","aliases":["经营全景图","全景图","业务全景","业务框架","经营框架","全景"],"aliases_en":["overview","business overview","business map","panorama","business framework"]}
+  "config": {"view":"config","skill":"timus-app-data","title":"全局配置","title_en":"Global Config","aliases":["配置","全局配置","系统配置","初始化配置","配置管理"],"aliases_en":["config","configuration","settings","global config","system config","setup"]}
 }
