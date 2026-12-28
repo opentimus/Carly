@@ -58,9 +58,13 @@ async function apiPost(path, payload){
   try{
     res = await fetch(base + path, options);
   }catch(err){
+    if(LOCAL_PAGE){
+      try{ if(typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof Event !== "undefined") window.dispatchEvent(new Event("timus:local-down")); }catch(_){}
+      if(!query) throw new Error("Local service stopped or restarted — reopen with open.py to verify the save.");
+      throw new Error("The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.");
+    }
     // Write may already have taken effect; only queries can retry via another route.
     if(!query) throw new Error("Network interrupted — write result unknown, refresh to verify");
-    if(LOCAL_PAGE) throw new Error("The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.");
     if(!CRED.relay) throw err;
     const fallback = base === CRED.relay ? CRED.apiBase : CRED.relay;
     res = await fetch(fallback + path, options);

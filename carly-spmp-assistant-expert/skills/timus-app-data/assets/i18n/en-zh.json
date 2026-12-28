@@ -1046,6 +1046,7 @@
     "The following is pending data (not written to the platform); writing requires the assistant to call the connector MCP": "以下为待提交数据（未写入平台），写入须由助手调用连接器 MCP",
     "The list is read-only; only timeline bars can be dragged left/right or stretched at both ends to change start/end days, and releasing saves. Check milestones and tasks, then click \"Import to task progress\" at top right; make other plan changes on the Project plan page.": "列表只读；仅时间轴上的时间条可左右拖动或拉伸两端调整起止天数，松手即保存。勾选里程碑与任务后点击右上角「导入到任务进度」；其他计划修改请到项目计划页操作。",
     "The local page service has stopped. Re-run python3 -S runtime/open.py to reopen the page.": "本机页面服务已停止。请重新运行 python3 -S runtime/open.py 打开页面。",
+    "Local service stopped or restarted — reopen with open.py to verify the save.": "本机页面服务已停止或重启，请重新运行 open.py 打开页面并核对保存结果。",
     "The owner is linked automatically and cannot be changed manually": "负责人由系统自动关联，不支持手动修改",
     "The platform accepted it, but the list is not updated yet. Refresh to verify and do not resubmit.": "平台已接收，列表尚未更新。请刷新核对，勿重复提交。",
     "The platform did not return a record ID": "平台未返回记录ID",

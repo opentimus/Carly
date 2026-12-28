@@ -11,8 +11,33 @@ from typing import Any
 from pack_lib import DEFAULT_THEME, THEME_OPTIONS
 
 # html[data-theme] outranks the page :root{color-scheme:light dark} and is injected after inline styles.
+# Editable controls inside draggable cards inherit user-select:none and lose Cmd/Ctrl+A; force text selection on them.
 STYLE = ('<style>html[data-theme="light"]{color-scheme:light}'
-         'html[data-theme="dark"]{color-scheme:dark}</style>')
+         'html[data-theme="dark"]{color-scheme:dark}'
+         'input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-select:text!important;user-select:text!important}</style>')
+
+# Make Cmd/Ctrl+A select the whole editable value on every page, even inside draggable cards or embedded webviews.
+SELECT_SCRIPT = (
+    '<script>(function(){'
+    'function isEditable(el){if(!el)return false;'
+    'if(el.tagName==="TEXTAREA")return !el.disabled&&!el.readOnly;'
+    'if(el.tagName==="INPUT"){var t=(el.getAttribute("type")||"text").toLowerCase();'
+    'if(["checkbox","radio","button","submit","reset","file","range","color","hidden","image"].indexOf(t)>=0)return false;'
+    'return !el.disabled&&!el.readOnly;}'
+    'return !!el.isContentEditable;}'
+    'document.addEventListener("keydown",function(e){'
+    'if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;'
+    'if(String(e.key||"").toLowerCase()!=="a")return;'
+    'var el=e.target;if(!isEditable(el))return;'
+    'e.preventDefault();'
+    'if(el.tagName==="INPUT"||el.tagName==="TEXTAREA"){'
+    'try{if(el.select)el.select();else if(el.setSelectionRange)el.setSelectionRange(0,el.value.length);}catch(err){}'
+    'return;}'
+    'var host=el.closest?el.closest("[contenteditable]"):el;'
+    'try{var r=document.createRange();r.selectNodeContents(host||el);'
+    'var s=window.getSelection();if(s){s.removeAllRanges();s.addRange(r);}}catch(err){}'
+    '});})();</script>'
+)
 
 
 def normalize_theme(value: Any) -> str:
@@ -35,7 +60,7 @@ def inject(page: bytes | str, pack: dict[str, Any]) -> bytes:
         text = raw.replace("<html", "<html " + attr, 1)
     else:
         text = raw
-    snippet = STYLE + '<script>window.__THEME__="' + theme + '";</script>'
+    snippet = STYLE + SELECT_SCRIPT + '<script>window.__THEME__="' + theme + '";</script>'
     if "</head>" in text:
         text = text.replace("</head>", snippet + "</head>", 1)
     elif "</body>" in text:

@@ -52,6 +52,10 @@ class ThemeInjectTest(unittest.TestCase):
         self.assertIn('<html lang="zh-CN" data-theme="dark">', out)
         self.assertIn('window.__THEME__="dark"', out)
         self.assertIn('html[data-theme="dark"]{color-scheme:dark}', out)
+        self.assertIn("input,textarea,[contenteditable]:not([contenteditable=\"false\"])", out)
+        self.assertIn("user-select:text!important", out)
+        self.assertIn('addEventListener("keydown"', out)
+        self.assertIn("setSelectionRange(0,el.value.length)", out)
         self.assertIn("</head>", out)
 
     def test_light_theme_injected(self):

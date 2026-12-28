@@ -2537,7 +2537,6 @@ function isDirtyAny(){return rows.some(isDirty)}
 /* ---------- Routing: project card list ⇄ detail ---------- */
 function hashProject(){try{return new URLSearchParams(location.hash.slice(1)).get("project")||""}catch(e){return ""}}
 function findProject(id){return (DATA.projects||[]).find(p=>p.id===id)||null}
-let homeStatus="";
 function projectNo(p){const m=String((p&&p.id)||"").match(/\d+/g);return m?Number(m[m.length-1]):NaN}
 function compareProjectNoDesc(a,b){
   const na=projectNo(a),nb=projectNo(b);
@@ -2568,7 +2567,6 @@ function renderCards(){
   const input=document.getElementById("projectSearch");
   const q=String((input&&input.value)||"").trim().toLowerCase();
   const list=all.filter(p=>{
-    if(homeStatus&&String(p.status||"")!==homeStatus)return false;
     if(!q)return true;
     return [p.name,p.id,p.unit,p.status].some(v=>String(v||"").toLowerCase().indexOf(q)>=0);
   }).sort(compareProjectNoDesc);
@@ -2585,8 +2583,6 @@ function renderCards(){
 
     const head=document.createElement("div");head.className="project-head";
     const h=document.createElement("h3");h.textContent=project.name||"Untitled project";head.appendChild(h);
-    const status=project.status||"";
-    const chip=document.createElement("span");chip.className="project-chip";chip.dataset.v=status;chip.textContent=status||"Not set";head.appendChild(chip);
     card.appendChild(head);
 
     const meta=document.createElement("p");meta.className="project-meta";
@@ -3043,13 +3039,6 @@ async function deleteSelectedTasks(){
     location.hash="project="+encodeURIComponent(card.dataset.pid);
   });
   document.getElementById("projectSearch").addEventListener("input",renderCards);
-  document.getElementById("statusFilters").addEventListener("click",ev=>{
-    const btn=ev.target.closest&&ev.target.closest("button[data-status]");
-    if(!btn)return;
-    homeStatus=btn.dataset.status||"";
-    document.querySelectorAll("#statusFilters button").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
-    renderCards();
-  });
   window.addEventListener("hashchange",route);
   /* Before close/refresh: browser prompts once if there are unsaved changes */
   window.addEventListener("beforeunload",ev=>{

@@ -613,19 +613,6 @@ footer:has(.status:empty){display:none}
 .badge+.badge{border-left:1px solid var(--line2)}
 .badge b{color:var(--txt);font:600 22px/1.25 system-ui;font-variant-numeric:tabular-nums}
 .tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.status-filters{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:12px}
-.status-filters button{display:inline-flex;align-items:center;gap:6px;border:0;padding:0 13px;height:30px;border-radius:9px;background:transparent;color:var(--txt2);font-weight:500;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
-.status-filters button::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line2);flex:none}
-.status-filters button[data-status="待启动"]::before{background:light-dark(#976006,#efbf74)}
-.status-filters button[data-status="进行中"]::before{background:light-dark(#10805d,#62d6ad)}
-.status-filters button[data-status="已结束"]::before{background:var(--txt3)}
-.status-filters button:hover{color:var(--txt);background:var(--hover)}
-.status-filters button[aria-pressed="true"]{color:var(--txt);font-weight:650;box-shadow:inset 0 0 0 1px var(--line2)}
-.status-filters button[data-status=""][aria-pressed="true"]{background:var(--txt);color:var(--bg);box-shadow:none}
-.status-filters button[data-status=""][aria-pressed="true"]::before{background:currentColor}
-.status-filters button[data-status="待启动"][aria-pressed="true"]{background:color-mix(in srgb,light-dark(#976006,#efbf74) 18%,var(--panel));color:light-dark(#976006,#efbf74);box-shadow:inset 0 0 0 1px color-mix(in srgb,light-dark(#976006,#efbf74) 45%,transparent)}
-.status-filters button[data-status="进行中"][aria-pressed="true"]{background:color-mix(in srgb,light-dark(#10805d,#62d6ad) 18%,var(--panel));color:light-dark(#10805d,#62d6ad);box-shadow:inset 0 0 0 1px color-mix(in srgb,light-dark(#10805d,#62d6ad) 45%,transparent)}
-.status-filters button[data-status="已结束"][aria-pressed="true"]{background:var(--panel);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line2)}
 .search{display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:1px solid var(--line);border-radius:10px;color:var(--txt3);background:var(--panel)}
 .search:focus-within{border-color:var(--txt3)}
 .search input{background:transparent;color:var(--txt);border:0;outline:none;width:155px;font:inherit;font-size:13px}
@@ -640,13 +627,6 @@ footer:has(.status:empty){display:none}
 .project-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .project-head{display:flex;align-items:center;gap:10px}
 .project-head h3{margin:0;font-size:15px;font-weight:600;line-height:1.4;word-break:break-word;flex:1;min-width:0}
-.project-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border-radius:999px;flex:none;white-space:nowrap;color:var(--txt2)}
-.project-chip[data-v]{background:color-mix(in srgb,currentColor 10%,transparent)}
-.project-chip[data-v]::before{content:"";width:5px;height:5px;background:currentColor;border-radius:50%}
-.project-chip[data-v="进行中"]{color:light-dark(#10805d,#62d6ad);font-weight:600}
-.project-chip[data-v="待启动"]{color:light-dark(#976006,#efbf74);font-weight:600}
-.project-chip[data-v="已结束"]{color:var(--txt3);font-weight:400}
-.project-chip[data-v=""]{color:var(--txt3);border:1px dashed currentColor;background:transparent}
 .project-meta{margin:7px 0 4px;font-size:12px;color:var(--txt3);font-variant-numeric:tabular-nums;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .project-summary{margin:0;font-size:13px;color:var(--txt);font-weight:500}
 .project-sched{margin:2px 0 0;font-size:12px;color:var(--txt3)}

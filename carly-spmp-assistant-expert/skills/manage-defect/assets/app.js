@@ -244,6 +244,12 @@ function conn(text, kind){
   el.className = "conn" + (kind ? " " + kind : "");
 }
 
+if(typeof window !== "undefined" && window.addEventListener){
+  window.addEventListener("timus:local-down", () => {
+    conn("Local service stopped or restarted — reopen with open.py to verify the save.", "err");
+  });
+}
+
 function toast(message, kind){
   const el = $("toast");
   el.textContent = message;
@@ -353,7 +359,9 @@ async function flushStatus(rec, status){
     rec.status = prev;
     tx.set(rec.id, {cls: "err", text: "Failed: reverted"});
     render();
-    toast("Save failed (" + rec.title + "): " + err.message);
+    const title = String(rec.title || "").trim();
+    const shortTitle = title.length > 18 ? title.slice(0, 18) + "…" : title;
+    toast("Save failed (" + (shortTitle || rec.id) + "): " + err.message);
   }finally{
     busy.delete(rec.id);
   }
