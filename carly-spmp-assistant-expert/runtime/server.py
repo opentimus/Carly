@@ -23,6 +23,7 @@ from router import ROOT, registry
 from build_cred import read_connector, ENV_FILE, MCP_FILE
 from csp_relay import upstream_post
 import config_page
+import data_backend
 import directory_policy
 import build_page as build
 from pack_lib import key_of_source, source_of
@@ -223,6 +224,33 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, config_page.state())
             except (config_page.PackError, OSError) as error:
                 return self.reply(400, {"errorMessage": str(error)})
+        if page.view == "config" and suffix == "config/db/tables":
+            try:
+                return self.reply(200, config_page.database_tables())
+            except (data_backend.BackendError, config_page.PackError, ValueError) as error:
+                return self.reply(400, {"errorMessage": str(error)})
+            except OSError:
+                return self.reply(500, {"errorMessage": "failed to read the local SQLite database"})
+        if page.view == "config" and suffix == "config/db/rows":
+            query = parse_qs(parts.query)
+
+            def first(name, default=""):
+                values = query.get(name) or []
+                return values[0] if values else default
+
+            table = first("table").strip()
+            page_num = first("pageNum", "1").strip()
+            page_size = first("pageSize", "50").strip()
+            if not table:
+                return self.reply(400, {"errorMessage": "table is required"})
+            if not page_num.isdigit() or not page_size.isdigit():
+                return self.reply(400, {"errorMessage": "pageNum and pageSize must be positive integers"})
+            try:
+                return self.reply(200, config_page.database_rows(table, int(page_num), int(page_size)))
+            except (data_backend.BackendError, config_page.PackError, ValueError) as error:
+                return self.reply(400, {"errorMessage": str(error)})
+            except OSError:
+                return self.reply(500, {"errorMessage": "failed to read the local SQLite database"})
         if suffix == "bootstrap" and page.view in PROJECT:
             try:
                 payload = self.server.pages.bootstrap(page, session)
@@ -285,7 +313,9 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, AttributeError, KeyError, ValueError):
             return self.reply(400)
         guarded = page.view in DIRECTORY and op != "page"
-        with self.server.write_lock if guarded else nullcontext():
+        sqlite_mode = data_backend.data_source(self.server.pages.pack) == "sqlite"
+        needs_lock = guarded or (sqlite_mode and op != "page")
+        with self.server.write_lock if needs_lock else nullcontext():
             if guarded:
                 try:
                     directory_policy.validate(page.view, op, data["record"], page.directory)
@@ -293,6 +323,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(409, {"errorMessage":str(err)})
                 except Exception:
                     return self.reply(409, {"errorMessage":"directory validation failed; changes not submitted, refresh and verify"})
+            if sqlite_mode:
+                query = urlsplit(self.path).query
+                try:
+                    result = data_backend.sqlite_request(self.server.pages.pack, op, data, query)
+                except data_backend.BackendError as err:
+                    return self.reply(err.status, {"errorMessage": str(err)})
+                except Exception as err:
+                    self.log_error(err)
+                    return self.reply(500, {"errorMessage": "local SQLite store error; check the data file and retry"})
+                return self.reply(200, result)
             target = suffix[3:]
             query = urlsplit(self.path).query
             if query:
@@ -357,9 +397,13 @@ class Control(socketserver.StreamRequestHandler):
 
 def main():
     registry()
-    config = read_connector()
-    if not config["token"]:
-        raise SystemExit("missing connector token")
+    source = data_backend.data_source(data_backend.load_config_cached())
+    token = ""
+    if source != "sqlite":
+        config = read_connector()
+        if not config["token"]:
+            raise SystemExit("missing connector token")
+        token = config["token"]
     addr = Path(state_dir()) / "ctl"
     addr.unlink(missing_ok=True)
     with LocalServer((HOST,0), Handler) as web, socketserver.UnixStreamServer(str(addr),Control) as ctrl:
@@ -367,7 +411,7 @@ def main():
         web.host = f"{HOST}:{web.server_port}"
         web.code = code_stamp()
         web.settings = settings_stamp()
-        web.token = config["token"]
+        web.token = token
         web.pages = Pages()
         web.write_lock = threading.Lock()
         web.retire = False

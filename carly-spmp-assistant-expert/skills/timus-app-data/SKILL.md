@@ -14,5 +14,6 @@ Run these from `skills/timus-app-data/scripts/` and act on the JSON result; on f
 - `prep_task.py --input -` to validate todos and build payloads.
 - `point_util.py <value>` for points, `date_util.py batch --start-date <date> --task '<task>|start day|end day'` for scheduling.
 - `config_page.py` reads and validates the config page; other pages pick up a save when reopened.
+- `import_sqlite.py --file <book.xlsx>` imports sheets into the local SQLite store (one sheet per table, header row = `S.*` platform names); `init.data_source` switches between `timus-runtime` and `sqlite`.
 
 Platform parameters are whatever the scripts resolve; business data is written only through authorized pages or connectors.

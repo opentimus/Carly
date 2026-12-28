@@ -44,9 +44,18 @@ def inspect():
         except Exception as err:
             issues.append(f"{key} page build failed {type(err).__name__}")
     try:
-        configured = bool(read_connector()["token"])
-    except (SystemExit, OSError, ValueError):
-        configured = False
+        import data_backend
+        config = data_backend.load_config_cached()
+        source = data_backend.data_source(config)
+    except Exception:
+        data_backend, source = None, "timus-runtime"
+    if data_backend is not None and source == "sqlite":
+        configured = bool(str(data_backend.sqlite_path(config)))
+    else:
+        try:
+            configured = bool(read_connector()["token"])
+        except (SystemExit, OSError, ValueError):
+            configured = False
     folder = state_dir()
     status = exchange(folder, {"status":True}) or {"running":False}
     for kind in ("page","query"):
@@ -55,7 +64,8 @@ def inspect():
         if total:
             status[kind+"_hit_percent"] = round(100*hits/total,1)
     return {"skills":len(registered), "pages":len(pages.cached), "issues":issues,
-            "connector_configured":configured, "service":status, "launches":summarize(folder)}
+            "data_source":source, "connector_configured":configured,
+            "service":status, "launches":summarize(folder)}
 
 
 if __name__ == "__main__":

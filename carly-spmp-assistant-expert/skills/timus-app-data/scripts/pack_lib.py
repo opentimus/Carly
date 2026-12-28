@@ -26,6 +26,10 @@ LANGUAGE_OPTIONS = ("zh", "en")
 DEFAULT_LANGUAGE = "zh"
 THEME_OPTIONS = ("light", "dark")
 DEFAULT_THEME = "dark"
+DATA_SOURCES = ("timus-runtime", "sqlite")
+DEFAULT_DATA_SOURCE = "timus-runtime"
+DEFAULT_SQLITE_PATH = "data/timus.sqlite"
+RELATION_KEYS = ("table", "field", "local", "key")
 FORM_KEY = "表单"
 TABLE_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*$")
 FIELD_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
@@ -202,7 +206,7 @@ def _normalize_apps(value: Any) -> dict[str, dict[str, Any]]:
         if app_key in apps:
             raise PackError("duplicate app: {}".format(app_key))
         app_raw = _mapping(raw_app, "app {}".format(app_key))
-        unknown = set(app_raw) - set(APP_KEYS)
+        unknown = set(app_raw) - set(APP_KEYS) - {"relations", "formulas"}
         if unknown:
             raise PackError("app {} has unknown section {}, available: {}".format(
                 app_key, "、".join(sorted(unknown)), "/".join(APP_KEYS)))
@@ -279,6 +283,28 @@ def _normalize_apps(value: Any) -> dict[str, dict[str, Any]]:
                 raise PackError("app {} roles table {} is not registered in tables".format(app_key, table_key))
             app["roles"][table_key] = _string_map(raw_roles, "app {}.roles.{}".format(app_key, table_key))
         app["members"] = _string_map(app_raw.get("members", {}), "app {}.members".format(app_key))
+        relations_raw = _mapping(app_raw.get("relations", {}), "app {}.relations".format(app_key))
+        relations: dict[str, dict[str, str]] = {}
+        for field_key, raw_relation in relations_raw.items():
+            fk = _scalar(field_key, "app {}.relations key".format(app_key))
+            if not FIELD_KEY_RE.match(fk):
+                raise PackError("app {} relations key {} must look like sys.<domain>.<field>".format(app_key, fk))
+            relation_raw = _mapping(raw_relation, "app {}.relations.{}".format(app_key, fk))
+            extra = set(relation_raw) - set(RELATION_KEYS)
+            if extra:
+                raise PackError("app {}.relations.{} has unknown key {}, available: {}".format(
+                    app_key, fk, "、".join(sorted(extra)), "/".join(RELATION_KEYS)))
+            relation: dict[str, str] = {}
+            for part in RELATION_KEYS:
+                if part in relation_raw:
+                    value = _scalar(relation_raw[part], "app {}.relations.{}.{}".format(app_key, fk, part)).strip()
+                    if value:
+                        relation[part] = value
+            if not relation.get("table") or not relation.get("field"):
+                raise PackError("app {} relations {} needs table and field".format(app_key, fk))
+            relations[fk] = relation
+        app["relations"] = relations
+        app["formulas"] = _string_map(app_raw.get("formulas", {}), "app {}.formulas".format(app_key))
         apps[app_key] = app
     return apps
 
@@ -300,6 +326,8 @@ def _normalize_init(value: Any) -> dict[str, Any]:
     result["language"] = language if language in LANGUAGE_OPTIONS else DEFAULT_LANGUAGE
     theme = str(result.get("theme") or "").strip().lower()
     result["theme"] = theme if theme in THEME_OPTIONS else DEFAULT_THEME
+    source_name = str(result.get("data_source") or "").strip().lower()
+    result["data_source"] = source_name if source_name in DATA_SOURCES else DEFAULT_DATA_SOURCE
     return result
 
 
@@ -357,7 +385,7 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
         item = apps[name]
         if not isinstance(item, dict):
             raise PackError("app {} must be a mapping".format(name))
-        unknown = set(item) - set(SECTIONS) - {"sources", "pending"}
+        unknown = set(item) - set(SECTIONS) - {"sources", "pending", "relations", "formulas"}
         if unknown:
             raise PackError("app {} has unknown section {}, available: {}".format(name, ", ".join(sorted(unknown)), "/".join(SECTIONS)))
         missing = set(SECTIONS) - set(item)
@@ -476,6 +504,42 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
         for member, open_id in members.items():
             if not isinstance(member, str) or not member.strip() or not isinstance(open_id, str) or not open_id.strip():
                 raise PackError("app {} members name and ID cannot be empty".format(name))
+        all_fields = {field for fields in tables.values() for field in fields}
+        relations = item.get("relations", {})
+        if not isinstance(relations, dict):
+            raise PackError("app {} relations must be a mapping".format(name))
+        for field_key, relation in relations.items():
+            if field_key not in all_fields:
+                raise PackError("app {} relations key {} does not match a registered field".format(name, field_key))
+            if not isinstance(relation, dict):
+                raise PackError("app {} relations {} must be a mapping".format(name, field_key))
+            extra = set(relation) - set(RELATION_KEYS)
+            if extra:
+                raise PackError("app {} relations {} has unknown key {}".format(name, field_key, ", ".join(sorted(extra))))
+            target_table = relation.get("table")
+            target_field = relation.get("field")
+            if target_table not in tables:
+                raise PackError("app {} relations {} target table {} is not registered".format(name, field_key, target_table))
+            if target_field not in tables[target_table]:
+                raise PackError("app {} relations {} target field {} is not registered".format(name, field_key, target_field))
+            local = relation.get("local")
+            if local:
+                owner_table = field_key.rsplit(".", 1)[0]
+                if local not in tables[owner_table]:
+                    raise PackError("app {} relations {} local field {} is not registered".format(name, field_key, local))
+            target_key = relation.get("key")
+            if target_key and target_key not in tables[target_table]:
+                raise PackError("app {} relations {} key field {} is not registered".format(name, field_key, target_key))
+        formulas = item.get("formulas", {})
+        if not isinstance(formulas, dict):
+            raise PackError("app {} formulas must be a mapping".format(name))
+        for field_key, expression in formulas.items():
+            if field_key not in all_fields:
+                raise PackError("app {} formulas key {} does not match a registered field".format(name, field_key))
+            if not isinstance(expression, str) or not expression.strip():
+                raise PackError("app {} formulas {} must be a non-empty expression".format(name, field_key))
+            if "\n" in expression or "\r" in expression:
+                raise PackError("app {} formulas {} cannot contain newlines".format(name, field_key))
         for table_key in (target_tables or ()):
             if table_key not in tables:
                 raise PackError("app {} does not register table {}".format(name, table_key))
@@ -489,6 +553,11 @@ def validate_config(config: Any, target_app: str = "", target_tables: tuple[str,
     theme = init.get("theme", DEFAULT_THEME)
     if not isinstance(theme, str) or theme.lower() not in THEME_OPTIONS:
         raise PackError("init.theme only supports {}".format(" / ".join(THEME_OPTIONS)))
+    data_source = init.get("data_source", DEFAULT_DATA_SOURCE)
+    if not isinstance(data_source, str) or data_source.lower() not in DATA_SOURCES:
+        raise PackError("init.data_source only supports {}".format(" / ".join(DATA_SOURCES)))
+    if "sqlite_path" in init and (not isinstance(init["sqlite_path"], str) or not init["sqlite_path"].strip()):
+        raise PackError("init.sqlite_path must be a non-empty path")
     billing = init.get("billing_item")
     if not isinstance(billing, dict):
         raise PackError("init is missing the billing_item setup")
@@ -641,6 +710,17 @@ def dump_config(config: dict[str, Any], header: str | None = None) -> str:
             lines.append("      members:")
             for member, open_id in app["members"].items():
                 lines.append("        {}: {}".format(_key(member), _quote(open_id)))
+        if app.get("relations"):
+            lines.append("      relations:")
+            for field_key, relation in app["relations"].items():
+                lines.append("        {}:".format(_key(field_key)))
+                for part in RELATION_KEYS:
+                    if relation.get(part):
+                        lines.append("          {}: {}".format(part, _quote(relation[part])))
+        if app.get("formulas"):
+            lines.append("      formulas:")
+            for field_key, expression in app["formulas"].items():
+                lines.append("        {}: {}".format(_key(field_key), _quote(expression)))
 
     lines.append("init:")
 

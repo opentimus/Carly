@@ -31,7 +31,7 @@ One local service per workspace and connector identity serves the pages and the 
 ## Maintenance
 
 - `config/routes.yaml` is the only route table: after editing, run `python3 runtime/router.py --write` to refresh the AGENTS.md block. Skill directories match their `SKILL.md` name and are registered in `.codebuddy-plugin/plugin.json`.
-- `skills/timus-app-data/references/timus-team.yaml` holds `metadata` and `init`; a save from the `config` page reloads the semantic pack and clears caches.
+- `skills/timus-app-data/references/timus-team.yaml` holds `metadata` and `init`; a save from the `config` page reloads the semantic pack and clears caches. `init.data_source` selects `timus-runtime` (connector gateway) or `sqlite` (local database at `data/timus.sqlite`, override with `init.sqlite_path`); `metadata.apps.<app>.relations` and `formulas` describe Lookup targets and Formula expressions used by the SQLite store. Import a workbook with `python3 -S skills/timus-app-data/scripts/import_sqlite.py --file <book.xlsx>`.
 - A page is `assets/index.html.tpl` with `style.css` and `app.js` inlined; reopen it after touching assets or metadata. Python and connection changes apply at the next service start.
 - `python3 runtime/doctor.py` checks registration, page builds, connection config, caches and timings without querying records.
 - `python3 skills/decompose-requirement/scripts/build.py --check` validates the breakdown board config.

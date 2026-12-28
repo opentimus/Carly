@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -11,6 +12,7 @@ from typing import Any
 
 from build_cred import read_connector
 from build_html import BuildError, render_html
+import data_backend
 from pack_lib import FORM_KEY, LANGUAGES, PackError, load_config, validate_config, write_config
 
 HERE = Path(__file__).resolve().parent
@@ -150,6 +152,8 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
     old_i18n = app.get("i18n") if isinstance(app.get("i18n"), dict) else {}
     old_option_i18n = app.get("option_i18n") if isinstance(app.get("option_i18n"), dict) else {}
     old_roles = app.get("roles") if isinstance(app.get("roles"), dict) else {}
+    old_relations = app.get("relations") if isinstance(app.get("relations"), dict) else {}
+    old_formulas = app.get("formulas") if isinstance(app.get("formulas"), dict) else {}
     old_pending = set(app.get("pending") or [])
     old_table_by_source = {old_sources.get(key): key for key in old_tables if old_sources.get(key)}
     old_field_by_source: dict[str, dict[str, str]] = {}
@@ -162,6 +166,9 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
     options: dict[str, list[str]] = {}
     sources: dict[str, str] = {}
     pending: list[str] = []
+    table_key_by_id: dict[str, str] = {}
+    field_key_by_id: dict[str, str] = {}
+    remote_fields: list[tuple[str, str, dict[str, Any]]] = []
     for item in remote_tables:
         if not isinstance(item, dict):
             raise RemoteError("remote table metadata has an unexpected format")
@@ -198,6 +205,10 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
             fields.append(field_key)
             types[field_key] = kind
             sources[field_key] = name
+            remote_fields.append((table_key, field_key, field))
+            field_id = str(field.get("id") or "").strip()
+            if field_id:
+                field_key_by_id[field_id] = field_key
             if is_new or field_key in old_pending:
                 pending.append(field_key)
             prop = field.get("property")
@@ -215,6 +226,7 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
             raise RemoteError("remote table {} has no usable fields".format(table_source))
         tables[table_key] = fields
         table_ids[table_key] = table_id
+        table_key_by_id[table_id] = table_key
         field_types[table_key] = types
         sources[table_key] = table_source
     if not tables:
@@ -257,6 +269,104 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
         if kept_roles:
             roles[table_key] = kept_roles
 
+    all_fields = {field for fields in tables.values() for field in fields}
+    relations: dict[str, dict[str, str]] = {}
+    for field_key, relation in old_relations.items():
+        if field_key not in all_fields or not isinstance(relation, dict):
+            continue
+        target_table = relation.get("table")
+        target_field = relation.get("field")
+        if target_table not in tables or target_field not in tables[target_table]:
+            continue
+        kept = {"table": target_table, "field": target_field}
+        owner_table = field_key.rsplit(".", 1)[0]
+        local = relation.get("local")
+        if isinstance(local, str) and local in tables.get(owner_table, []):
+            kept["local"] = local
+        target_key = relation.get("key")
+        if isinstance(target_key, str) and target_key in tables[target_table]:
+            kept["key"] = target_key
+        relations[field_key] = kept
+
+    def pick_display_field(target_table: str, base: str) -> str:
+        target_fields = tables[target_table]
+        for candidate in target_fields:
+            if sources.get(candidate) == "S." + base:
+                return candidate
+        for candidate in target_fields:
+            source = sources.get(candidate, "")
+            if base and base in source and not source.endswith("ID"):
+                return candidate
+        for candidate in target_fields:
+            if base and base in sources.get(candidate, ""):
+                return candidate
+        for candidate in target_fields:
+            if field_types[target_table].get(candidate) == "Text":
+                return candidate
+        return target_fields[0]
+
+    def pick_key_field(target_table: str, base: str) -> str:
+        target_fields = tables[target_table]
+        for candidate in target_fields:
+            if sources.get(candidate) == "S." + base + "ID":
+                return candidate
+        for candidate in target_fields:
+            if field_types[target_table].get(candidate) == "AutoNumber":
+                return candidate
+        return target_fields[0]
+
+    for table_key, field_key, field in remote_fields:
+        if field_key in relations:
+            continue
+        kind = field_types.get(table_key, {}).get(field_key)
+        prop = field.get("property")
+        if kind != "Lookup" or not isinstance(prop, dict):
+            continue
+        filter_info = prop.get("filterInfo")
+        target_table = table_key_by_id.get(str((filter_info or {}).get("targetTable") or "").strip()) \
+            if isinstance(filter_info, dict) else None
+        if not target_table:
+            continue
+        name = sources.get(field_key, "")
+        base = name[2:] if name.startswith("S.") else name
+        relation = {"table": target_table,
+                    "field": pick_display_field(target_table, base),
+                    "key": pick_key_field(target_table, base)}
+        local_source = "S." + base + "ID" if base else ""
+        for candidate in tables.get(table_key, []):
+            if local_source and sources.get(candidate) == local_source:
+                relation["local"] = candidate
+                break
+        relations[field_key] = relation
+
+    formulas: dict[str, str] = {}
+    for field_key, expression in old_formulas.items():
+        if field_key in all_fields and isinstance(expression, str) and expression.strip():
+            formulas[field_key] = expression
+    formula_ref = re.compile(r"bitable::\$table\[[^\]]*\]\.\$field\[([^\]]+)\]")
+
+    def translate_formula(expression: str) -> str:
+        def replace(match: Any) -> str:
+            mapped = field_key_by_id.get(match.group(1).strip())
+            if not mapped:
+                raise KeyError(match.group(1))
+            return mapped
+        return formula_ref.sub(replace, expression)
+
+    for table_key, field_key, field in remote_fields:
+        if field_types.get(table_key, {}).get(field_key) != "Formula":
+            continue
+        prop = field.get("property")
+        expression = prop.get("formulaExpression") if isinstance(prop, dict) else None
+        if not isinstance(expression, str) or not expression.strip():
+            continue
+        try:
+            translated = translate_formula(expression)
+        except KeyError:
+            continue
+        if translated.strip():
+            formulas[field_key] = translated
+
     app["tables"] = tables
     app["table_ids"] = table_ids
     app["field_types"] = field_types
@@ -264,6 +374,8 @@ def merge_remote(config: dict[str, Any], app_name: str, remote_tables: list[Any]
     app["i18n"] = i18n
     app["option_i18n"] = option_i18n
     app["roles"] = roles
+    app["relations"] = relations
+    app["formulas"] = formulas
     app["sources"] = sources
     app["pending"] = pending
     return config
@@ -298,6 +410,23 @@ def sync(version: Any, app_name: str = "", path: Path | None = None) -> dict[str
             "options": len(app["options"]),
         },
     }
+
+
+def database_tables(path: Path | None = None) -> dict[str, Any]:
+    """Read-only overview of the local SQLite store (used by the config Database tab)."""
+    source = Path(path) if path is not None else PACK
+    config = load_config(str(source))
+    return data_backend.database_overview(config)
+
+
+def database_rows(table: str, page_num: Any = 1, page_size: Any = 50,
+                  path: Path | None = None) -> dict[str, Any]:
+    """Read-only paginated rows of one table from the local SQLite store."""
+    source = Path(path) if path is not None else PACK
+    config = load_config(str(source))
+    if not str(table or "").strip():
+        raise PackError("table is required")
+    return data_backend.database_rows(config, str(table).strip(), page_num, page_size)
 
 
 def main() -> int:
