@@ -11,7 +11,10 @@ const PJ_STATUS = Array.isArray(ST.project) ? ST.project : [];
 const DEFAULT_PJ_STATUS = (C.defaults && C.defaults.project_status) || PJ_STATUS[0] || "";
 const PAGE_SIZE = Number(C.page_size) || 100;
 const ORPHAN = "__none__";
-const STATUS_UI = {"待启动":"Not started","进行中":"In progress","已结束":"Closed"};
+const ACTIVE_PJ_STATUS = PJ_STATUS.find(s => /进行中|已签约|执行|active|progress/i.test(s)) || PJ_STATUS[0] || "";
+const REQUIREMENT_PJ_STATUS = PJ_STATUS.includes("需求中") ? "需求中" : "";
+const SIGNED_PJ_STATUS = PJ_STATUS.includes("已签约") ? "已签约" : (REQUIREMENT_PJ_STATUS ? PJ_STATUS[PJ_STATUS.indexOf(REQUIREMENT_PJ_STATUS) + 1] || "" : "");
+let signPid = "", signStep = 1, signDraft = null, signBusy = false, signDonePid = "", signResult = null;
 
 const PAGE_PATH = "/internal/lowcode/normal/app/table/record/page";
 const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
@@ -76,13 +79,13 @@ const loadProjects = () => loadRows(PJ.table, {
 });
 const loadUnits = () => loadRows(UN.table, {uid: UNF.unit_id, name: UNF.unit});
 const loadPrices = async () => {
-  const names = [PRF.project, PRF.item_id, PRF.item, PRF.unit, PRF.price].filter(Boolean);
+  const names = [PRF.id, PRF.project, PRF.item_id, PRF.item, PRF.unit, PRF.price].filter(Boolean);
   if(!names.length) return [];
   const rows = await readRows(APP, PR.table, names, PAGE_SIZE);
-  const fields = {projectId: PRF.project, itemId: PRF.item_id, item: PRF.item, unit: PRF.unit, price: PRF.price};
+  const fields = {pricingId: PRF.id || "", projectId: PRF.project, itemId: PRF.item_id, item: PRF.item, unit: PRF.unit, price: PRF.price};
   return rows.map(row => {
     const values = fieldMap(row), item = {rid: row.id};
-    for(const [key, field] of Object.entries(fields)) item[key] = textOf(values[field]).trim();
+    for(const [key, field] of Object.entries(fields)) item[key] = field ? textOf(values[field]).trim() : "";
     return item;
   }).filter(item => item.projectId);
 };
@@ -108,6 +111,10 @@ function updateIndexes(){
 }
 function renderOk(){ updateIndexes(); route(); }
 function currentPid(){ return new URLSearchParams(location.hash.slice(1)).get("project") || ""; }
+function currentSignPid(){
+  const match = /^sign=([^&]+)/.exec(location.hash.slice(1));
+  return match ? decodeURIComponent(match[1]) : "";
+}
 
 function val(id){ const el = $(id); return el ? (el.value || "") : ""; }
 function fField(label, control, req){
@@ -176,38 +183,59 @@ function projectCardHtml(p){
   const customer = customerName(p.customerId);
   const unit = p.unit || unitName(p.unitId);
   const list = pricesOf(p.pid);
-  return '<article class="cust-card project-card" tabindex="0" data-pid="' + esc(p.pid) + '" data-status="' + esc(p.status) + '">' +
-    '<div class="cust-head"><h3>' + esc(p.name) + '</h3>' +
-      '<span class="project-status-control"><button type="button" class="chip project-status-chip" data-act="toggle-status" data-pid="' + esc(p.pid) + '" data-v="' + esc(p.status) + '" aria-expanded="false" aria-label="Change project status; current ' + esc(p.status || "Not set") + '">' + (p.status ? esc(STATUS_UI[p.status] || p.status) : "Not set") + '</button>' +
-      '<span class="project-status-menu" hidden>' + ['待启动','进行中','已结束'].map(status => '<button type="button" class="' + (status===p.status ? 'selected' : '') + '" data-act="set-status" data-pid="' + esc(p.pid) + '" data-status="' + esc(status) + '">' + esc(STATUS_UI[status] || status) + '</button>').join("") + '</span></span></div>' +
-    '<p class="cust-meta"><span>' + esc(p.pid || "No ID") + '</span><span> · </span><span>' + esc(customer || "Customer unknown") + '</span></p>' +
-    '<p class="cust-meta"><span>' + esc(unit || "No delivery unit assigned") + '</span><span> · </span><span>' + list.length + ' pricing details</span></p>' +
+  const initial = Array.from(String(p.name || "?").trim())[0] || "?";
+  return '<article class="cust-card project-card" data-pid="' + esc(p.pid) + '" data-status="' + esc(p.status) + '" draggable="true">' +
+    '<div class="cust-head">' +
+      '<span class="cust-avatar" aria-hidden="true">' + esc(initial.toUpperCase()) + '</span>' +
+      '<div class="cust-title">' +
+        '<h3>' + esc(p.name) + '</h3>' +
+        '<p class="cust-meta"><span>' + esc(p.pid || "No ID") + '</span><span> · </span><span>' + esc(customer || "Customer unknown") + '</span></p>' +
+      '</div>' +
+    '</div>' +
     (p.note ? '<p class="cust-names" title="' + esc(p.note) + '">' + esc(p.note) + '</p>' : '') +
     '<div class="cust-foot"><span class="cust-ops"><button class="icon-btn" data-act="edit-project" data-pid="' + esc(p.pid) + '">' +
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit</button></span></div></article>';
 }
-let selectedProjectStatus = "";
-const projectStatusFilters = $("projectStatusFilters");
-function selectProjectStatus(status){
-  selectedProjectStatus = status;
-  projectStatusFilters.querySelectorAll("button[data-status]").forEach(button => {
-    button.setAttribute("aria-pressed", String(button.dataset.status === status));
-  });
-}
-projectStatusFilters.addEventListener("click", ev => {
-  const button = ev.target.closest("button[data-status]");
-  if(!button) return;
-  selectProjectStatus(button.dataset.status);
-  renderProjects();
-});
 function pidDesc(a, b){
   return String(b.pid).localeCompare(String(a.pid), "zh-Hans-CN", {numeric:true});
 }
+const LANE_PREVIEW = 3;
+const expandedLanes = new Set();
+function toggleLane(status){
+  const key = String(status || "");
+  if(expandedLanes.has(key)) expandedLanes.delete(key); else expandedLanes.add(key);
+  renderProjects();
+}
 function renderProjects(){
   const query = ($("filterCards").value || "").trim().toLowerCase();
-  const all = projects.filter(p => p.pid);
-  const list = all.filter(p => (!selectedProjectStatus || p.status === selectedProjectStatus) && (!query || [p.name, p.pid, customerName(p.customerId), p.unit || unitName(p.unitId), p.status, p.note].some(v => String(v || "").toLowerCase().includes(query)))).sort(pidDesc);
-  $("projectGrid").innerHTML = list.length ? list.map(projectCardHtml).join("") : '<p class="empty-state">' + (all.length ? "No matching projects" : "No signed projects yet · click \"+ Signed project\" at top right to start") + '</p>';
+  const all = projects.filter(p => p.pid).sort(pidDesc);
+  const match = p => !query || [p.name, p.pid, customerName(p.customerId), p.unit || unitName(p.unitId), p.status, p.note].some(v => String(v || "").toLowerCase().includes(query));
+  const statuses = PJ_STATUS.length ? PJ_STATUS.slice() : Array.from(new Set(all.map(p => p.status).filter(Boolean)));
+  const groups = new Map(statuses.map(status => [status, []]));
+  const others = [];
+  for(const p of all){
+    if(!match(p)) continue;
+    const bucket = groups.has(p.status) ? groups.get(p.status) : (others.push(p), null);
+    if(bucket) bucket.push(p);
+  }
+  if(others.length) groups.set("", others);
+  const grid = $("projectGrid");
+  grid.classList?.toggle("swimlanes", true);
+  grid.innerHTML = Array.from(groups.entries()).map(([status, list], idx) => {
+    const collapsible = list.length > LANE_PREVIEW;
+    const expanded = expandedLanes.has(status);
+    const visible = collapsible && !expanded ? list.slice(0, LANE_PREVIEW) : list;
+    const hidden = list.length - visible.length;
+    const more = collapsible
+      ? '<button type="button" class="lane-more" data-act="toggle-lane" data-status="' + esc(status) + '" aria-expanded="' + (expanded ? "true" : "false") + '">' +
+        '<span class="lane-more-label">' + (expanded ? "Show less" : "Show more") + '</span>' +
+        (expanded ? "" : '<span class="lane-more-count">+' + hidden + '</span>') + '</button>'
+      : "";
+    return '<section class="proj-lane" data-lane-status="' + esc(status) + '" data-idx="' + idx + '">' +
+      '<header class="proj-lane-head"><h3>' + esc(status || "Not set") + '</h3><span class="lane-count">' + list.length + '</span></header>' +
+      '<div class="proj-lane-cards">' + (list.length ? visible.map(projectCardHtml).join("") + more : '<p class="lane-empty">No projects</p>') + '</div>' +
+    '</section>';
+  }).join("");
 }
 function currentPid(){ return new URLSearchParams(location.hash.slice(1)).get("project") || ""; }
 function renderDetail(){
@@ -231,20 +259,54 @@ function formatMoney(v){
   return "¥ " + n.toLocaleString("zh-CN", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
 }
 function route(){
+  const signHash = currentSignPid();
+  if(signDonePid && signHash === signDonePid){
+    $("viewProjects").classList.add("hidden");
+    $("viewDetail").classList.add("hidden");
+    $("viewSign").classList.remove("hidden");
+    $("badges").classList.add("hidden");
+    $("tabs").classList.add("hidden");
+    $("btnBack").classList.toggle("hidden", true);
+    setPrimary("", "", false);
+    $("pageTitle").textContent = "Project signing";
+    $("pageSub").classList.add("hidden");
+    renderSignDone();
+    return;
+  }
+  const signData = signHash ? projectOf(signHash) : null;
+  const signing = !!signData && !!REQUIREMENT_PJ_STATUS && !!SIGNED_PJ_STATUS && signData.status === REQUIREMENT_PJ_STATUS;
+  if(signHash && !signing){
+    location.hash = signData ? "#project=" + encodeURIComponent(signHash) : "";
+    return;
+  }
   const pid = currentPid(), p = projectOf(pid), detail = !!p;
-  if(detail) closeEditProjPop();
-  $("viewProjects").classList.toggle("hidden", detail);
-  $("viewDetail").classList.toggle("hidden", !detail);
-  $("badges").classList.toggle("hidden", detail);
-  $("tabs").classList.toggle("hidden", detail);
-  $("btnBack").classList.toggle("hidden", !detail);
+  if(detail || signing) closeEditProjPop();
+  $("viewProjects").classList.toggle("hidden", detail || signing);
+  $("viewDetail").classList.toggle("hidden", !detail || signing);
+  $("viewSign").classList.toggle("hidden", !signing);
+  $("badges").classList.toggle("hidden", detail || signing);
+  $("tabs").classList.toggle("hidden", detail || signing);
+  $("btnBack").classList.toggle("hidden", !detail && !signing);
+  setPrimary("+ Create project", "add-project", !detail && !signing);
+  if(signing){
+    $("btnBack").textContent = "← Back to projects";
+    $("pageTitle").textContent = "Project signing";
+    $("pageSub").classList.add("hidden");
+    if(signPid !== signHash || !signDraft){
+      signPid = signHash;
+      signStep = 1;
+      signDraft = {prices:[{unit:"", price:""}], receivable:[], payable:[], donePrices:[], doneLedger:[]};
+    }
+    renderSignView();
+    return;
+  }
   if(detail){
     renderDetail();
   } else {
     $("pageTitle").textContent = "Project management";
     $("pageSub").classList.add("hidden");
     $("statProjects").textContent = projects.filter(p => p.pid).length;
-    $("statActive").textContent = projects.filter(p => p.status === "进行中").length;
+    $("statActive").textContent = projects.filter(p => p.status === ACTIVE_PJ_STATUS).length;
     $("statPrices").textContent = prices.length;
     renderProjects();
   }
@@ -256,15 +318,31 @@ function steps(step){
     return '<span class="'+(done?"done":active?"current":"")+'"'+(active?' aria-current="step"':'')+'><b>'+(done?"✓":i+1)+'</b>'+label+'</span>';
   }).join('<i></i>')+'</div>';
 }
+function fillNewProjectPop(){
+  $("newProjName").value = "";
+  const note = $("newProjNote");
+  if(note) note.value = "";
+  if($("newProjNoteWrap")) $("newProjNoteWrap").classList.toggle("hidden", !PF.note);
+  const cSel = $("newProjCustomer"), uSel = $("newProjUnit");
+  cSel.innerHTML = '<option value="">' + esc(customers.length ? "Select a customer" : "No customers") + '</option>' +
+    customerOpts().map(o => '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>').join("");
+  uSel.innerHTML = '<option value="">' + esc(units.length ? "Select a delivery unit" : "No delivery units") + '</option>' +
+    unitOpts().map(o => '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>').join("");
+  if($("newProjHint")) $("newProjHint").textContent = "";
+}
+function closeNewProjectPop(){
+  const pop = $("projCreatePop");
+  if(pop) pop.classList.add("hidden");
+  const btn = $("btnPrimary"); if(btn) btn.setAttribute("aria-expanded", "false");
+}
 function openNewProject(){
-  openModal({title:"Signed project", okLabel:"Save and continue", body:
-    fField("Project name", fInput("newProjName", "", "Enter the project name"), true) +
-    fField("Customer", fSel("newProjCustomer", customerOpts(), "", customers.length ? "Select a customer" : "No customers"), true) +
-    fField("Delivery unit", fSel("newProjUnit", unitOpts(), "", units.length ? "Select a delivery unit" : "No delivery units"), true) +
-    fField("Status", fSel("newProjStatus", projectStatusOpts(), DEFAULT_PJ_STATUS, "Select a status"), true) +
-    (PF.note ? fField("Note", fArea("newProjNote", "", "Optional")) : ""),
-    onOk: () => createProject()
-  });
+  const pop = $("projCreatePop");
+  if(!pop) return;
+  if(!pop.classList.contains("hidden")){ closeNewProjectPop(); return; }
+  fillNewProjectPop();
+  pop.classList.remove("hidden");
+  const btn = $("btnPrimary"); if(btn) btn.setAttribute("aria-expanded", "true");
+  const input = $("newProjName"); if(input && input.focus) input.focus();
 }
 /* Edit project: popover next to the card, no dialog */
 function closeEditProjPop(){
@@ -293,6 +371,14 @@ function openEditProject(pid, anchor){
       '<button type="button" class="pop-submit" id="epSave">Save</button>' +
     '</div>';
   card.appendChild(wrap);
+  const anchorEl = (anchor && anchor.closest && anchor.closest("button")) || card;
+  if(anchorEl && card && anchorEl.getBoundingClientRect && card.getBoundingClientRect){
+    const cardRect = card.getBoundingClientRect(), anchorRect = anchorEl.getBoundingClientRect();
+    wrap.style.top = Math.round(anchorRect.bottom - cardRect.top + 8) + "px";
+    wrap.style.bottom = "auto";
+    wrap.style.left = "auto";
+    wrap.style.right = Math.max(0, Math.round(cardRect.right - anchorRect.right)) + "px";
+  }
   const hint = $("epHint");
   const close = () => closeEditProjPop();
   $("epCancel").onclick = close;
@@ -327,35 +413,57 @@ function openEditProject(pid, anchor){
   setTimeout(() => { const el = $("epName"); if(el) el.focus(); }, 0);
 }
 async function createProject(){
-  const name=val("newProjName").trim(), customerId=val("newProjCustomer"), unitId=val("newProjUnit"), status=val("newProjStatus");
-  if(!name){ toast("Project name is required", true); return false; }
-  if(!customerId || !customerById.has(customerId)){ toast("Select a customer", true); return false; }
-  if(!unitId || !unitById.has(unitId)){ toast("Select a delivery unit", true); return false; }
+  const name=val("newProjName").trim(), customerId=val("newProjCustomer"), unitId=val("newProjUnit");
+  const status=REQUIREMENT_PJ_STATUS || DEFAULT_PJ_STATUS || PJ_STATUS[0] || "";
+  const hint=$("newProjHint");
+  if(hint) hint.textContent = "";
+  if(!name){ toast("Project name is required", true); if(hint) hint.textContent = "Project name is required"; return false; }
+  if(!customerId || !customerById.has(customerId)){ toast("Select a customer", true); if(hint) hint.textContent = "Select a customer"; return false; }
+  if(!unitId || !unitById.has(unitId)){ toast("Select a delivery unit", true); if(hint) hint.textContent = "Select a delivery unit"; return false; }
   if(!status){ toast("Select a status", true); return false; }
-  if(projects.some(p => p.customerId===customerId && p.name===name)){ toast("A project with the same name already exists for this customer", true); return false; }
+  if(projects.some(p => p.customerId===customerId && p.name===name)){ toast("A project with the same name already exists for this customer", true); if(hint) hint.textContent = "A project with the same name already exists for this customer"; return false; }
   const list=[{name:PF.customer_id,value:textVal(customerId)},{name:PF.project,value:textVal(name)},{name:PF.unit_id,value:textVal(unitId)},{name:PF.status,value:status}];
-  if(PF.note && val("newProjNote").trim()) list.push({name:PF.note,value:textVal(val("newProjNote").trim())});
-  const before = new Set(projects.map(p=>p.rid));
+  const noteText=PF.note && $("newProjNote") ? val("newProjNote").trim() : "";
+  if(PF.note && noteText) list.push({name:PF.note,value:textVal(noteText)});
+  const submitBtn=$("projCreateSubmit");
+  if(submitBtn){ submitBtn.disabled = true; submitBtn.textContent = "Creating…"; }
   let result;
   try{
     result = await apiPost(ADD_PATH, {appName:APP, tableName:PJ.table, record:{payloadFieldList:list}});
   }catch(err){
-    if(!err.message.includes("result unknown")){ toast(err.message, true); return false; }
-    openModal({title:"Signed project", body:"The project write result is unknown; check the project list before retrying.", okLabel:"Reload projects", onOk:()=>reloadAll()});
+    if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = "Create"; }
+    if(err.message.includes("result unknown")){
+      toast("The project write result is unknown — check the project list before continuing.", true);
+      if(hint) hint.textContent = "The project write result is unknown — check the project list before continuing.";
+      await reloadAll(false);
+    }else{
+      toast(err.message, true);
+      if(hint) hint.textContent = err.message;
+    }
     return false;
   }
-  async function lookup(){
-    try{ projects=await loadProjects(); prices=await loadPrices(); renderOk(); }
-    catch(err){ toast("Project saved, but reloading the list failed: "+err.message, true); return false; }
-    const rid=result.recordId || result.id;
-    const matches=projects.filter(p=>p.customerId===customerId && p.name===name && !before.has(p.rid) && (!rid || String(p.rid)===String(rid)));
-    if(matches.length!==1 || !matches[0].pid){ toast("Could not confirm a unique project ID; try again later", true); return false; }
-    const p=matches[0];
-    openModal({title:"Pricing standard", context:p.name, okLabel:"Price later", body:steps(2) + priceInfoHtml(p), onOk:()=>openProject(p.pid)});
+  try{
+    const before = new Set(projects.map(p => p.rid));
+    projects = await loadProjects();
+    updateIndexes();
+    closeNewProjectPop();
+    renderOk();
+    toast("Project created");
+    const rid = result && (result.recordId || result.id);
+    const created = projects.find(p => !before.has(p.rid) && p.customerId === customerId && p.name === name &&
+      (!rid || String(p.rid) === String(rid))) ||
+      projects.find(p => p.customerId === customerId && p.name === name);
+    if(created && created.pid){
+      location.href = "/go?route=requirement&project=" + encodeURIComponent(created.pid);
+    }
     return true;
+  }catch(err){
+    if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = "Create"; }
+    toast("Project saved, but reloading the list failed: " + err.message, true);
+    return false;
+  }finally{
+    if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = "Create"; }
   }
-  await lookup();
-  return false;
 }
 function priceInfoHtml(p){
   return '<div class="price-context">' +
@@ -414,7 +522,9 @@ function advancePrice(row, target){
   if(!name.value.trim()) return name.focus();
   if(target===name || !(Number(price.value)>0)) return price.focus();
   const next=row.nextElementSibling;
-  if(next) next.querySelector("input").focus(); else addPriceRow();
+  if(next) next.querySelector("input").focus();
+  else if(row.closest("#signPriceRows")) addSignPriceRow();
+  else addPriceRow();
 }
 function openEditPricing(rid){
   const price=prices.find(x=>x.rid===rid); if(!price) return;
@@ -529,17 +639,353 @@ function toggleStatusMenu(btn){
   btn.setAttribute("aria-expanded", String(open));
   if(open) menu.querySelector(".selected")?.focus();
 }
+const SIGN_STEPS = [
+  {n:1, label:"Pricing standard"},
+  {n:2, label:"Receivables"},
+  {n:3, label:"Payables"}
+];
+function signAllUnits(){
+  const units = new Set(pricesOf(signPid).map(x => x.unit).filter(Boolean));
+  for(const row of (signDraft ? signDraft.prices : [])){
+    const unit = String(row.unit || "").trim();
+    if(unit) units.add(unit);
+  }
+  return Array.from(units);
+}
+function signUnitPriceMap(){
+  const map = new Map(pricesOf(signPid).map(x => [x.unit, Number(x.price) || 0]));
+  for(const row of (signDraft ? signDraft.prices : [])){
+    const unit = String(row.unit || "").trim(), price = Number(row.price);
+    if(unit && Number.isFinite(price)) map.set(unit, price);
+  }
+  return map;
+}
+function signLedgerOptions(selected){
+  const pricesByUnit = signUnitPriceMap();
+  return '<option value="">Select a billing item</option>' + signAllUnits().map(unit => {
+    const price = pricesByUnit.get(unit);
+    const label = unit + (price ? " · ¥" + formatMoney(price) : "");
+    return '<option value="' + esc(unit) + '"' + (unit === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }).join("");
+}
+function signPriceEditRowHtml(line, index){
+  return '<div class="sign-price-line" data-sign-row="' + index + '">' +
+    '<input class="f-in" data-sign="unit" placeholder="Sub item" aria-label="Sub item" autocomplete="off" value="' + esc((line && line.unit) || "") + '">' +
+    '<input class="f-in" data-sign="price" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Unit price" value="' + esc(line && line.price != null ? line.price : "") + '">' +
+    '<button type="button" class="sign-row-del" data-act="sign-remove-price" data-row="' + index + '" aria-label="Remove this row" title="Remove">×</button>' +
+  '</div>';
+}
+function signLedgerEditRowHtml(item, index){
+  item = item || {unit:"", qty:"", due:""};
+  return '<div class="sign-ledger-line" data-sign-row="' + index + '">' +
+    '<select class="f-in" data-sign="ledger-unit" aria-label="Sub item">' + signLedgerOptions(item.unit || "") + '</select>' +
+    '<input class="f-in" data-sign="ledger-qty" type="number" min="0" step="any" inputmode="decimal" placeholder="Quantity" aria-label="Quantity" value="' + esc(item.qty == null ? "" : item.qty) + '">' +
+    '<input class="f-in" data-sign="ledger-due" type="date" aria-label="Due date" value="' + esc(item.due || "") + '">' +
+    '<button type="button" class="sign-row-del" data-act="sign-remove-ledger" data-row="' + index + '" aria-label="Remove this row" title="Remove">×</button>' +
+  '</div>';
+}
+function signHeaderHtml(p){
+  return '<div class="sign-project">' +
+    '<div class="sign-project-main"><h2>' + esc(p.name) + '</h2>' +
+      '<p class="sign-project-meta"><span translate="no">' + esc(p.pid) + '</span><span> · </span><span>' + esc(customerName(p.customerId) || "Customer unknown") + '</span><span> · </span><span>' + esc(p.unit || unitName(p.unitId) || "No delivery unit assigned") + '</span><span> · </span><span>' + esc(p.status) + '</span></p>' +
+    '</div>' +
+  '</div>';
+}
+function signStepsHtml(){
+  return '<ol class="sign-steps">' + SIGN_STEPS.map(item =>
+    '<li class="sign-step' + (signStep === item.n ? ' current' : '') + (signStep > item.n ? ' done' : '') + '" data-step="' + item.n + '">' +
+      '<span class="sign-step-no">' + (signStep > item.n ? '✓' : item.n) + '</span><span>' + esc(item.label) + '</span>' +
+    '</li>').join('<i></i>') + '</ol>';
+}
+function signAsideHtml(){
+  const existing = pricesOf(signPid);
+  const priceMap = signUnitPriceMap();
+  const newPrices = signDraft ? signDraft.prices.filter(row => String(row.unit || "").trim()) : [];
+  const priceCount = existing.length + newPrices.length;
+  const recLines = signDraft ? signDraft.receivable : [];
+  const payLines = signDraft ? signDraft.payable : [];
+  const total = (rows) => rows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (priceMap.get(row.unit) || 0), 0);
+  const row = (label, value) => '<div class="sign-sum-row"><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>';
+  return '<aside class="sign-aside" id="signAside">' +
+    '<h3>Summary</h3><dl>' +
+    row("Pricing standard", '<b>' + priceCount + '</b>') +
+    row("Receivables", '<b>' + recLines.length + '</b><small>' + esc(formatMoney(total(recLines))) + '</small>') +
+    row("Payables", '<b>' + payLines.length + '</b><small>' + esc(formatMoney(total(payLines))) + '</small>') +
+    '</dl>' +
+    (PR.itemId || PR.itemName ? '<p class="sign-aside-note">Billing item · ' + esc(PR.itemName || "") + ' · ' + esc(PR.itemId || "") + '</p>' : "") +
+  '</aside>';
+}
+function signStepBodyHtml(p){
+  if(signStep === 1){
+    const existing = pricesOf(signPid);
+    const rows = (signDraft.prices.length ? signDraft.prices : [{unit:"", price:""}]).map(signPriceEditRowHtml).join("");
+    const existingHtml = existing.length
+      ? '<div class="sign-existing"><div class="sign-existing-head"><h4>Existing pricing details</h4><span class="hint">' + existing.length + '</span></div>' +
+        '<ul>' + existing.map(item => '<li><span>' + esc(item.unit) + '</span><b>' + esc(formatMoney(item.price)) + '</b></li>').join("") + '</ul></div>'
+      : "";
+    return '<section class="sign-card">' +
+      '<div class="sign-card-head"><h3>Pricing standard</h3><p>Enter the billing sub-items and unit prices for this project. Each row becomes a pricing detail.</p></div>' +
+      existingHtml +
+      '<div class="sign-price-list" id="signPriceRows">' + rows + '</div>' +
+      '<button type="button" class="sign-add" data-act="sign-add-price">＋ Add sub item</button>' +
+      '<p class="sign-hint" id="signHint" role="status"></p>' +
+    '</section>';
+  }
+  const isRec = signStep === 2;
+  const list = isRec ? signDraft.receivable : signDraft.payable;
+  const rows = list.map(signLedgerEditRowHtml).join("");
+  return '<section class="sign-card">' +
+    '<div class="sign-card-head"><h3>' + (isRec ? "Receivables" : "Payables") + '</h3><p>' +
+      (isRec ? "Add receivable items linked to the pricing sub-items. You can skip this step." : "Add payable items linked to the pricing sub-items. You can skip this step.") +
+    '</p></div>' +
+    '<div class="sign-ledger-list" id="signLedgerRows">' + (rows || '<p class="sign-empty">No items yet · click the button below to add one</p>') + '</div>' +
+    '<button type="button" class="sign-add" data-act="sign-add-ledger">' + (isRec ? "＋ Add receivable item" : "＋ Add payable item") + '</button>' +
+    '<p class="sign-hint" id="signHint" role="status"></p>' +
+  '</section>';
+}
+function signActionsHtml(){
+  const last = signStep === 3;
+  return '<div class="sign-actions">' +
+    '<button type="button" class="sign-btn" data-act="sign-cancel">Cancel</button>' +
+    '<div class="sign-actions-right">' +
+      (signStep > 1 ? '<button type="button" class="sign-btn" data-act="sign-prev">Previous</button>' : "") +
+      '<button type="button" class="sign-btn primary" data-act="sign-next">' + (last ? "Confirm signing" : "Next") + '</button>' +
+    '</div>' +
+  '</div>';
+}
+function renderSignView(){
+  const p = projectOf(signPid), root = $("viewSign");
+  if(!p || !root || !signDraft) return;
+  root.innerHTML = signHeaderHtml(p) + signStepsHtml() +
+    '<div class="sign-shell">' + signStepBodyHtml(p) + signAsideHtml() + '</div>' + signActionsHtml();
+}
+function renderSignDone(){
+  const r = signResult, root = $("viewSign");
+  if(!r || !root) return;
+  root.innerHTML = '<section class="sign-done">' +
+    '<div class="sign-done-icon" aria-hidden="true">✓</div>' +
+    '<h2>Signing complete</h2>' +
+    '<p class="sign-done-sub">' + esc(r.name) + ' · ' + esc(r.pid) + '</p>' +
+    '<div class="sign-done-stats">' +
+      '<div><b>' + r.prices + '</b><span>Pricing standard</span></div>' +
+      '<div><b>' + r.receivable + '</b><span>Receivables</span></div>' +
+      '<div><b>' + r.payable + '</b><span>Payables</span></div>' +
+    '</div>' +
+    '<div class="sign-done-actions">' +
+      '<button type="button" class="sign-btn" data-act="sign-done-back">Back to projects</button>' +
+      '<button type="button" class="sign-btn primary" data-act="sign-done-detail">View project details</button>' +
+    '</div>' +
+  '</section>';
+}
+function snapshotSignStep(){
+  if(!signDraft) return;
+  if(signStep === 1){
+    const box = $("signPriceRows");
+    if(!box) return;
+    const out = [];
+    for(const row of Array.from(box.children || [])){
+      const unit = row.querySelector('[data-sign="unit"]');
+      const price = row.querySelector('[data-sign="price"]');
+      if(unit && price) out.push({unit:String(unit.value || ""), price:String(price.value == null ? "" : price.value)});
+    }
+    signDraft.prices = out.length ? out : [{unit:"", price:""}];
+  } else {
+    const box = $("signLedgerRows");
+    if(!box) return;
+    const out = [];
+    for(const row of Array.from(box.children || [])){
+      const unit = row.querySelector('[data-sign="ledger-unit"]');
+      const qty = row.querySelector('[data-sign="ledger-qty"]');
+      const due = row.querySelector('[data-sign="ledger-due"]');
+      if(unit && qty && due) out.push({unit:String(unit.value || ""), qty:String(qty.value == null ? "" : qty.value), due:String(due.value || "")});
+    }
+    if(signStep === 2) signDraft.receivable = out; else signDraft.payable = out;
+  }
+}
+function refreshSignSummary(){
+  const aside = $("signAside");
+  if(aside) aside.outerHTML = signAsideHtml();
+}
+function validateSignStep(step){
+  const hint = $("signHint");
+  if(hint) hint.textContent = "";
+  const setError = msg => { if(hint) hint.textContent = msg; return null; };
+  if(step === 1){
+    const existingUnits = new Set(pricesOf(signPid).map(item => item.unit));
+    const donePrices = new Set(signDraft.donePrices || []);
+    const seen = new Set(), lines = [];
+    for(const row of signDraft.prices){
+      const unit = String(row.unit || "").trim(), priceRaw = String(row.price == null ? "" : row.price).trim();
+      if(!unit && !priceRaw) continue;
+      if(!unit) return setError("Fill in the sub-item");
+      if(seen.has(unit) || (existingUnits.has(unit) && !donePrices.has(unit))) return setError('Sub-item "' + unit + '" already exists');
+      const price = Number(priceRaw);
+      if(!Number.isFinite(price) || price <= 0) return setError("Unit price must be greater than 0");
+      seen.add(unit);
+      lines.push({unit, price});
+    }
+    if(!lines.length && !existingUnits.size && !(signDraft.donePrices || []).length) return setError("Add at least one sub-item and unit price");
+    signDraft.prices = lines;
+    return lines;
+  }
+  const isRec = step === 2;
+  const units = new Set(signAllUnits()), valid = [];
+  for(const row of (isRec ? signDraft.receivable : signDraft.payable)){
+    const unit = String(row.unit || ""), qtyRaw = String(row.qty == null ? "" : row.qty).trim(), due = String(row.due || "").trim();
+    if(!unit && !qtyRaw && !due) continue;
+    if(!unit || !units.has(unit)) return setError("Select a billing sub-item");
+    const qty = Number(qtyRaw);
+    if(!Number.isFinite(qty) || qty <= 0) return setError("Quantity must be greater than 0");
+    if(!due) return setError("Select a due date");
+    valid.push({unit, qty, due});
+  }
+  if(isRec) signDraft.receivable = valid; else signDraft.payable = valid;
+  return valid;
+}
+async function nextSignStep(){
+  if(signBusy || !signDraft) return;
+  snapshotSignStep();
+  if(signStep < 3){
+    if(!validateSignStep(signStep)) return;
+    signStep += 1;
+    renderSignView();
+    return;
+  }
+  if(!validateSignStep(3)) return;
+  await submitSigning();
+}
+function prevSignStep(){
+  if(signBusy || signStep <= 1) return;
+  snapshotSignStep();
+  signStep -= 1;
+  renderSignView();
+}
+function addSignPriceRow(){
+  if(signBusy || !signDraft) return;
+  snapshotSignStep();
+  signDraft.prices.push({unit:"", price:""});
+  renderSignView();
+  const inputs = $("signPriceRows")?.querySelectorAll('[data-sign="unit"]');
+  if(inputs && inputs.length) inputs[inputs.length - 1].focus();
+}
+function removeSignPriceRow(index){
+  if(signBusy || !signDraft) return;
+  snapshotSignStep();
+  signDraft.prices.splice(index, 1);
+  if(!signDraft.prices.length) signDraft.prices.push({unit:"", price:""});
+  renderSignView();
+}
+function addSignLedgerRow(){
+  if(signBusy || !signDraft) return;
+  snapshotSignStep();
+  const list = signStep === 2 ? signDraft.receivable : signDraft.payable;
+  list.push({unit:"", qty:"", due:""});
+  renderSignView();
+}
+function removeSignLedgerRow(index){
+  if(signBusy || !signDraft) return;
+  snapshotSignStep();
+  const list = signStep === 2 ? signDraft.receivable : signDraft.payable;
+  list.splice(index, 1);
+  renderSignView();
+}
+async function submitSigning(){
+  if(signBusy || !signDraft) return;
+  const p = projectOf(signPid), hint = $("signHint");
+  if(!p || !REQUIREMENT_PJ_STATUS || !SIGNED_PJ_STATUS || p.status !== REQUIREMENT_PJ_STATUS) return;
+  signBusy = true;
+  const setControls = disabled => {
+    document.querySelectorAll("#viewSign [data-act=\"sign-cancel\"], #viewSign [data-act=\"sign-prev\"], #viewSign [data-act=\"sign-next\"]").forEach(btn => {
+      btn.disabled = disabled;
+      if(btn.dataset && btn.dataset.act === "sign-next") btn.textContent = disabled ? "Submitting…" : "Confirm signing";
+    });
+  };
+  setControls(true);
+  const setHint = msg => { const el = $("signHint"); if(el) el.textContent = msg || ""; };
+  const restore = () => { signBusy = false; setControls(false); };
+  try{
+    const donePrices = new Set(signDraft.donePrices || []);
+    for(const line of signDraft.prices){
+      const unit = String(line.unit || "").trim();
+      if(!unit || donePrices.has(unit)) continue;
+      setHint("Saving pricing · " + unit + "…");
+      await apiPost(ADD_PATH, {appName:APP, tableName:PR.table, record:{payloadFieldList:[
+        {name:PRF.item_id, value:textVal(PR.itemId || "")},
+        {name:PRF.item, value:textVal(PR.itemName || "")},
+        {name:PRF.project, value:textVal(signPid)},
+        {name:PRF.unit, value:textVal(unit)},
+        {name:PRF.price, value:Number(line.price)}
+      ]}});
+      donePrices.add(unit);
+      signDraft.donePrices = Array.from(donePrices);
+    }
+    signDraft.prices = signDraft.prices.filter(line => !donePrices.has(String(line.unit || "").trim()));
+    setHint("Loading pricing IDs…");
+    prices = await loadPrices();
+    const priceByUnit = new Map(pricesOf(signPid).map(item => [item.unit, item.pricingId]));
+    const ledgerLines = signDraft.receivable.map(x => ({...x, kind:"应收"})).concat(signDraft.payable.map(x => ({...x, kind:"应付"})));
+    const lf = C.ledger && C.ledger.fields;
+    if(ledgerLines.length && (!C.ledger || !C.ledger.table || !lf || !lf.pricing || !lf.kind || !lf.qty || !lf.deadline)){
+      setHint("Receivable/payable fields are not configured");
+      restore();
+      return;
+    }
+    const doneLedger = new Set(signDraft.doneLedger || []);
+    for(const line of ledgerLines){
+      const key = [line.kind, line.unit, line.qty, line.due].join("|");
+      if(doneLedger.has(key)) continue;
+      const pricingId = priceByUnit.get(line.unit) || "";
+      if(!pricingId){ setHint('No pricing ID matched "' + line.unit + '"'); restore(); return; }
+      setHint("Saving " + (line.kind === "应收" ? "receivable" : "payable") + " · " + line.unit + "…");
+      await apiPost(ADD_PATH, {appName:APP, tableName:C.ledger.table, record:{payloadFieldList:[
+        {name:lf.pricing, value:textVal(pricingId)},
+        {name:lf.kind, value:line.kind},
+        {name:lf.qty, value:Number(line.qty)},
+        {name:lf.deadline, value:line.due + " 00:00:00"}
+      ]}});
+      doneLedger.add(key);
+      signDraft.doneLedger = Array.from(doneLedger);
+    }
+    setHint("Updating project status…");
+    await apiPost(EDIT_PATH, {appName:APP, tableName:PJ.table, record:{id:p.rid, payloadFieldList:[{name:PF.status, value:SIGNED_PJ_STATUS}]}});
+    const result = {pid:signPid, name:p.name, prices:signDraft.donePrices.length, receivable:signDraft.receivable.length, payable:signDraft.payable.length};
+    try{ projects = await loadProjects(); prices = await loadPrices(); updateIndexes(); }catch(_){}
+    signResult = result;
+    signDonePid = signPid;
+    signDraft = null;
+    signBusy = false;
+    renderSignDone();
+    toast("Signing complete");
+  }catch(err){
+    restore();
+    const message = err && err.message ? err.message : "Signing failed";
+    setHint(message);
+    toast(message, true);
+  }
+}
+function signProject(pid){
+  const p = projectOf(pid);
+  if(!p || !REQUIREMENT_PJ_STATUS || !SIGNED_PJ_STATUS || p.status !== REQUIREMENT_PJ_STATUS) return;
+  if(signPid !== pid){ signPid = ""; signDraft = null; signStep = 1; }
+  signDonePid = "";
+  signResult = null;
+  location.hash = "#sign=" + encodeURIComponent(pid);
+}
 async function setProjectStatus(pid, status){
-  if(!['待启动','进行中','已结束'].includes(status)) return;
+  if(!PJ_STATUS.includes(status)) return;
   const p = projectOf(pid); if(!p || p.status === status) return;
   closeStatusMenus();
-  const btn = Array.from(document.querySelectorAll('.project-status-chip')).find(el => el.dataset.pid === pid);
-  if(btn?.disabled) return;
-  if(btn) btn.disabled = true;
+  if(REQUIREMENT_PJ_STATUS && SIGNED_PJ_STATUS && p.status === REQUIREMENT_PJ_STATUS && status === SIGNED_PJ_STATUS){
+    signProject(pid);
+    return;
+  }
+  const card = Array.from(document.querySelectorAll(".project-card")).find(el => el.dataset.pid === pid);
+  if(card && card.classList.contains("saving")) return;
+  if(card) card.classList.add("saving");
   try{
     await apiPost(EDIT_PATH, {appName:APP, tableName:PJ.table, record:{id:p.rid, payloadFieldList:[{name:PF.status, value:status}]}});
   }catch(err){
-    if(btn) btn.disabled = false;
+    if(card) card.classList.remove("saving");
     if(err.message.includes("result unknown")){
       toast("Project status update result unknown; reloading to verify", true);
       await reloadAll(false);
@@ -575,8 +1021,16 @@ document.addEventListener("click", ev => {
   if(btn){
     const act=btn.dataset.act, pid=btn.dataset.pid || "", rid=btn.dataset.rid || "";
     ev.stopPropagation();
-    if(act==="toggle-status") return toggleStatusMenu(btn);
-    if(act==="set-status") return setProjectStatus(pid, btn.dataset.status);
+    if(act==="toggle-lane"){ toggleLane(btn.dataset.status || ""); return; }
+    if(act==="sign-cancel"){ location.hash=""; return; }
+    if(act==="sign-prev") return prevSignStep();
+    if(act==="sign-next") return nextSignStep();
+    if(act==="sign-add-price") return addSignPriceRow();
+    if(act==="sign-remove-price") return removeSignPriceRow(Number(btn.dataset.row));
+    if(act==="sign-add-ledger") return addSignLedgerRow();
+    if(act==="sign-remove-ledger") return removeSignLedgerRow(Number(btn.dataset.row));
+    if(act==="sign-done-back"){ signDonePid=""; signResult=null; location.hash=""; return; }
+    if(act==="sign-done-detail"){ const done=signDonePid; signDonePid=""; signResult=null; location.hash="#project="+encodeURIComponent(done); return; }
     if(act==="modal-close") return closeModal();
     if(act==="modal-ok") return runModalOk();
     if(act==="add-project") return openNewProject();
@@ -585,6 +1039,10 @@ document.addEventListener("click", ev => {
     if(act==="add-pricing") return openAddPricing();
     if(act==="edit-pricing") return openEditPricing(rid);
     if(act==="remove-price"){ btn.closest(".price-line").remove(); return; }
+    if(act==="sign-add-price"){ addSignPriceRow(); return; }
+    if(act==="sign-remove-price"){ btn.closest(".price-line").remove(); refreshSignLedgerOptions(); return; }
+    if(act==="sign-add-ledger"){ addSignLedgerRow(btn.dataset.kind); return; }
+    if(act==="sign-remove-ledger"){ btn.closest(".sign-ledger-line").remove(); return; }
     return;
   }
   if(card && !ev.target.closest("button,input,select,select,.proj-edit-pop")) location.hash="#project="+encodeURIComponent(card.dataset.pid);
@@ -603,6 +1061,8 @@ document.addEventListener("keydown", ev => {
     return;
   }
   if(ev.key==="Escape"){
+    const createPop = $("projCreatePop");
+    if(createPop && !createPop.classList.contains("hidden")){ closeNewProjectPop(); const btn=$("btnPrimary"); if(btn && btn.focus) btn.focus(); return; }
     const menu = document.querySelector(".project-status-menu:not([hidden])");
     if(menu){ const btn=menu.previousElementSibling; closeStatusMenus(); btn?.focus(); return; }
     if(MODAL_OK!==null || $("modalRoot").innerHTML) closeModal();
@@ -615,6 +1075,78 @@ document.addEventListener("keydown", ev => {
     if(t.closest && t.closest(".modal")){ ev.preventDefault(); return runModalOk(); }
   }
   if((ev.key===" " || ev.key==="Enter") && ev.target.matches(".project-card")){ ev.preventDefault(); ev.target.click(); }
+});
+if($("projCreateCancel")) $("projCreateCancel").onclick = closeNewProjectPop;
+if($("projCreateClose")) $("projCreateClose").onclick = closeNewProjectPop;
+if($("projCreateSubmit")) $("projCreateSubmit").onclick = createProject;
+if($("projCreatePop")) $("projCreatePop").addEventListener("keydown", ev => {
+  if(ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); closeNewProjectPop(); return; }
+  if(ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT"){ ev.preventDefault(); createProject(); }
+});
+document.addEventListener("click", ev => {
+  const pop = $("projCreatePop");
+  if(!pop || pop.classList.contains("hidden")) return;
+  if(ev.target.closest && (ev.target.closest("#projCreatePop") || ev.target.closest("[data-act=\"add-project\"]"))) return;
+  closeNewProjectPop();
+});
+if($("viewSign")){
+  $("viewSign").addEventListener("click", ev => {
+    const stepEl = ev.target && ev.target.closest ? ev.target.closest(".sign-step.done") : null;
+    if(!stepEl || signBusy) return;
+    snapshotSignStep();
+    signStep = Number(stepEl.dataset.step) || signStep;
+    renderSignView();
+  });
+  const liveUpdate = ev => {
+    if(!signDraft || signBusy) return;
+    if(!ev.target || !ev.target.closest) return;
+    if(!ev.target.closest("#signPriceRows, #signLedgerRows")) return;
+    snapshotSignStep();
+    refreshSignSummary();
+  };
+  $("viewSign").addEventListener("input", liveUpdate);
+  $("viewSign").addEventListener("change", liveUpdate);
+}
+let draggedProject = "";
+document.addEventListener("dragstart", ev => {
+  const card = ev.target && ev.target.closest ? ev.target.closest(".project-card[draggable=true]") : null;
+  if(!card || !card.dataset.pid) return;
+  draggedProject = card.dataset.pid;
+  card.classList.add("dragging");
+  if(ev.dataTransfer){
+    ev.dataTransfer.effectAllowed = "move";
+    try{ ev.dataTransfer.setData("text/plain", draggedProject); }catch(_){}
+  }
+});
+document.addEventListener("dragend", ev => {
+  const card = ev.target && ev.target.closest ? ev.target.closest(".project-card") : null;
+  if(card) card.classList.remove("dragging");
+  document.querySelectorAll(".proj-lane.drop").forEach(lane => lane.classList.remove("drop"));
+  draggedProject = "";
+});
+document.addEventListener("dragover", ev => {
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".proj-lane") : null;
+  if(!lane) return;
+  ev.preventDefault();
+  if(ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+  lane.classList.add("drop");
+});
+document.addEventListener("dragleave", ev => {
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".proj-lane") : null;
+  if(!lane) return;
+  const related = ev.relatedTarget;
+  if(!related || !lane.contains(related)) lane.classList.remove("drop");
+});
+document.addEventListener("drop", ev => {
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".proj-lane") : null;
+  if(!lane) return;
+  ev.preventDefault();
+  lane.classList.remove("drop");
+  let pid = draggedProject;
+  if(!pid && ev.dataTransfer){ try{ pid = ev.dataTransfer.getData("text/plain") || ""; }catch(_){} }
+  draggedProject = "";
+  const status = lane.dataset.laneStatus || "";
+  if(pid && status) setProjectStatus(pid, status);
 });
 $("filterCards").addEventListener("input", renderProjects);
 window.addEventListener("hashchange", () => { updateIndexes(); route(); });

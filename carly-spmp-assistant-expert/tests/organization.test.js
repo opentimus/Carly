@@ -5,7 +5,11 @@ const directory = require('./directory_helpers.cjs');
 test('Organization names are deduplicated, cards navigate and non-empty organizations block deletion',()=>{
   const {run,node,requests}=directory("organization");
   run('units=[{id:"A +",rid:"r",name:"<研发>",owner:"u",note:"备注"}];members=[{person:"u",unit:"A +"}];render()');
-  assert.match(node("cards").innerHTML,/members\/\?unit=A%20%2B/);
+  assert.match(node("cards").innerHTML,/data-unit="A \+"/);
+  assert.doesNotMatch(node("cards").innerHTML,/members\//);
+  run('openUnitMembers({dataset:{unit:"A +"}})');
+  assert.match(node("unitDetail").innerHTML,/&lt;研发&gt;|研发/);
+  assert.match(node("rows").innerHTML,/data-action="edit"/);
   assert.match(node("cards").innerHTML,/&lt;研发&gt;/);
   assert.equal(run('duplicateName(" <研发> ")'),true);
   run('deleteUnit(units[0])');

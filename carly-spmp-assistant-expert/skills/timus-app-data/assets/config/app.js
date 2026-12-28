@@ -33,6 +33,7 @@ let tableQuery = "";
 let dirty = false;
 let saving = false;
 let syncing = false;
+let pushing = false;
 let toastTimer = 0;
 
 function blankApp(){
@@ -219,7 +220,7 @@ function renderHeader(){
   if(path) path.textContent = STATE.file || "skills/timus-app-data/references/timus-team.yaml";
   const metadata = activeTab === "metadata";
   const relations = metadata && metadataSubtab === "relations";
-  const busy = saving || syncing;
+  const busy = saving || syncing || pushing;
   const btn = $("btnSave");
   btn.disabled = !LOCAL || busy || activeTab === "database";
   btn.classList.toggle("hidden", activeTab === "database");
@@ -230,6 +231,13 @@ function renderHeader(){
       : activeTab === "members"
         ? "Add member"
         : (saving ? "Saving…" : "Save config");
+  const pushBtn = $("btnPush");
+  if(pushBtn){
+    const showPush = metadata && metadataSubtab === "schema";
+    pushBtn.classList.toggle("hidden", !showPush);
+    pushBtn.disabled = !LOCAL || busy || !showPush;
+    pushBtn.textContent = pushing ? "Pushing…" : "Push to remote";
+  }
   $("readonlyBar").classList.toggle("hidden", LOCAL);
 }
 function renderInit(){
@@ -969,7 +977,7 @@ function validateLocal(){
   if(!String(billing.id || "").trim() || !String(billing.name || "").trim()) throw new Error("Billing item ID and name are required");
 }
 async function save(){
-  if(!LOCAL || saving || syncing) return;
+  if(!LOCAL || saving || syncing || pushing) return;
   try{
     validateLocal();
   }catch(err){
@@ -1008,11 +1016,11 @@ async function save(){
   }
 }
 async function syncRemote(){
-  if(!LOCAL || saving || syncing) return;
+  if(!LOCAL || saving || syncing || pushing) return;
   if(dirty && !window.confirm("Syncing remote will reload the config and discard unsaved changes. Continue?")) return;
   syncing = true;
   renderHeader();
-  showMessage("Syncing remote ontology and metadata, please wait…");
+  showMessage("Syncing remote ontology, metadata and data, please wait…");
   try{
     const out = await api("./config/sync", {
       method: "POST",
@@ -1026,7 +1034,7 @@ async function syncRemote(){
     renderAll();
     const summary = out.summary || {};
     const text = "Remote metadata synced" + (summary.tables != null
-      ? ": " + summary.tables + " tables / " + (summary.fields || 0) + " fields"
+      ? ": " + summary.tables + " tables / " + (summary.fields || 0) + " fields / " + (summary.rows || 0) + " rows"
       : "");
     showMessage(text);
     toast("Sync complete");
@@ -1036,6 +1044,37 @@ async function syncRemote(){
     const text = err.status === 409
       ? (err.message || "Config was changed elsewhere — refresh before syncing")
       : (err.message || "Sync failed");
+    showMessage(text, true);
+    toast(text, true);
+    if(!dirty) recoverExpiredSession(err);
+  }
+}
+async function pushRemote(){
+  if(!LOCAL || saving || syncing || pushing) return;
+  if(!window.confirm("Push local data to remote? Local changes are uploaded; conflicts are resolved in favor of remote.")) return;
+  pushing = true;
+  renderHeader();
+  showMessage("Pushing local data to remote, please wait…");
+  try{
+    const out = await api("./config/push", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({app: selectedApp, version: STATE.version})
+    }, 300000);
+    pushing = false;
+    renderHeader();
+    const summary = out.summary || {};
+    const text = "Push complete: " + (summary.pushed || 0) + " pushed / " + (summary.created || 0) + " created / " +
+      (summary.pulled || 0) + " pulled / " + (summary.conflicts || 0) + " conflicts / " + (summary.failed || 0) + " failed";
+    const bad = (summary.failed || 0) > 0;
+    showMessage(text, bad);
+    toast(bad ? "Push finished with errors" : "Push complete", bad);
+  }catch(err){
+    pushing = false;
+    renderHeader();
+    const text = err.status === 409
+      ? (err.message || "Config was changed elsewhere — refresh before pushing")
+      : (err.message || "Push failed");
     showMessage(text, true);
     toast(text, true);
     if(!dirty) recoverExpiredSession(err);
@@ -1156,6 +1195,7 @@ function bindEvents(){
     else if(activeTab === "members") openMemberPop();
     else save();
   });
+  if($("btnPush")) $("btnPush").addEventListener("click", pushRemote);
   if($("toggleRelationForm")) $("toggleRelationForm").addEventListener("click", () => {
     const form = $("relationForm");
     if(form.classList.contains("hidden")){

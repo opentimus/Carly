@@ -16,6 +16,7 @@ __STYLE_CSS__</style>
         <p class="sub">Single config entry: <code id="filePath">skills/timus-app-data/references/timus-team.yaml</code></p>
       </div>
       <div class="head-actions">
+        <button type="button" class="ghost hidden" id="btnPush">Push to remote</button>
         <button type="button" class="primary" id="btnSave">Save config</button>
       </div>
     </div>

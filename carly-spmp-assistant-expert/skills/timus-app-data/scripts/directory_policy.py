@@ -34,8 +34,20 @@ def authorize(view, operation, data, config):
         raise DirectoryError("request is outside the current organization directory")
     if operation == "page" and table in (unit["table"], member["table"]):
         return
-    target = {"organization": unit, "members": member}.get(view)
-    if not target or table != target["table"] or operation not in ("add", "edit", "delete"):
+    if view not in ("organization", "members") or operation not in ("add", "edit", "delete"):
+        raise DirectoryError("the current page cannot modify this table")
+    if view == "members":
+        if table != member["table"]:
+            raise DirectoryError("the current page cannot modify this table")
+        target = member
+        roles = ("unit_id", "role", "type") + (("member",) if operation == "add" else ())
+    elif table == unit["table"]:
+        target = unit
+        roles = ("unit", "owner", "note")
+    elif table == member["table"]:
+        target = member
+        roles = ("unit_id", "role", "type") + (("member",) if operation == "add" else ())
+    else:
         raise DirectoryError("the current page cannot modify this table")
     if set(data) != {"appName", "tableName", "record"}:
         raise DirectoryError("only per-record operations are allowed")
@@ -44,9 +56,6 @@ def authorize(view, operation, data, config):
         keys.add("payloadFieldList")
     if set(record) != keys or ("id" in keys and not record.get("id")):
         raise DirectoryError("invalid record format")
-    roles = ("unit", "owner", "note") if view == "organization" else ("unit_id", "role", "type")
-    if view == "members" and operation == "add":
-        roles += ("member",)
     allowed = {target["fields"][role] for role in roles}
     fields = record.get("payloadFieldList", [])
     if operation != "delete" and (not isinstance(fields, list) or not fields):
@@ -77,16 +86,36 @@ def snapshot(config, source):
 def validate(view, operation, record, config):
     """Re-read before writing to prevent stale-page deletes, duplicate joins or removing owners."""
     uf, mf = config["unit"]["fields"], config["member"]["fields"]
+    member_fields = {str(value) for value in mf.values() if value}
+    payload = record.get("payloadFieldList", []) if isinstance(record, dict) else []
+    names = [item.get("name") for item in payload if isinstance(item, dict)]
+    rid = str(record.get("id", "")) if isinstance(record, dict) else ""
     units = snapshot(config, config["unit"])
-    members = snapshot(config, config["member"]) if view == "members" or operation == "delete" else {}
-    rid = str(record.get("id", ""))
-    rows = units if view == "organization" else members
+    members = None
+    if view == "members":
+        is_member = True
+    elif view == "organization":
+        if operation == "delete":
+            members = snapshot(config, config["member"])
+            is_member = rid in members and rid not in units
+        else:
+            is_member = any(name in member_fields for name in names)
+    else:
+        raise DirectoryError("the current page cannot modify this table")
+    if is_member:
+        if members is None:
+            members = snapshot(config, config["member"])
+        rows = members
+    else:
+        if operation == "delete" and members is None:
+            members = snapshot(config, config["member"])
+        rows = units
     if operation != "add" and rid not in rows:
         raise DirectoryError("record no longer exists; refresh")
     before = rows.get(rid, {})
-    patch = {field["name"]: field["value"] for field in record.get("payloadFieldList", [])}
+    patch = {field["name"]: field["value"] for field in payload if isinstance(field, dict)}
     after = {**before, **patch}
-    if view == "organization":
+    if not is_member:
         if operation == "delete":
             uid = text(before.get(uf["unit_id"], ""))
             if not uid or any(text(m.get(mf["unit_id"], "")) == uid for m in members.values()):

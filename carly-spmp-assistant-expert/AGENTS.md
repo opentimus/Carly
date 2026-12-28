@@ -4,16 +4,15 @@ Run `python3 -S runtime/open.py <route key>` from the repository root; it prints
 
 <!-- routes:start -->
 - Organization `org` → `manage-organization`
-- Members `member` → `manage-organization-member`
-- Channel `channel` → `manage-channel`
-- Project `project` → `manage-project`
-- Customer `customer` → `manage-customer-project`
 - Todo `todo` → `manage-todo`
+- Channel `channel` → `manage-channel`
+- Customer `customer` → `manage-customer-project`
+- Project `project` → `manage-project`
 - Requirement Breakdown `requirement` → `decompose-requirement`
+- Pricing `pricing` → `manage-project-pricing`
 - Project Plan `plan` → `manage-project-plan`
 - Task `task` → `manage-task-progress`
 - Defect `defect` → `manage-defect`
-- Pricing `pricing` → `manage-project-pricing`
 - Receivable / Payable `ar` → `manage-receivable-payable`
 - Cash In / Out `cash` → `manage-cash-flow`
 - Business Analysis `analysis` → `analyze-business`

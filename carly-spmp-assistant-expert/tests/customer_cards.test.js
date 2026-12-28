@@ -14,15 +14,16 @@ function page(fetch, local=false, channelPage=false){
     addEventListener(){}, querySelectorAll(){ return []; },
     getElementById(id){
       return elements[id] ??= {
-        querySelector(){}, classList:{toggle(){}, add(){}}, dataset:{}, value:"",
+        querySelector(){}, classList:{toggle(){}, add(){}, remove(){}}, dataset:{}, value:"",
+        setAttribute(){}, focus(){},
         addEventListener(type,fn){ this[type]=fn; }, querySelectorAll(){ return []; }
       };
     }
   };
   const window = {addEventListener(){}, __TIMUS_LOCAL__:local, __TIMUS_CRED__:local ? null : {apiBase:"direct", relay:"relay", token:"mock"}};
   const cards = {
-    channelPage, app_name:"SPMP", statuses:{project:["进行中","已结束"]},
-    customer:{table:"customers", fields:{customer:"name", customer_id:"id", channel_id:"link"}},
+    channelPage, app_name:"SPMP", statuses:{project:["进行中","已结束"], customer:["正常","对接中","公海"]},
+    customer:{table:"customers", fields:{customer:"name", customer_id:"id", channel_id:"link", status:"status"}},
     pricing:{table:"prices", itemId:"TJF-400", itemName:"产品开发-开发服务",
       fields:{project:"S.项目ID",item_id:"S.计费项ID",item:"S.计费项",unit:"S.计费子项",price:"S.单价"}},
     project:{table:"projects", fields:{project_id:"pid",project:"name", customer_id:"owner", status:"status", unit_id:"unitId"}},
@@ -30,7 +31,7 @@ function page(fetch, local=false, channelPage=false){
     unit:{table:"units", fields:{unit:"name"}}
   };
   const context = {window, document, fetch, URLSearchParams, location:{hash:""}, __DATA_JSON__:{cards}, setTimeout(){}, clearTimeout(){}};
-  return runInNewContext(script.replace(/reload\(\);\s*$/, "({reload, route, location, openEditCustomer, openNewCustomer, confirm:()=>MODAL_OK(), addCustomer, saveChannel, currentChannel, openAddProject, saveStep1, openPricingStep, saveStep2, openLedgerStep, saveStepLedger, commitDraft, advancePrice, saveProject, elements:document, apiPost, ADD_PATH, PAGE_PATH})"), context);
+  return runInNewContext(script.replace(/reload\(\);\s*$/, "({reload, route, location, openEditCustomer, openNewCustomer, confirm:()=>MODAL_OK(), setCustomerStatus, addCustomer, saveChannel, currentChannel, openAddProject, saveStep1, openPricingStep, saveStep2, openLedgerStep, saveStepLedger, commitDraft, advancePrice, saveProject, elements:document, apiPost, ADD_PATH, PAGE_PATH})"), context);
 }
 
 test("Owned and unowned customers and single-table refresh", async () => {
@@ -254,12 +255,32 @@ test("Enter in pricing moves from sub-item to unit price and then to the next ro
 });
 
 
-test("Customer status menu switches between public pool, active and engaging, writing only the status field", () => {
+test("Customer cards are grouped into status swimlanes and dragging updates status", async () => {
+  const writes = [];
+  const db = {customers:[
+    {name:"甲",id:"1",status:"正常"},
+    {name:"乙",id:"2",status:"对接中"},
+    {name:"丙",id:"3",status:"公海"},
+    {name:"丁",id:"4",status:""}
+  ], projects:[]};
+  const app = page(async (url, {body}) => {
+    const {tableName, record} = JSON.parse(body);
+    if(!url.includes("/page?")) writes.push({tableName, record});
+    const rows = (db[tableName] || []).map((row, i) => ({id: row.id ? "r" + row.id : "r" + i,
+      payloadFieldList:Object.entries(row).map(([name,value]) => ({name,value}))}));
+    return {ok:true, json:async () => ({rows})};
+  });
+  await app.reload();
+  const el = app.elements.getElementById;
+  const html = el("custGrid").innerHTML;
+  assert.match(html, /cust-lane/);
+  assert.match(html, /data-lane-status="公海".*丙.*data-lane-status="对接中".*乙.*data-lane-status="正常".*甲/s);
+  assert.doesNotMatch(html, /cust-status-menu|data-act="set-cust-status"|data-act="toggle-cust-status"/);
+  assert.match(html, /data-cid="1"[^>]*draggable="true"/);
   const source = readFileSync(__dirname + "/../skills/timus-app-data/assets/customer/app.js", "utf8");
-  assert.match(source, /data-act="toggle-cust-status"/);
-  assert.match(source, /data-act="set-cust-status"/);
-  assert.match(source, /const statusOptions = \(CU_STATUS\.length \? CU_STATUS : \["公海", "正常", "对接中"\]\)/);
-  assert.match(source, /payloadFieldList:\[\{name:CF\.status, value:status\}\]/);
-  assert.match(source, /toggleCustomerStatusMenu/);
-  assert.match(source, /setCustomerStatus/);
+  assert.match(source, /addEventListener\("dragstart"/);
+  assert.match(source, /addEventListener\("drop"/);
+  await app.setCustomerStatus("1", "公海");
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0], {tableName:"customers", record:{id:"r1", payloadFieldList:[{name:"status", value:"公海"}]}});
 });

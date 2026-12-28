@@ -30,6 +30,10 @@ __STYLE_CSS__</style>
           </div>
         </div>
         <div class="add-pop wide hidden" id="custPop" role="dialog" aria-label="New customer">
+          <div class="pop-head">
+            <span class="pp-title">New customer</span>
+            <button type="button" class="pop-close" id="custClose" aria-label="Close">×</button>
+          </div>
           <label class="pop-fld">Customer name<i class="req">*</i><input id="popCustName" placeholder="Required" autocomplete="off"></label>
           <label class="pop-fld" id="popCustChanWrap">Channel<i class="req">*</i><select id="popCustChannel"></select></label>
           <label class="pop-fld">Contact<i class="req">*</i><input id="popCustContact" placeholder="Required" autocomplete="off"></label>
@@ -41,6 +45,10 @@ __STYLE_CSS__</style>
           </div>
         </div>
         <div class="add-pop hidden" id="chanPop" role="dialog" aria-label="New channel">
+          <div class="pop-head">
+            <span class="pp-title">New channel</span>
+            <button type="button" class="pop-close" id="chanClose" aria-label="Close">×</button>
+          </div>
           <label class="pop-fld">Channel name<i class="req">*</i><input id="chanName" placeholder="Required" autocomplete="off"></label>
           <label class="pop-fld">Contact<i class="req">*</i><input id="chanContact" placeholder="Required" autocomplete="off"></label>
           <label class="pop-fld">Note<input id="chanNote" placeholder="Optional" autocomplete="off"></label>

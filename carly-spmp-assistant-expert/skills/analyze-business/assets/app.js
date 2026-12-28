@@ -120,7 +120,7 @@ function rate(rows){
 function pctOf(part,total){
   return (total>0?part/total*100:0).toFixed(2)+"%";
 }
-function money(v){const full=money0(v);return '<span title="'+full+'">'+(Math.abs(v)>=1000000?compact(v):full)+'</span>';}
+function money(v){const full=money0(v);return '<span title="'+full+'">'+full+'</span>';}
 function render(){
   if(!loaded)return;
   closeDrawer();

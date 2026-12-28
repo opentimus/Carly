@@ -8,7 +8,7 @@ import traceback
 from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 try:
     from vaultfs import activate as _vault_activate
@@ -183,7 +183,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403)
         if settings_stamp() != self.server.settings:
             return self.reply(409, {"errorMessage": "connection settings changed; reopen the page"})
-        route = (parse_qs(query).get("route") or [""])[0].strip()
+        params = parse_qs(query)
+        route = (params.get("route") or [""])[0].strip()
         row = registry()[0].get(route)
         if not row or "view" not in row:
             return self.reply(404)
@@ -191,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
             path, _ = self.server.pages.launch({"route": route})
         except ValueError as error:
             return self.reply(400, {"errorMessage": str(error)})
+        project = (params.get("project") or [""])[0].strip()
+        if project and row.get("view") == "cascade":
+            path += ("&" if "?" in path else "?") + urlencode({"project": project})
         self.close_connection = True
         self.send_response(302)
         self.send_header("Connection", "close")
@@ -274,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         page, suffix, _ = found
         if page.view == "config":
-            if suffix not in ("config/save", "config/sync"):
+            if suffix not in ("config/save", "config/sync", "config/push"):
                 return self.reply(404)
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -285,6 +289,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400, {"errorMessage": "invalid request format"})
                 if suffix == "config/sync":
                     result = config_page.sync(data.get("version"), str(data.get("app") or ""))
+                elif suffix == "config/push":
+                    result = config_page.push(data.get("version"), str(data.get("app") or ""))
                 else:
                     with self.server.write_lock:
                         result = config_page.save(data.get("config"), data.get("version"))

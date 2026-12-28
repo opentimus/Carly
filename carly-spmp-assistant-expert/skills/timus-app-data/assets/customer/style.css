@@ -339,3 +339,88 @@
   .add-pop .price-tip{text-align:center;font-size:11px;color:var(--hint);margin-top:8px}
   .add-pop .pp-prog{margin:6px 0 0;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
   .add-pop .pp-prog:empty{display:none}
+
+/* Project status chips follow the configured option list; color by position */
+  .chip[data-idx="0"]{color:var(--warn);border-color:currentColor}
+  .chip[data-idx="1"]{color:var(--ok);border-color:currentColor}
+  .chip[data-idx="2"]{color:var(--hint);border-color:var(--line)}
+
+/* Refined new-customer / new-channel popovers */
+#custPop,#chanPop{gap:13px;padding:18px 18px 16px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--text) 10%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 94%,var(--text) 3%),var(--surface));
+  box-shadow:0 24px 64px #0005,0 3px 10px #0002}
+#custPop .pop-head,#chanPop .pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:2px}
+#custPop .pp-title,#chanPop .pp-title{font-size:15px;font-weight:650;letter-spacing:.01em;color:var(--text)}
+.pop-close{flex:none;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--hint);font-size:18px;line-height:1;padding:0;transition:background .15s,color .15s}
+.pop-close:hover{background:var(--surface2);color:var(--text)}
+#custPop .pop-fld,#chanPop .pop-fld{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--muted);min-width:0}
+#custPop .pop-fld .req,#chanPop .pop-fld .req{color:var(--err);font-weight:600;margin-left:1px}
+#custPop .pop-fld :is(input,select),#chanPop .pop-fld :is(input,select){margin-top:0;height:40px;border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--text) 14%,var(--line));
+  background:color-mix(in srgb,var(--surface2) 50%,var(--surface));padding:0 12px;font-size:13px;
+  transition:border-color .15s,box-shadow .15s,background .15s}
+#custPop .pop-fld :is(input,select):hover,#chanPop .pop-fld :is(input,select):hover{border-color:color-mix(in srgb,var(--text) 28%,var(--line))}
+#custPop .pop-fld :is(input,select):focus,#chanPop .pop-fld :is(input,select):focus{background:var(--surface);
+  border-color:color-mix(in srgb,var(--text) 48%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 8%,transparent)}
+#custPop .pop-fld input::placeholder,#chanPop .pop-fld input::placeholder{color:var(--hint)}
+#custPop .pop-foot,#chanPop .pop-foot{margin-top:3px;padding-top:14px;border-top:1px solid var(--line);justify-content:flex-end;gap:8px}
+#custPop .pop-cancel,#chanPop .pop-cancel{border-color:transparent;background:transparent;padding:10px 14px}
+#custPop .pop-cancel:hover,#chanPop .pop-cancel:hover{background:var(--surface2)}
+#custPop .pop-submit,#chanPop .pop-submit{padding:10px 20px;box-shadow:0 6px 18px color-mix(in srgb,var(--ink) 16%,transparent)}
+
+/* Keep field label and required marker on one line */
+#custPop .pop-fld,#chanPop .pop-fld{display:block;font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--muted);min-width:0}
+#custPop .pop-fld :is(input,select),#chanPop .pop-fld :is(input,select){margin-top:7px}
+
+/* Customer cards are display-only (no detail navigation); channel cards remain clickable */
+  .cust-card{cursor:default}
+  .cust-card:hover{border-color:var(--line)}
+  .cust-card:focus-visible{outline:none}
+
+/* Customer swimlanes by status with drag-and-drop status change */
+  .cust-grid.swimlanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .cust-lane{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0;transition:border-color .15s,background .15s,box-shadow .15s}
+  .cust-lane.drop{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,var(--surface2));box-shadow:inset 0 0 0 1px var(--ink)}
+  .cust-lane-head{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}
+  .cust-lane-head::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+  .cust-lane[data-lane-status="正常"] .cust-lane-head::before{background:var(--ok)}
+  .cust-lane[data-lane-status="对接中"] .cust-lane-head::before{background:var(--warn)}
+  .cust-lane[data-lane-status="公海"] .cust-lane-head::before{background:var(--pool)}
+  .cust-lane-head h3{margin:0;font-size:13px;font-weight:650;color:var(--text)}
+  .lane-count{margin-left:auto;font-size:11.5px;color:var(--hint);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+  .cust-lane-cards{display:flex;flex-direction:column;gap:12px;min-height:64px}
+  .cust-lane-cards .cust-card{width:auto}
+  .cust-lane-cards .cust-card[draggable="true"]{cursor:grab}
+  .cust-lane-cards .cust-card[draggable="true"]:active{cursor:grabbing}
+  .cust-lane-cards .cust-card.dragging{opacity:.35}
+  .lane-empty{margin:0;padding:20px 8px;text-align:center;font-size:12px;color:var(--hint);border:1px dashed var(--line);border-radius:12px}
+  .cust-status-tag{cursor:default;pointer-events:none}
+  @media(max-width:900px){.cust-grid.swimlanes{grid-template-columns:1fr}}
+
+/* Refined customer card layout (avatar + title stack, no project count) */
+  .cust-card{padding:15px 15px 12px;border-radius:16px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 94%,var(--text) 3%),var(--surface));
+    box-shadow:0 1px 2px #0002;transition:border-color .16s,box-shadow .16s,transform .16s}
+  .cust-card:hover{border-color:var(--line-strong);box-shadow:0 6px 18px #0003;transform:translateY(-1px)}
+  .cust-head{align-items:flex-start;gap:11px}
+  .cust-avatar{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--muted);
+    font-size:13px;font-weight:650;line-height:1;user-select:none}
+  .cust-title{flex:1;min-width:0}
+  .cust-title h3{font-size:15px;font-weight:650;line-height:1.35;margin:0 0 4px;letter-spacing:-.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cust-title .cust-meta{margin:0;padding:0;border:0;font-size:12px;font-weight:400;color:var(--hint);
+    line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cust-card .cust-names{margin:11px 0 0;font-size:12px;line-height:1.55;color:var(--muted);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .cust-card .cust-foot{margin-top:11px;display:flex;justify-content:flex-end}
+  .cust-card .cust-ops .icon-btn{border-color:transparent;background:transparent;color:var(--hint);padding:5px 8px;font-size:12px}
+  .cust-card .cust-ops .icon-btn:hover{border-color:var(--line);background:var(--surface2);color:var(--text)}
+
+/* Customer edit popover opens above the card */
+  .add-pop.cust-edit-pop{top:auto;bottom:calc(100% + 10px);right:0;transform-origin:bottom right;animation:popInUp .14s ease-out}
+  @keyframes popInUp{from{opacity:0;transform:translateY(4px)}}
+
+/* Customer edit popover opens directly below the clicked action button */
+  .add-pop.cust-edit-pop{top:auto;bottom:auto;transform-origin:top right;animation:popIn .14s ease-out}

@@ -67,6 +67,7 @@
   .card-item .dot[data-p="低"]{background:var(--ok)}
   .card-item .cright{display:flex;align-items:center;gap:6px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .card-item .cfoot{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--hint);font-variant-numeric:tabular-nums}
+  .card-item .cfoot .unit-tag{margin-left:auto}
   .card-item .state{margin-left:auto;font-size:10.5px}
   .card-item .state.saving{color:var(--warn)}
   .card-item .state.ok{color:var(--ok)}

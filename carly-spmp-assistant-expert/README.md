@@ -14,7 +14,7 @@ Route keys and skills are in [AGENTS.md](AGENTS.md); `master` points to Organiza
 
 | Route key | Operating boundary |
 | --- | --- |
-| org, member | `--unit <ID or name>` scopes one unit. Units and member relations are maintained on two separate pages; a unit with members cannot be deleted. |
+| org | `--unit <ID or name>` opens one unit and its members inline. Organizations and their members are managed on one page; a unit with members cannot be deleted. |
 | project, pricing | Contracted projects plus their pricing standard details; pricing rows link by pricing ID. |
 | channel, customer | A customer belongs to a channel; signed projects are added from the customer detail. |
 | requirement, plan, task, defect | Requirement breakdown, project plans, task progress and the quality board. Only plans still marked "Not issued" can be imported into task progress. |

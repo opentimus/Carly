@@ -204,8 +204,9 @@ class PageTests(unittest.TestCase):
         self.assertEqual([cards[key]["table"] for key in ("channel", "customer", "project", "unit")],
                          ["sys.channel", "sys.customer", "sys.project", "sys.org"])
         self.assertEqual(cards["statuses"]["customer"], ["正常", "公海", "对接中"])
-        self.assertEqual(cards["statuses"]["project"], ["进行中", "已结束", "待启动"])
-        self.assertEqual(cards["defaults"]["project_status"], "进行中")
+        pack = load_pack(str(PACK))["apps"][APP]
+        self.assertEqual(cards["statuses"]["project"], pack["options"]["sys.project.status"])
+        self.assertEqual(cards["defaults"]["project_status"], cards["statuses"]["project"][0])
         writes = customer_writes(cards)
         self.assertEqual(writes["sys.project", "add"], {"sys.project.customer_id", "sys.project.project", "sys.project.unit_id", "sys.project.status", "sys.project.note"})
         self.assertNotIn("sys.project.customer_id", writes["sys.project", "edit"])

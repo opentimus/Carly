@@ -163,11 +163,11 @@ function cardHtml(r){
   const tag = (!currentUnit && HAS_UNIT && r.unitText) ?
     '<span class="unit-tag">' + esc(r.unitText) + '</span>' : "";
   const date = shortDate(r.created);
-  const foot = date ? '<span class="cdate">' + esc(date) + ' created</span>' : "";
+  const foot = (date ? '<span class="cdate">' + esc(date) + ' created</span>' : "") + tag;
   return '<article class="' + cls + '" data-id="' + esc(r.id) + '" data-status="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
     '<button class="del-btn" title="Delete this todo" aria-label="Delete this todo">×</button>' +
     '<div class="ct">' + esc(r.task) + '</div>' +
-    '<div class="cmeta"><i class="dot" data-p="' + esc(r.priority || "") + '"></i>' + tag +
+    '<div class="cmeta"><i class="dot" data-p="' + esc(r.priority || "") + '"></i>' +
     '<span class="cright">' + pts + stateHtml(r.id) + '</span></div>' +
     (foot ? '<div class="cfoot">' + foot + '</div>' : '<div class="cfoot hidden"></div>') +
     '</article>';

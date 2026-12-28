@@ -1293,5 +1293,26 @@ function toast(msg, isErr){
   toastTimer = setTimeout(() => { t.className = 'toast' + (isErr ? ' err' : ''); }, 2400);
 }
 
+function consumeProjectParam(){
+  try{
+    if(typeof location === "undefined" || !location.search) return "";
+    const params = new URLSearchParams(location.search);
+    const project = String(params.get("project") || "").trim();
+    if(!project) return "";
+    if(!state.picked.includes(project)){
+      state.picked.push(project);
+      savePicked(state.picked);
+    }
+    state.filterProject = project;
+    saveFilterProj(project);
+    if(typeof history !== "undefined" && history.replaceState){
+      params.delete("project");
+      const qs = params.toString();
+      history.replaceState(null, "", (location.pathname || "") + (qs ? "?" + qs : "") + (location.hash || ""));
+    }
+    return project;
+  }catch(e){ return ""; }
+}
+consumeProjectParam();
 boot();
 render();

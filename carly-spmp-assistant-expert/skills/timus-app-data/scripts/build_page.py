@@ -182,7 +182,7 @@ def _project(args, pack):
         ("customer", CUSTOMER, ("customer_id", "customer", "contact", "status")),
         ("project", PROJECT, ("project_id", "project", "customer_id", "unit_id", "unit", "status", "note")),
         ("unit", UNIT, ("unit_id", "unit")),
-        ("pricing", PRICING, ("project", "item_id", "item", "unit", "price")),
+        ("pricing", PRICING, ("id", "project", "item_id", "item", "unit", "price")),
     ):
         fields = _fields(pack, table, roles)
         cards[key] = {"table": table, "fields": fields}
@@ -194,6 +194,10 @@ def _project(args, pack):
     item = billing_item(pack)
     cards["pricing"]["itemId"] = item["id"]
     cards["pricing"]["itemName"] = item["name"]
+    cards["ledger"] = {
+        "table": DUE,
+        "fields": _fields(pack, DUE, ("pricing", "kind", "qty", "deadline")),
+    }
     cards["defaults"] = {"project_status": cards["statuses"]["project"][0]}
     return {"title": args.title, "subtitle": "", "cards": cards}
 

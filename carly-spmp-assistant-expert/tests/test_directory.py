@@ -75,15 +75,16 @@ class DirectoryTests(unittest.TestCase):
         for view in ["organization", "members"]:
             for table in ["组织单元", "组织成员"]:
                 policy.authorize(view, "page", {"appName": "SPMP", "tableName": TABLES[table], "record": {}}, self.cfg)
-        for view, table, values in [("organization", "组织成员", {"角色": "研发"}),
-                                    ("members", "组织单元", {"备注": "x"}),
+        for view, table, values in [("members", "组织单元", {"备注": "x"}),
                                     ("members", "组织成员", {"成员": [{"id": "new"}]}),
                                     ("members", "组织成员", {"组织单元": "新"}),
                                     ("organization", "组织单元", {"组织单元ID": "A"}),
                                     ("members", "待办任务", {"状态": "已完成"})]:
             with self.assertRaises(policy.DirectoryError):
                 self.check(view, "edit", table, "m1", **values)
-        self.snapshot.assert_not_called()
+        # Merged organization page can manage members of the selected organization.
+        self.check("organization", "edit", "组织成员", "m1", 角色="研发")
+        self.check("organization", "add", "组织成员", 成员=[{"id": "new"}], 组织单元ID="A", 类型="正式")
 
     def test_organization(self):
         self.check("organization", "add", "组织单元", 组织单元="新组织", 负责人=[{"id":"p"}], 备注="记录")

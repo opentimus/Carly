@@ -103,14 +103,16 @@ class Page:
         if view in DIRECTORY:
             self.directory = payload["master"]
         elif view == "project":
-            self.tables = {build.CUSTOMER, build.PROJECT, build.UNIT, finance_pages.PRICE}
+            self.tables = {build.CUSTOMER, build.PROJECT, build.UNIT, finance_pages.PRICE, finance_pages.DUE}
             finance_writes = finance_pages.writes("pricing", pack["apps"][build.APP])
+            ledger_writes = finance_pages.writes("receivable", pack["apps"][build.APP])
             pfields = payload["cards"]["project"]["fields"]
             self.writes = {
                 (build.PROJECT, "add"): {pfields[k] for k in ("customer_id", "project", "unit_id", "status", "note") if k in pfields},
                 (build.PROJECT, "edit"): {pfields[k] for k in ("customer_id", "project", "unit_id", "status", "note") if k in pfields},
                 (finance_pages.PRICE, "add"): finance_writes[finance_pages.PRICE, "add"],
                 (finance_pages.PRICE, "edit"): finance_writes[finance_pages.PRICE, "edit"],
+                (finance_pages.DUE, "add"): ledger_writes[finance_pages.DUE, "add"],
             }
         elif view in ("channel", "customer"):
             self.tables = {build.CHANNEL, build.CUSTOMER}
@@ -263,9 +265,7 @@ class Pages:
             if not session:
                 return None
             key = session[0]
-            if key == "org" and view == "members":
-                key = "member"
-            elif key == "task" and view == "plan":
+            if key == "task" and view == "plan":
                 key = "plan"
             page, _ = self.page(key, check_assets=not rest)
             if page.view != view:

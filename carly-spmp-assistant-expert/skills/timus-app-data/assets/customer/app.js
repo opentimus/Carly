@@ -12,6 +12,7 @@ const PJ_STATUS = Array.isArray(ST.project) ? ST.project : [];
 const DEFAULT_PJ_STATUS = (C.defaults && C.defaults.project_status) || PJ_STATUS[0] || "";
 const PAGE_SIZE = Number(C.page_size) || 100;
 const ORPHAN = "__none__";
+const ACTIVE_PJ_STATUS = PJ_STATUS.find(s => /进行中|已签约|执行|active|progress/i.test(s)) || PJ_STATUS[0] || "";
 
 const PAGE_PATH = "/internal/lowcode/normal/app/table/record/page";
 const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
@@ -102,7 +103,7 @@ function updateIndexesAndStats(){
   $("statChannels").textContent = channels.length;
   $("statCustomers").textContent = customers.length;
   $("statProjects").textContent = projects.length;
-  $("statActive").textContent = projects.filter(p => p.status === "进行中").length;
+  $("statActive").textContent = projects.filter(p => p.status === ACTIVE_PJ_STATUS).length;
 }
 
 /* Top-right primary action button: label and action follow current view */
@@ -653,6 +654,14 @@ function openEditCustomer(cid, anchor){
       '<button type="button" class="pop-submit" id="ecSave">Save</button>' +
     '</div>';
   card.appendChild(wrap);
+  const anchorEl = (anchor && anchor.closest && anchor.closest("button")) || card;
+  if(anchorEl && card && anchorEl.getBoundingClientRect && card.getBoundingClientRect){
+    const cardRect = card.getBoundingClientRect(), anchorRect = anchorEl.getBoundingClientRect();
+    wrap.style.top = Math.round(anchorRect.bottom - cardRect.top + 8) + "px";
+    wrap.style.bottom = "auto";
+    wrap.style.left = "auto";
+    wrap.style.right = Math.max(0, Math.round(cardRect.right - anchorRect.right)) + "px";
+  }
   const hint = $("ecHint");
   const close = () => closeCustEditPop();
   $("ecCancel").onclick = close;
@@ -767,25 +776,19 @@ function renderChannels(){
 
 function cardHtml(c, orphan){
   const cid = orphan ? ORPHAN : c.cid;
-  const list = projectsOf(cid);
-  const count = list.length;
-  const active = orphan ? 0 : list.filter(p => p.status === "进行中").length;
   const channel = orphan ? "" : channelName(c);
-  const statusOptions = (CU_STATUS.length ? CU_STATUS : ["公海", "正常", "对接中"]);
-  return '<article class="cust-card' + (orphan ? " orphan" : "") + '" data-cid="' + esc(cid) + '" data-status="' + esc(c.status) + '" tabindex="0">' +
+  const draggable = !orphan && !channelPage && !!c.status ? ' draggable="true"' : "";
+  const initial = Array.from(String(c.name || "?").trim())[0] || "?";
+  return '<article class="cust-card' + (orphan ? " orphan" : "") + '" data-cid="' + esc(cid) + '" data-status="' + esc(c.status) + '"' + draggable + '>' +
     '<div class="cust-head">' +
-      '<h3>' + esc(c.name) + '</h3>' +
-      (orphan
-        ? '<span class="chip" data-v="' + esc(c.status) + '">' + (c.status ? esc(c.status) : "Not set") + '</span>'
-        : '<span class="cust-status-control">' +
-          '<button type="button" class="chip cust-status-chip" data-act="toggle-cust-status" data-cid="' + esc(cid) + '" data-v="' + esc(c.status) + '" aria-expanded="false" aria-label="' + (c.status ? "Toggle customer status (currently " + esc(c.status) + ")" : "Toggle customer status (no status yet)") + '">' + (c.status ? esc(c.status) : "Not set") + '</button>' +
-          '<span class="cust-status-menu" hidden>' + statusOptions.map(status => '<button type="button" class="' + (status === c.status ? "selected" : "") + '" data-act="set-cust-status" data-cid="' + esc(cid) + '" data-status="' + esc(status) + '">' + esc(status) + '</button>').join("") + '</span>' +
-        '</span>') +
+      '<span class="cust-avatar" aria-hidden="true">' + esc(initial.toUpperCase()) + '</span>' +
+      '<div class="cust-title">' +
+        '<h3>' + esc(c.name) + '</h3>' +
+        '<p class="cust-meta">' + esc(orphan ? "Owner missing" : c.cid) +
+          (c.contact ? ' · ' + esc(c.contact) : '') +
+          (channel ? ' · ' + esc(channel) : '') + '</p>' +
+      '</div>' +
     '</div>' +
-    '<p class="cust-meta">' + esc(orphan ? "Owner missing" : c.cid) +
-      (c.contact ? ' · ' + esc(c.contact) : '') +
-      (channel ? ' · ' + esc(channel) : '') + '</p>' +
-    (channelPage ? "" : '<p class="cust-meta">' + count + ' projects' + (active ? ' · ' + active + ' in progress' : '') + '</p>') +
     (c.note && !orphan ? '<p class="cust-names" title="' + esc(c.note) + '">' + esc(c.note) + '</p>' : '') +
     '<div class="cust-foot">' +
       (orphan ? '' :
@@ -793,9 +796,6 @@ function cardHtml(c, orphan){
           '<button class="icon-btn" data-act="edit-cust" data-cid="' + esc(cid) + '">' +
             '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit' +
           '</button>' +
-          (channelPage ? "" : '<button class="icon-btn" data-act="sign-cust" data-cid="' + esc(cid) + '">' +
-            '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Signed project' +
-          '</button>') +
         '</span>') +
     '</div>' +
   '</article>';
@@ -803,9 +803,34 @@ function cardHtml(c, orphan){
 
 function renderCustomers(list){
   setPrimary("+ New customer", "new-customer");
-  const parts = list.map(c => cardHtml(c, false));
-  if(projectsOf(ORPHAN).length) parts.push(cardHtml({name:"Unassigned customer"}, true));
-  $("custGrid").innerHTML = parts.length ? parts.join("") : '<p class="hint">No customers yet — click "+ New customer" at top right to start</p>';
+  const grid = $("custGrid");
+  if(channelPage){
+    grid.classList?.toggle("swimlanes", false);
+    const parts = list.map(c => cardHtml(c, false));
+    if(projectsOf(ORPHAN).length) parts.push(cardHtml({name:"Unassigned customer"}, true));
+    grid.innerHTML = parts.length ? parts.join("") : '<p class="hint">No customers yet — click "+ New customer" at top right to start</p>';
+    return;
+  }
+  grid.classList?.toggle("swimlanes", true);
+  const laneOrder = ["公海", "对接中", "正常"];
+  const statuses = CU_STATUS.length ? CU_STATUS.slice().sort((a, b) => {
+    const ia = laneOrder.indexOf(a), ib = laneOrder.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  }) : [];
+  const groups = new Map(statuses.map(status => [status, []]));
+  const others = [];
+  for(const c of list){
+    const bucket = groups.has(c.status) ? groups.get(c.status) : (others.push(cardHtml(c, false)), null);
+    if(bucket) bucket.push(cardHtml(c, false));
+  }
+  if(projectsOf(ORPHAN).length) others.push(cardHtml({name:"Unassigned customer"}, true));
+  if(others.length) groups.set("", others);
+  const lanes = Array.from(groups.entries()).map(([status, cards]) =>
+    '<section class="cust-lane" data-lane-status="' + esc(status) + '">' +
+      '<header class="cust-lane-head"><h3>' + esc(status || "Not set") + '</h3><span class="lane-count">' + cards.length + '</span></header>' +
+      '<div class="cust-lane-cards">' + (cards.length ? cards.join("") : '<p class="lane-empty">No customers</p>') + '</div>' +
+    '</section>').join("");
+  grid.innerHTML = lanes || '<p class="hint">No customers yet — click "+ New customer" at top right to start</p>';
 }
 
 function projRowHtml(p){
@@ -813,7 +838,7 @@ function projRowHtml(p){
     '<span class="p-id">' + esc(p.pid || "—") + '</span>' +
     '<span class="p-name">' + esc(p.name) + '</span>' +
     '<span class="p-unit">' + (p.unit ? esc(p.unit) : '<span style="color:var(--hint)">Unassigned</span>') + '</span>' +
-    '<span class="chip" data-v="' + esc(p.status) + '">' + (p.status ? esc(p.status) : "Not set") + '</span>' +
+    '<span class="chip" data-v="' + esc(p.status) + '" data-idx="' + PJ_STATUS.indexOf(p.status) + '">' + (p.status ? esc(p.status) : "Not set") + '</span>' +
     '<span class="p-note" title="' + esc(p.note) + '">' + esc(p.note) + '</span>' +
   '</div>';
 }
@@ -834,7 +859,7 @@ function renderProjects(){
   const pool = projectsOf(cid);
   $("projList").innerHTML = pool.length ? pool.map(projRowHtml).join("") : '<div class="empty">This customer has no projects yet</div>';
   $("projHead").classList.toggle("hidden", !pool.length);
-  setPrimary("+ Signed project", "add-project", !isOrphan);
+  setPrimary("", "", false);
 }
 
 function route(){
@@ -862,7 +887,7 @@ function route(){
   $("tabs").classList.toggle("hidden", showProjects);
   $("noMatch").classList.add("hidden");
   const search = $("filterCards");
-  filters.classList.toggle("hidden", !showCustomers);
+  filters.classList.toggle("hidden", !showCustomers || !channelPage);
   if(search.dataset.tab !== tab){
     search.value = "";
     setStatus("");
@@ -962,17 +987,17 @@ function toggleCustomerStatusMenu(btn){
 }
 async function setCustomerStatus(cid, status){
   const c = customerOf(cid);
-  if(!c || !status || c.status === status || !CU_STATUS.includes(status)) return;
+  if(!c || !status || c.status === status || (CU_STATUS.length && !CU_STATUS.includes(status))) return;
   closeCustomerStatusMenus();
-  const btn = Array.from(document.querySelectorAll(".cust-status-chip")).find(el => el.dataset.cid === cid);
-  if(btn && btn.disabled) return;
-  if(btn) btn.disabled = true;
+  const card = Array.from(document.querySelectorAll(".cust-card")).find(el => el.dataset.cid === cid);
+  if(card && card.classList.contains("saving")) return;
+  if(card) card.classList.add("saving");
   try{
     await apiPost(EDIT_PATH, {appName:APP, tableName:CU.table, record:{id:c.rid, payloadFieldList:[{name:CF.status, value:status}]}});
     toast("Customer status switched to \"" + status + "\"");
     await reload(CU);
   }catch(err){
-    if(btn) btn.disabled = false;
+    if(card) card.classList.remove("saving");
     if(err.message.includes("result unknown")){
       toast("Customer status update result unknown — reloading to verify", true);
       await reload();
@@ -1146,6 +1171,50 @@ async function saveProject(rid){
   return submit(EDIT_PATH, PJ, {id: rid, payloadFieldList: patch}, "Saved");
 }
 
+let draggedCustomer = "";
+document.addEventListener("dragstart", ev => {
+  if(channelPage) return;
+  const card = ev.target && ev.target.closest ? ev.target.closest(".cust-card[draggable=true]") : null;
+  if(!card || !card.dataset.cid) return;
+  draggedCustomer = card.dataset.cid;
+  card.classList.add("dragging");
+  if(ev.dataTransfer){
+    ev.dataTransfer.effectAllowed = "move";
+    try{ ev.dataTransfer.setData("text/plain", draggedCustomer); }catch(_){}
+  }
+});
+document.addEventListener("dragend", ev => {
+  const card = ev.target && ev.target.closest ? ev.target.closest(".cust-card") : null;
+  if(card) card.classList.remove("dragging");
+  document.querySelectorAll(".cust-lane.drop").forEach(lane => lane.classList.remove("drop"));
+  draggedCustomer = "";
+});
+document.addEventListener("dragover", ev => {
+  if(channelPage) return;
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".cust-lane") : null;
+  if(!lane) return;
+  ev.preventDefault();
+  if(ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+  lane.classList.add("drop");
+});
+document.addEventListener("dragleave", ev => {
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".cust-lane") : null;
+  if(!lane) return;
+  const related = ev.relatedTarget;
+  if(!related || !lane.contains(related)) lane.classList.remove("drop");
+});
+document.addEventListener("drop", ev => {
+  if(channelPage) return;
+  const lane = ev.target && ev.target.closest ? ev.target.closest(".cust-lane") : null;
+  if(!lane) return;
+  ev.preventDefault();
+  lane.classList.remove("drop");
+  let cid = draggedCustomer;
+  if(!cid && ev.dataTransfer){ try{ cid = ev.dataTransfer.getData("text/plain") || ""; }catch(_){} }
+  draggedCustomer = "";
+  const status = lane.dataset.laneStatus || "";
+  if(cid && status) setCustomerStatus(cid, status);
+});
 document.addEventListener("click", ev => {
   if(ev.target.id === "modalMask"){ return closeModal(); }
   if(!ev.target.closest || !ev.target.closest(".cust-status-control")) closeCustomerStatusMenus();
@@ -1191,14 +1260,16 @@ document.addEventListener("click", ev => {
   }
   if(card && !ev.target.closest("button,input,select,select,.cust-edit-pop")){
     if(channelPage && currentChannel()) return openEditCustomer(card.dataset.cid, card);
-    location.hash = (channelPage ? "#channel=" : "#customer=") + encodeURIComponent(card.dataset.cid);
+    if(card.classList.contains("chan-card")) location.hash = "#channel=" + encodeURIComponent(card.dataset.cid);
   }
 });
 
 $("chanSubmit").onclick = submitChannelInline;
 $("chanCancel").onclick = () => { toggleChanPop(false); $("btnPrimary").focus(); };
+if($("chanClose")) $("chanClose").onclick = () => { toggleChanPop(false); const btn=$("btnPrimary"); if(btn && btn.focus) btn.focus(); };
 $("custSubmit").onclick = submitCustomerInline;
 $("custCancel").onclick = () => { toggleCustPop(false); $("btnPrimary").focus(); };
+if($("custClose")) $("custClose").onclick = () => { toggleCustPop(false); const btn=$("btnPrimary"); if(btn && btn.focus) btn.focus(); };
 ["popCustName","popCustContact","popCustNote"].forEach(id => {
   const el = $(id);
   if(el) el.addEventListener("keydown", ev => {

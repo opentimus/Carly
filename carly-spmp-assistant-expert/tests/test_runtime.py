@@ -35,7 +35,7 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(resolve(row["skill"]), key)
             else:
                 self.assertIn(resolve(row["skill"]), shared)
-        for phrase, key in [("进入主数据管理页","org"), ("打开成员管理","member"),
+        for phrase, key in [("进入主数据管理页","org"), ("打开成员管理","org"),
                             ("打开任务管理","task"), ("查看进度甘特图","task"),
                             ("打开看板","todo"), ("打开缺陷看板","defect"),
                             ("打开配置","config"), ("进入全局配置","config")]:
@@ -63,7 +63,7 @@ class RuntimeTests(unittest.TestCase):
                 subprocess.run(["node","--check","-"], input=script, check=True)
             self.assertEqual(load.call_count,1)
             pages.pack_stamp = None
-            self.assertFalse(pages.page("member")[1])
+            self.assertFalse(pages.page("org")[1])
             self.assertEqual(load.call_count,2)
 
     def test_asset_invalidation(self):
@@ -85,10 +85,9 @@ class RuntimeTests(unittest.TestCase):
 
     def test_legacy_parameters_and_isolation(self):
         pages = Pages()
-        url,_ = pages.launch({"route":"member","unit":"A +"})
-        self.assertIn("/members/?unit=A+%2B",url)
-        self.assertEqual(pages.locate(urlsplit(url).path.replace("/members/","/organization/"))[0].view,"organization")
-        self.assertIsNone(pages.locate(urlsplit(url).path.replace("/members/","/board/")))
+        url,_ = pages.launch({"route":"org","unit":"A +"})
+        self.assertIn("/organization/?unit=A+%2B",url)
+        self.assertIsNone(pages.locate(urlsplit(url).path.replace("/organization/","/board/")))
         self.assertIn("?create=manual",pages.launch({"route":"todo","create":"manual"})[0])
         with patch("timus_api.fetch_all", side_effect=AssertionError("pre-query")):
             a,_ = pages.launch({"route":"task","project":"P1"})
@@ -260,7 +259,7 @@ class MockServiceTests(unittest.TestCase):
         self.assertEqual(self.request("todo","sys.todo",origin="https://example.invalid"),403)
         self.assertEqual(self.request("analysis","sys.due","add"),403)
         self.assertEqual(self.request("org","sys.member","add"),403)
-        self.assertEqual(self.request("member","sys.org","delete"),403)
+        self.assertEqual(self.request("org","sys.member","delete"),403)
         self.assertEqual(self.request("task","sys.customer"),403)
         upstream.assert_not_called()
         for _ in range(2):
@@ -354,7 +353,9 @@ class MockServiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "timus-team.yaml"
             pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
-            with patch.object(config_page, "PACK", pack):
+            db = Path(tmp) / "sync.sqlite"
+            with patch.object(config_page, "PACK", pack), \
+                    patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)):
                 url = self.service.pages.launch({"route": "config"})[0]
                 state = config_page.state()
                 version = state["version"]
@@ -378,9 +379,16 @@ class MockServiceTests(unittest.TestCase):
                 status_field["property"]["options"].append({"id": "opt-new", "name": "待启动"})
                 original = pack.read_text(encoding="utf-8")
                 connector = {"base": "https://remote.invalid", "token": "mock-token"}
+                def fake_post(base, token, path, payload):
+                    if path == config_page.REMOTE_SYNC_PATH:
+                        return {"traceId": "-"}
+                    if path == config_page.REMOTE_INFO_PATH:
+                        return {"data": {"tableConfigList": remote}}
+                    if path.startswith(config_page.REMOTE_PAGE_PATH):
+                        return {"data": {"rows": [], "total": 0}}
+                    raise AssertionError(path)
                 with patch.object(config_page, "read_connector", return_value=connector), \
-                        patch.object(config_page, "_post_json") as post:
-                    post.side_effect = [{"traceId": "-"}, {"data": {"tableConfigList": remote}}]
+                        patch.object(config_page, "_post_json", side_effect=fake_post) as post:
                     status, _ = self._post(url + "config/sync", {"version": "stale", "app": "03.SPMP.TIMUS"})
                     self.assertEqual(status, 409)
                     self.assertEqual(post.call_count, 0)
@@ -392,6 +400,8 @@ class MockServiceTests(unittest.TestCase):
                     result = json.loads(body)
                     self.assertNotEqual(result["version"], version)
                     self.assertEqual(result["summary"]["tables"], len(remote))
+                    self.assertEqual(result["summary"]["rows"], 0)
+                    self.assertEqual(result["summary"]["db"], str(db))
                     synced = result["config"]["metadata"]["apps"]["03.SPMP.TIMUS"]
                     new_key = next(k for k in synced["tables"]["sys.plan"] if k.startswith("sys.plan.unknown_"))
                     self.assertEqual(synced["sources"][new_key], "S.同步测试")
@@ -403,6 +413,8 @@ class MockServiceTests(unittest.TestCase):
                     self.assertEqual(post.call_args_list[0].args[2], config_page.REMOTE_SYNC_PATH)
                     self.assertEqual(post.call_args_list[0].args[3], {"teamCode": "SPMP"})
                     self.assertEqual(post.call_args_list[1].args[2], config_page.REMOTE_INFO_PATH)
+                    self.assertTrue(post.call_args_list[2].args[2].startswith(config_page.REMOTE_PAGE_PATH))
+                    self.assertEqual(len(post.call_args_list), 2 + len(remote))
                     self.assertNotEqual(pack.read_text(encoding="utf-8"), original)
                     status, _ = self._post(url + "config/sync", {"version": version, "app": "03.SPMP.TIMUS"})
                     self.assertEqual(status, 409)
@@ -447,7 +459,7 @@ class LaunchTests(unittest.TestCase):
 
                 with patch.object(subprocess, "Popen", side_effect=track):
                     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-                        results = list(pool.map(launch, ["org","member","todo","todo"]))
+                        results = list(pool.map(launch, ["org","todo","todo","todo"]))
                 self.assertEqual(len(children),1)
                 self.assertEqual(sum(not reused for _,reused in results),1)
                 self.assertEqual(len({urlsplit(url).port for url,_ in results}),1)

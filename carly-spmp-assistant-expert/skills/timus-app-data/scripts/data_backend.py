@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import functools
+import hashlib
 import json
 import os
 import re
@@ -148,6 +149,13 @@ def _as_number(value: Any) -> float | None:
 
 def _now() -> str:
     return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def payload_hash(payload: Any) -> str:
+    """Stable hash of a stored record payload, used as the last-synced baseline."""
+    data = payload if isinstance(payload, dict) else {}
+    blob = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 # ---------------------------------------------------------------- formula evaluator
@@ -596,6 +604,7 @@ class SqliteBackend:
                   seq INTEGER PRIMARY KEY AUTOINCREMENT,
                   rid TEXT NOT NULL UNIQUE,
                   table_key TEXT NOT NULL,
+                  remote_id TEXT,
                   payload TEXT NOT NULL,
                   created_at TEXT NOT NULL,
                   updated_at TEXT NOT NULL
@@ -605,7 +614,23 @@ class SqliteBackend:
                   name TEXT PRIMARY KEY,
                   value INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS sync_base (
+                  table_key TEXT NOT NULL,
+                  remote_id TEXT NOT NULL,
+                  hash TEXT NOT NULL,
+                  synced_at TEXT NOT NULL,
+                  PRIMARY KEY (table_key, remote_id)
+                );
+                CREATE TABLE IF NOT EXISTS sync_tombstone (
+                  table_key TEXT NOT NULL,
+                  remote_id TEXT NOT NULL,
+                  deleted_at TEXT NOT NULL,
+                  PRIMARY KEY (table_key, remote_id)
+                );
             """)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(records)")}
+            if "remote_id" not in columns:
+                conn.execute("ALTER TABLE records ADD COLUMN remote_id TEXT")
         except Exception:
             conn.close()
             raise
@@ -875,9 +900,20 @@ class SqliteBackend:
         rid = str(record["id"]).strip()
 
         def work(conn: sqlite3.Connection) -> dict[str, Any]:
-            cursor = conn.execute("DELETE FROM records WHERE rid=? AND table_key=?", (rid, table_key))
-            if cursor.rowcount == 0:
+            row = conn.execute(
+                "SELECT remote_id FROM records WHERE rid=? AND table_key=?", (rid, table_key)
+            ).fetchone()
+            if not row:
                 raise BackendError("record not found: " + rid, 404)
+            remote_id = str(row["remote_id"] or "").strip()
+            if remote_id:
+                # Remember local deletions of synced rows so the next push removes them remotely.
+                conn.execute(
+                    "INSERT INTO sync_tombstone(table_key, remote_id, deleted_at) VALUES(?,?,?) "
+                    "ON CONFLICT(table_key, remote_id) DO UPDATE SET deleted_at=excluded.deleted_at",
+                    (table_key, remote_id, _now()),
+                )
+            conn.execute("DELETE FROM records WHERE rid=? AND table_key=?", (rid, table_key))
             return {"success": True, "data": {"id": rid}}
 
         return self._run(work)
@@ -930,7 +966,41 @@ class SqliteBackend:
 
         return self._run(work)
 
-    # ---- seeding helper (xlsx import)
+    # ---- seeding helper (xlsx import / remote data sync)
+
+    def _refresh_auto_counters(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str) -> None:
+        pattern = re.compile(r"^(.*?)(\d+)$")
+        for field_key in (app.get("tables") or {}).get(table_key) or []:
+            if ((app.get("field_types") or {}).get(table_key) or {}).get(field_key) != "AutoNumber":
+                continue
+            highest = 0
+            for _, payload in self._load_rows(conn, table_key):
+                match = pattern.match(value_text(payload.get(field_key)).strip())
+                if match:
+                    highest = max(highest, int(match.group(2)))
+            conn.execute(
+                "INSERT INTO counters(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+                (table_key + ":" + field_key, highest),
+            )
+
+    def _insert_table_rows(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str,
+                           rows: list[dict[str, Any]], stamp: str) -> int:
+        conn.execute("DELETE FROM records WHERE table_key=?", (table_key,))
+        conn.execute("DELETE FROM sync_base WHERE table_key=?", (table_key,))
+        conn.execute("DELETE FROM sync_tombstone WHERE table_key=?", (table_key,))
+        count = 0
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            payload = dict(row)
+            self._fill_auto_serials(conn, app, table_key, payload)
+            conn.execute(
+                "INSERT INTO records(rid, table_key, payload, created_at, updated_at) VALUES(?,?,?,?,?)",
+                (uuid.uuid4().hex[:16], table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
+            )
+            count += 1
+        self._refresh_auto_counters(conn, app, table_key)
+        return count
 
     def replace_table(self, app_name: str, table_name: str, rows: list[dict[str, Any]]) -> int:
         """Replace all rows of one table; rows use sys field keys."""
@@ -938,33 +1008,195 @@ class SqliteBackend:
         table_key = self._table_key(app, table_name)
 
         def work(conn: sqlite3.Connection) -> int:
-            conn.execute("DELETE FROM records WHERE table_key=?", (table_key,))
-            stamp = _now()
-            for row in rows:
-                rid = uuid.uuid4().hex[:16]
-                payload = dict(row)
-                self._fill_auto_serials(conn, app, table_key, payload)
-                conn.execute(
-                    "INSERT INTO records(rid, table_key, payload, created_at, updated_at) VALUES(?,?,?,?,?)",
-                    (rid, table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
-                )
-            # Refresh auto-number counters to the imported maximum.
-            for field_key in (app.get("tables") or {}).get(table_key) or []:
-                if ((app.get("field_types") or {}).get(table_key) or {}).get(field_key) != "AutoNumber":
-                    continue
-                highest = 0
-                pattern = re.compile(r"^(.*?)(\d+)$")
-                for _, payload in self._load_rows(conn, table_key):
-                    match = pattern.match(value_text(payload.get(field_key)).strip())
-                    if match:
-                        highest = max(highest, int(match.group(2)))
-                conn.execute(
-                    "INSERT INTO counters(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
-                    (table_key + ":" + field_key, highest),
-                )
-            return len(rows)
+            return self._insert_table_rows(conn, app, table_key, rows, _now())
 
         return self._run(work)
+
+    def replace_tables(self, app_name: str, tables: dict[str, list[dict[str, Any]]]) -> int:
+        """Atomically replace the rows of multiple tables (used by import)."""
+        _, app = self._app(app_name)
+        normalized: dict[str, list[dict[str, Any]]] = {}
+        for name, rows in tables.items():
+            table_key = self._table_key(app, name)
+            normalized[table_key] = list(rows or [])
+
+        def work(conn: sqlite3.Connection) -> int:
+            stamp = _now()
+            total = 0
+            for table_key, rows in normalized.items():
+                total += self._insert_table_rows(conn, app, table_key, rows, stamp)
+            return total
+
+        return self._run(work)
+
+    def pull_tables(self, app_name: str, tables: dict[str, list[tuple[str, dict[str, Any]]]]) -> int:
+        """Atomically replace local rows with remote records, storing remote IDs and baseline hashes."""
+        _, app = self._app(app_name)
+        normalized: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        for name, records in tables.items():
+            table_key = self._table_key(app, name)
+            normalized[table_key] = [(str(remote_id), dict(payload or {}))
+                                     for remote_id, payload in (records or []) if str(remote_id).strip()]
+
+        def work(conn: sqlite3.Connection) -> int:
+            stamp = _now()
+            total = 0
+            for table_key, records in normalized.items():
+                conn.execute("DELETE FROM records WHERE table_key=?", (table_key,))
+                conn.execute("DELETE FROM sync_base WHERE table_key=?", (table_key,))
+                conn.execute("DELETE FROM sync_tombstone WHERE table_key=?", (table_key,))
+                for remote_id, payload in records:
+                    self._fill_auto_serials(conn, app, table_key, payload)
+                    conn.execute(
+                        "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
+                        "VALUES(?,?,?,?,?,?)",
+                        (uuid.uuid4().hex[:16], table_key, remote_id,
+                         json.dumps(payload, ensure_ascii=False), stamp, stamp),
+                    )
+                    conn.execute(
+                        "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
+                        "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
+                        (table_key, remote_id, payload_hash(payload), stamp),
+                    )
+                    total += 1
+                self._refresh_auto_counters(conn, app, table_key)
+            return total
+
+        return self._run(work)
+
+    # ---- bidirectional sync helpers (push: local -> remote)
+
+    def sync_state(self, app_name: str, table_name: str) -> dict[str, Any]:
+        """Local rows with remote IDs plus the last-synced hash baseline and local delete markers."""
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+        conn = self._connect()
+        try:
+            local: list[dict[str, Any]] = []
+            for row in conn.execute(
+                    "SELECT rid, remote_id, payload FROM records WHERE table_key=? ORDER BY seq", (table_key,)).fetchall():
+                try:
+                    payload = json.loads(row["payload"])
+                except (ValueError, TypeError):
+                    payload = {}
+                local.append({
+                    "rid": str(row["rid"]),
+                    "remote_id": str(row["remote_id"] or "").strip(),
+                    "payload": payload if isinstance(payload, dict) else {},
+                })
+            base = {str(row["remote_id"]): str(row["hash"])
+                    for row in conn.execute("SELECT remote_id, hash FROM sync_base WHERE table_key=?", (table_key,))}
+            tombstones = {str(row["remote_id"]): str(row["deleted_at"])
+                          for row in conn.execute(
+                              "SELECT remote_id, deleted_at FROM sync_tombstone WHERE table_key=?", (table_key,))}
+        finally:
+            conn.close()
+        return {"table": table_key, "local": local, "base": base, "tombstones": tombstones}
+
+    def upsert_base(self, app_name: str, table_name: str, remote_id: str, hash_value: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
+                (table_key, str(remote_id), str(hash_value), _now()),
+            )
+
+        self._run(work)
+
+    def delete_base(self, app_name: str, table_name: str, remote_id: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute("DELETE FROM sync_base WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+
+        self._run(work)
+
+    def clear_tombstone(self, app_name: str, table_name: str, remote_id: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+
+        self._run(work)
+
+    def mark_local_remote_id(self, app_name: str, table_name: str, rid: str, remote_id: str,
+                             hash_value: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            stamp = _now()
+            conn.execute("UPDATE records SET remote_id=?, updated_at=? WHERE rid=? AND table_key=?",
+                         (str(remote_id), stamp, str(rid), table_key))
+            conn.execute(
+                "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
+                (table_key, str(remote_id), str(hash_value), stamp),
+            )
+            conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+
+        self._run(work)
+
+    def apply_remote_record(self, app_name: str, table_name: str, remote_id: str,
+                            payload: dict[str, Any]) -> None:
+        """Write a remote record into local storage (remote wins) and update its baseline."""
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+        clean = dict(payload or {})
+
+        def work(conn: sqlite3.Connection) -> None:
+            stamp = _now()
+            encoded = json.dumps(clean, ensure_ascii=False)
+            existing = conn.execute(
+                "SELECT rid FROM records WHERE table_key=? AND remote_id=? ORDER BY seq LIMIT 1",
+                (table_key, str(remote_id)),
+            ).fetchone()
+            if existing:
+                conn.execute("UPDATE records SET payload=?, updated_at=? WHERE rid=?",
+                             (encoded, stamp, existing["rid"]))
+            else:
+                conn.execute(
+                    "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
+                    "VALUES(?,?,?,?,?,?)",
+                    (uuid.uuid4().hex[:16], table_key, str(remote_id), encoded, stamp, stamp),
+                )
+            conn.execute(
+                "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
+                (table_key, str(remote_id), payload_hash(clean), stamp),
+            )
+            conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+
+        self._run(work)
+
+    def delete_local_by_remote(self, app_name: str, table_name: str, remote_id: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute("DELETE FROM records WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+            conn.execute("DELETE FROM sync_base WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+            conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+
+        self._run(work)
+
+    def delete_remote_mapping(self, app_name: str, table_name: str, remote_id: str) -> None:
+        """Forget a remote record's baseline and delete marker after a successful remote delete."""
+        self.delete_local_by_remote(app_name, table_name, remote_id)
+
+    def refresh_auto_counters(self, app_name: str, table_name: str) -> None:
+        _, app = self._app(app_name)
+        table_key = self._table_key(app, table_name)
+
+        def work(conn: sqlite3.Connection) -> None:
+            self._refresh_auto_counters(conn, app, table_key)
+
+        self._run(work)
 
     # ---- read-only database browsing (config page Database tab)
 

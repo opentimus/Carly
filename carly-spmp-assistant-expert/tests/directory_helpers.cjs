@@ -12,7 +12,7 @@ module.exports=function directory(page){
     'print(render_html(data,str(b.TEMPLATES[k])))'
   ].join('\n'),page],{cwd:path.resolve(__dirname,'../skills/timus-app-data/scripts'),encoding:'utf8'});
   const elements={}, requests=[];
-  const node=id=>elements[id]??={classList:{toggle(){}},value:'',addEventListener(){}};
+  const node=id=>elements[id]??={classList:{toggle(){},add(){},remove(){},contains(){return false;}},value:'',textContent:'',innerHTML:'',addEventListener(){},setAttribute(){},focus(){},querySelector(){return null;}};
   const context=vm.createContext({URLSearchParams,location:{search:''},window:{__TIMUS_LOCAL__:true},
     document:{getElementById:node,querySelector:()=>null,addEventListener(){}},
     fetch:async(url,options)=>{
