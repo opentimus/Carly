@@ -9,7 +9,7 @@ for (const [skill, port, count] of [
   ['manage-cash-flow',47834,3],
   ['analyze-business',47835,3],
 ]) {
-  test(skill+' 同源首屏及分页', async () => {
+  test(skill+' same-origin first screen and pagination', async () => {
     const html = render(skill);
     const js = html.split('<script>').pop().split('</script>')[0];
     const requests = [], elements = new Map();

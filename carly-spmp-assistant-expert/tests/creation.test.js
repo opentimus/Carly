@@ -18,13 +18,13 @@ const ctx = vm.createContext({
   }
 });
 vm.runInContext(source+'\ndrawRows=()=>{};drafts={unit:"1",manual:[]};',ctx);
-test("成员限定当前组织，同名不自动匹配",()=>{
+test("Members are limited to the current organization and duplicate names are not auto-matched",()=>{
   assert.equal(ctx.resolveMember("甲"),"a");
   people.push({unitId:"1",label:"甲",value:"c"});
   assert.equal(ctx.resolveMember("甲"),"");
   people.pop();
 });
-test("校验内容、跨组负责人、估点和状态",()=>{
+test("Validates content, cross-group owners, story points and status",()=>{
   const row = ctx.newRow("工作","a");
   const fields=()=>ctx.creationFields(row,"组",ctx.groupMembers());
   row.points="1.005";
@@ -39,7 +39,7 @@ test("校验内容、跨组负责人、估点和状态",()=>{
   row.task="错误#";
   assert.throws(fields);
 });
-test("防重复提交，成功项移除，异常项保留且不重试",async()=>{
+test("Prevents duplicate submission, removes succeeded items and keeps failed ones without retry",async()=>{
   const rows=vm.runInContext('drafts.manual=[newRow("通过","a"),newRow("失败","a")]',ctx);
   await Promise.all([ctx.submitDrafts(),ctx.submitDrafts()]);
   assert.equal(calls.length,2);

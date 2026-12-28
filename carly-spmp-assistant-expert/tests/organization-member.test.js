@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const directory = require('./directory_helpers.cjs');
 
-test('同组织去重、多组织归属、筛选与调动保留成员编号',()=>{
+test('Deduplicates within an organization, supports multiple memberships, filters, and keeps member IDs on transfer',()=>{
   const {run}=directory("members");
   run('people.set("p","小林");members=[{person:"p",unit:"A",id:"M1",rid:"r1",role:"测试",type:"外包"}]');
   assert.equal(run('duplicate("A","p")'),true);
@@ -12,7 +12,7 @@ test('同组织去重、多组织归属、筛选与调动保留成员编号',()=
   assert.deepEqual(JSON.parse(run('JSON.stringify(memberFields("B","p","测试","外包",members[0]))')),
     [{name:"sys.member.unit_id",value:[{text:"B",type:"text"}]}]);
 });
-test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
+test('Editing a member keeps the original organization while new members can choose one',async()=>{
   const {run,node,requests}=directory("members");
   run(`
     units=[{id:"A",name:"一组"},{id:"B",name:"二组"}];
@@ -36,7 +36,7 @@ test('编辑成员固定原组织，新增成员仍可选择组织',async()=>{
   run('editMember(null)');
   assert.match(run('fieldsHtml'),/Organization<select id="org"/);
 });
-test('批量逐人提交，遇到失败停止，不重复写入',async()=>{
+test('Batch submission runs one person at a time, stops on failure and avoids duplicate writes',async()=>{
   const {run,requests}=directory("members");
   run('const original=write;write=(...args)=>args[3][0].value[0].id==="p2"?Promise.reject(Error("write result unknown")):original(...args)');
   const result=await run('addPeople("A",["p1","p2","p3"],"测试","正式")');

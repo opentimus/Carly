@@ -35,7 +35,7 @@ function page(fetch, local = true) {
   return runInNewContext(script.replace(/reloadAll\(\);\s*$/, "({reloadAll, route, location, openNewProject, openEditProject, openAddPricing, openEditPricing, confirm:()=>MODAL_OK(), createProject, saveProject, saveNewPrices, savePriceEdit, setProjectStatus, toggleStatusMenu, elements:document, ADD_PATH, EDIT_PATH, list:()=>({customers,projects,units,prices})})"), context);
 }
 
-test("项目列表按客户列卡片，编辑只提交变更字段", async () => {
+test("Project list groups cards by customer and edits submit only changed fields", async () => {
   const writes = [];
   const db = {
     customers: [{id: "C1", cid: "C1", name: "客户甲", contact: "", status: ""}, {id: "C2", cid: "C2", name: "客户乙", contact: "", status: ""}],
@@ -66,7 +66,7 @@ test("项目列表按客户列卡片，编辑只提交变更字段", async () =>
   assert.equal(writes[0].tableName, "projects");
 });
 
-test("新建项目校验关联，保存后回查项目 ID 并进入详情", async () => {
+test("Creating a project validates links, reloads the project ID and opens details", async () => {
   const db = {customers: [{id: "C1", cid: "C1", name: "客户甲"}], units: [{id: "U1", uid: "U1", name: "TIMUS"}], projects: [], prices: [{id: "PR1", "S.项目ID": "P1", "S.计费项ID": "TJF-400", "S.计费项": "产品开发-开发服务", "S.计费子项": "设计", "S.单价": 100}]};
   let adds = 0;
   const app = page(async (url, {body}) => {
@@ -94,7 +94,7 @@ test("新建项目校验关联，保存后回查项目 ID 并进入详情", asyn
   assert.equal(adds, 1);
 });
 
-test("项目详情支持新增多条定价和编辑定价，仅提交允许字段", async () => {
+test("Project details add and edit multiple pricing rows, submitting only allowed fields", async () => {
   const writes = [];
   let pricing = [{id: "PR1", "S.项目ID": "P1", "S.计费项ID": "TJF-400", "S.计费项": "产品开发-开发服务", "S.计费子项": "设计", "S.单价": 100}];
   const app = page(async (url, {body}) => {
@@ -134,7 +134,7 @@ test("项目详情支持新增多条定价和编辑定价，仅提交允许字�
 
 
 
-test("项目状态筛选与关键词搜索组合生效", () => {
+test("Project status filter combines with keyword search", () => {
   const source = readFileSync(__dirname + "/../skills/manage-project/assets/app.js", "utf8");
   assert.match(source, /projectStatusFilters\.addEventListener\("click"/);
   assert.match(source, /selectedProjectStatus \|\| p\.status === selectedProjectStatus/);
@@ -143,7 +143,7 @@ test("项目状态筛选与关键词搜索组合生效", () => {
   for (const label of ["All", "Not started", "In progress", "Closed"]) assert.match(tpl, new RegExp(`data-status="[^"]*"[^>]*>${label}`));
 });
 
-test("卡片状态标签可切换并只提交状态字段", async () => {
+test("Card status labels can be switched and submit only the status field", async () => {
   const writes = [];
   let status = "已结束";
   const app = page(async (url, {body}) => {

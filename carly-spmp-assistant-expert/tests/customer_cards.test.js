@@ -33,7 +33,7 @@ function page(fetch, local=false, channelPage=false){
   return runInNewContext(script.replace(/reload\(\);\s*$/, "({reload, route, location, openEditCustomer, openNewCustomer, confirm:()=>MODAL_OK(), addCustomer, saveChannel, currentChannel, openAddProject, saveStep1, openPricingStep, saveStep2, openLedgerStep, saveStepLedger, commitDraft, advancePrice, saveProject, elements:document, apiPost, ADD_PATH, PAGE_PATH})"), context);
 }
 
-test("归属、未归属和单表刷新", async () => {
+test("Owned and unowned customers and single-table refresh", async () => {
   const calls = [];
   const db = {customers:[{name:"甲",id:"1"}], projects:[{name:"A",owner:"1",status:"进行中"},{name:"B",owner:"2"}]};
   const app = page(async (_, {body}) => {
@@ -61,7 +61,7 @@ test("归属、未归属和单表刷新", async () => {
   assert.equal(calls.length, 4);
 });
 
-test("断线仅查询切换线路", async () => {
+test("Queries switch relay routes after a disconnect", async () => {
   const calls = [];
   const app = page(async url => { calls.push(url); throw Error("offline"); });
   await assert.rejects(app.apiPost(app.ADD_PATH, {}), /result unknown/);
@@ -70,7 +70,7 @@ test("断线仅查询切换线路", async () => {
   assert.equal(calls.length, 3);
 });
 
-test("本机页面签约：分步录入不写库，最后一次性提交，编辑只提交变更字段", async () => {
+test("Local project creation collects steps without writing, submits once at the end, and edits submit only changed fields", async () => {
   const writes = [];
   const projects = [];
   const app = page(async (url, {headers, body}) => {
@@ -118,7 +118,7 @@ test("本机页面签约：分步录入不写库，最后一次性提交，编�
   assert.deepEqual(writes[2], {id:"r1",payloadFieldList:[{name:"status",value:"已结束"}]});
 });
 
-test("渠道详情按 ID 筛选，新增自动关联，渠道改名仅提交名称", async () => {
+test("Channel details filter by ID, new customers link automatically, and channel renames submit only the name", async () => {
   const db = {
     channels:[{name:"渠道甲",id:"A"}],
     customers:[{name:"客户一",id:"1",link:"A"},{name:"客户二",id:"2",link:"B"},{name:"客户三",id:"3",link:"A"}]
@@ -172,7 +172,7 @@ test("渠道详情按 ID 筛选，新增自动关联，渠道改名仅提交名�
   assert.deepEqual(writes[1], {id:"rA",payloadFieldList:[{name:"name",value:[{text:"新名称",type:"text"}]}]});
 });
 
-test("客户管理拒绝空渠道和不存在的渠道", async () => {
+test("Customer management rejects empty and missing channels", async () => {
   const app = page(async () => assert.fail("不应写入"));
   for(const id of ["","missing"]) assert.equal(await app.addCustomer("甲","",id),false);
 });
@@ -182,7 +182,7 @@ function priceLine(value, amount){
   return {dataset:{},querySelectorAll:()=>inputs};
 }
 
-test("签约一次性提交：回查不到项目编号时停止，不写定价", async()=>{
+test("One-shot project creation stops before pricing when the project ID cannot be read back", async()=>{
   const prices=[];
   let adds=0;
   const app=page(async(url,{body})=>{
@@ -214,7 +214,7 @@ test("签约一次性提交：回查不到项目编号时停止，不写定价",
   assert.equal(prices.length,0);
 });
 
-test("客户状态与搜索交集，切回全部保留搜索",()=>{
+test("Customer status and search intersect, and returning to All keeps the search",()=>{
   const el=page(()=>{}).elements.getElementById;
   const cards=["公海","正常","对接中",""].map((status,i)=>{
     const card={dataset:{status},searchTerms:[i===1?"乙":"甲"]};
@@ -238,7 +238,7 @@ test("客户状态与搜索交集，切回全部保留搜索",()=>{
   assert.equal(visible().length,4);
 });
 
-test("定价回车从子项进入单价，再进入下一行，不提交表单",()=>{
+test("Enter in pricing moves from sub-item to unit price and then to the next row without submitting",()=>{
   const app=page(()=>assert.fail("不应提交"));
   let focused;
   const name={value:"实施",focus(){focused="name";}};
@@ -254,7 +254,7 @@ test("定价回车从子项进入单价，再进入下一行，不提交表单",
 });
 
 
-test("客户卡片状态菜单提供公海、正常、对接中切换，且只写状态字段", () => {
+test("Customer status menu switches between public pool, active and engaging, writing only the status field", () => {
   const source = readFileSync(__dirname + "/../skills/timus-app-data/assets/customer/app.js", "utf8");
   assert.match(source, /data-act="toggle-cust-status"/);
   assert.match(source, /data-act="set-cust-status"/);

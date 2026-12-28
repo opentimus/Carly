@@ -58,7 +58,7 @@ async function fetch(){ throw Error('Unexpected network call'); }
   assert.equal(state.cols.process.items.length, 0);
   const root = state.cols.domain.items[0];
   const jobs = descendantsOf('domain', root).reverse();
-  assert.equal(jobs.length, 4); // 被筛掉的工序细项仍计入删除确认
+  assert.equal(jobs.length, 4); // Filtered-out step items still count toward delete confirmation
   await fillRefOptions(0, DEF('process').fields.find(f => f.type === 'ref'), 'R');
   assert.equal(document.querySelector('[data-field="0"]').value, 'R');
   assert.equal(calls.length, 7);
