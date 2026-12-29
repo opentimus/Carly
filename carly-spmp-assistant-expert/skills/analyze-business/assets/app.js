@@ -68,7 +68,10 @@ async function loadAll(){
         rows.forEach(row=>{
           const map=mapOf(row),cid=textOf(map[f.project_id]).trim();
           if(!cid)return;
-          projectMeta.set(cid,{customer:textOf(map[f.customer]).trim(),name:textOf(map[f.project]).trim(),unit:textOf(map[f.unit]).trim()});
+          const meta={customer:textOf(map[f.customer]).trim(),name:textOf(map[f.project]).trim(),unit:textOf(map[f.unit]).trim()};
+          projectMeta.set(cid,meta);
+          /* Ledger rows link the project by lookup, whose value is the project name rather than the project ID */
+          if(meta.name)projectMeta.set(meta.name,meta);
         });
       }catch(e){/* If reading contracted projects fails, fall back to showing only the project ID */}
     }

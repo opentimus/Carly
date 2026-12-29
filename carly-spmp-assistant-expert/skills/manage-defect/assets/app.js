@@ -9,6 +9,8 @@ const ADD_PATH = "/internal/lowcode/normal/app/table/record/add";
 const F = D.fields || {};
 const T = DATA.task || {};
 const TF = T.fields || {};
+/* Task owner field: the board derives a defect owner from the task it belongs to */
+const TASK_OWNER_FIELD = TF.assignee || "sys.task.assignee";
 const P = DATA.project || {};
 const PF = P.fields || {};
 const STATUSES = Array.isArray(D.statuses) ? D.statuses : ["待启动", "处理中", "已完成", "已验收"];
@@ -47,7 +49,7 @@ function personOf(value){
   const arr = Array.isArray(value) ? value : (value && Array.isArray(value.value) ? value.value : []);
   for(const item of arr){
     if(item && typeof item === "object" && item.id){
-      return {id: String(item.id), name: String(item.name || item.en_name || "")};
+      return {id: String(item.id), name: String(item.name || item.en_name || item.text || "")};
     }
   }
   return {id: "", name: ""};
@@ -91,7 +93,9 @@ function parseTask(row){
   (row.payloadFieldList || []).forEach(f => { if(f && f.name) map[f.name] = f.value; });
   const id = textOf(map[TF.task_id]);
   if(!id) return null;
-  return {id: id, name: textOf(map[TF.task]), project: textOf(map[TF.project])};
+  const owner = personOf(map[TF.assignee || TASK_OWNER_FIELD]);
+  return {id: id, name: textOf(map[TF.task]), project: textOf(map[TF.project]),
+          ownerId: owner.id, ownerName: owner.name};
 }
 
 function parseProjectRow(row){
@@ -122,7 +126,7 @@ async function fetchProjects(){
 async function fetchTasks(){
   if(!T.table_name || !TF.task_id) return [];
   try{
-    const rows = await fetchAll(T, [TF.task_id, TF.task, TF.project]);
+    const rows = await fetchAll(T, [TF.task_id, TF.task, TF.project, TASK_OWNER_FIELD].filter(Boolean));
     const seen = new Set();
     const out = [];
     rows.forEach(row => {
@@ -180,7 +184,6 @@ function render(){
     if(!people.has(value)) people.set(value, {value, label, unassigned: !value, count: 0, cells: new Map()});
     return people.get(value);
   }
-  person("", "Unassigned");
   for(const r of records.values()){
     if(currentProject && r.project !== currentProject) continue;
     const p = person(r.assignee || "", r.assigneeName || "Unassigned");
@@ -267,9 +270,26 @@ function fetchAll(cfg,names){
 function showDefects(rows){
   records.clear();
   tx.clear();
+  /* Owner: keep the defect owner when it matches a member, otherwise take the owner of the linked task */
+  const owners = new Map(tasks.map(t => [String(t.id), t]));
+  const roster = new Map();
+  (memberCache || []).forEach(m => {
+    if(m.id) roster.set("id:" + m.id, m);
+    if(m.name) roster.set("name:" + m.name, m);
+  });
   for(const row of rows){
     const item = parseDefect(row);
-    if(item) records.set(item.id, item);
+    if(!item) continue;
+    const hit = (item.assignee && roster.get("id:" + item.assignee)) ||
+                (item.assigneeName && roster.get("name:" + item.assigneeName));
+    if(hit){
+      item.assignee = hit.id || item.assignee;
+      item.assigneeName = hit.name || item.assigneeName;
+    }else{
+      const task = owners.get(String(item.taskId || ""));
+      if(task && task.ownerId){ item.assignee = task.ownerId; item.assigneeName = task.ownerName; }
+    }
+    records.set(item.id, item);
   }
   render();
   renderCards();
@@ -861,47 +881,49 @@ function renderCards(){
   }
   list.forEach(project => {
     const s = defectStatsOf(project.name);
+    const name = project.name || "Untitled project";
+    const initial = Array.from(String(name).trim())[0] || "?";
     const card = document.createElement("article");
     card.className = "project-card";
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.dataset.pid = projectKey(project);
-    card.setAttribute("aria-label", "View defects of \"" + (project.name || project.id || "Untitled project") + "\"");
+    card.setAttribute("aria-label", "View defects of \"" + name + "\"");
 
     const head = document.createElement("div");
     head.className = "project-head";
+    const avatar = document.createElement("span");
+    avatar.className = "project-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = initial.toUpperCase();
+    head.appendChild(avatar);
+
+    const title = document.createElement("div");
+    title.className = "project-title";
     const h = document.createElement("h3");
-    h.textContent = project.name || "Untitled project";
-    head.appendChild(h);
-    const chip = document.createElement("span");
-    chip.className = "project-chip";
-    chip.dataset.v = project.status || "";
-    chip.textContent = project.status || "Not set";
-    head.appendChild(chip);
-    card.appendChild(head);
+    const nameEl = document.createElement("span");
+    nameEl.className = "project-name";
+    nameEl.textContent = name;
+    h.appendChild(nameEl);
+    const countEl = document.createElement("span");
+    countEl.className = "project-count";
+    countEl.textContent = String(s.count || 0);
+    countEl.setAttribute("aria-label", (s.count || 0) + " defects");
+    h.appendChild(countEl);
+    title.appendChild(h);
 
     const meta = document.createElement("p");
     meta.className = "project-meta";
     meta.textContent = (project.id || "No ID") + " · " + (project.unit || "No delivery unit assigned");
-    card.appendChild(meta);
-
-    const summary = document.createElement("p");
-    summary.className = "project-summary";
-    summary.textContent = s.count > 0 ? (s.count + " defects · " + s.open + " open") : "No defects";
-    card.appendChild(summary);
-
-    const sched = document.createElement("p");
-    sched.className = "project-sched";
-    sched.textContent = s.count > 0
-      ? (s.severe > 0 ? "Level " + LEVELS[0] + " defects: " + s.severe : "None at level " + LEVELS[0])
-      : "Create defects to track them here";
-    card.appendChild(sched);
+    title.appendChild(meta);
+    head.appendChild(title);
+    card.appendChild(head);
 
     const foot = document.createElement("div");
     foot.className = "project-foot";
     const enter = document.createElement("span");
     enter.className = "project-enter";
-    enter.textContent = "View defects →";
+    enter.textContent = "Defects";
     foot.appendChild(enter);
     card.appendChild(foot);
     box.appendChild(card);
@@ -1023,12 +1045,14 @@ function init(){
     return;
   }
   route();
-  Promise.all([loadDefects(), fetchTasks(), fetchProjects()]).then(([, rows, projs]) => {
+  /* Tasks and members first: the board resolves each defect owner against them */
+  Promise.all([fetchTasks(), fetchProjects(), fetchMembers()]).then(([rows, projs]) => {
     tasks = rows;
     contractProjects = projs;
     renderCards();
     route();
     $("btnCreateDefect").disabled = false;
+    return loadDefects();
   });
 }
 

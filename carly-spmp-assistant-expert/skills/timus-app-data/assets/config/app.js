@@ -23,7 +23,6 @@ let STATE = {
   file: DATA.file || "skills/timus-app-data/references/timus-team.yaml",
   remote: Object.assign({}, DATA.remote || {})
 };
-let remoteBusy = false;
 let activeTab = "init";
 let metadataSubtab = "schema";
 let relationFocus = "";
@@ -274,7 +273,6 @@ function renderInit(){
   if($("initTheme")) $("initTheme").value = STATE.config.init.theme;
   const sync = STATE.config.init.sync || {};
   if($("initSyncEnabled")) $("initSyncEnabled").value = sync.enabled === "true" ? "true" : "false";
-  if($("initPushBatch")) $("initPushBatch").value = sync.batch || "50";
   if($("initLocalPrefix")) $("initLocalPrefix").value = sync.local_prefix || "L-";
   $("initItemId").value = billing.id;
   $("initItemName").value = billing.name;
@@ -351,7 +349,7 @@ function renderTableDetail(){
     '<div class="detail-head">' +
       '<div><h2 translate="no">' + esc(table) + '</h2><span class="hint">Table definition, form, languages and options</span></div>' +
     '</div>' +
-    '<div class="section-head"><h3>Form</h3></div>' +
+    '<div class="section-head"><h3>Form fields</h3></div>' +
     '<div class="member-table-wrap lang-table-wrap">' +
       '<table class="member-table lang-table">' + heads +
         '<tbody>' + formRows + '</tbody>' +
@@ -367,64 +365,56 @@ function renderTableDetail(){
     '<div class="enum-groups">' + enumHtml + '</div>';
   applyReadonly();
 }
+/* Access token field: the service only ever returns a masked token, so it is shown as the field value with an eye toggle */
+let tokenMask = "", tokenVisible = true;
+function paintTokenEye(){
+  const eye = $("btnTokenEye"), input = $("remoteToken");
+  if(!eye) return;
+  if(input) input.type = tokenVisible ? "text" : "password";
+  eye.classList.toggle("off", !tokenVisible);
+  eye.setAttribute("aria-pressed", tokenVisible ? "true" : "false");
+  eye.setAttribute("aria-label", tokenVisible ? "Hide token" : "Show token");
+  eye.title = tokenVisible ? "Hide token" : "Show token";
+}
+function bindTokenField(){
+  const eye = $("btnTokenEye"), input = $("remoteToken");
+  if(!eye || !input) return;
+  tokenVisible = true;
+  paintTokenEye();
+  eye.addEventListener("click", () => { tokenVisible = !tokenVisible; paintTokenEye(); input.focus(); });
+  input.addEventListener("focus", () => { if(tokenMask && input.value === tokenMask) input.select(); });
+  input.addEventListener("blur", () => { if(!input.value.trim()) input.value = tokenMask; });
+}
 function renderRemote(){
   const info = STATE.remote || {};
   if($("remoteBase")) $("remoteBase").value = info.base_url || "";
-  if($("remoteToken")){
-    $("remoteToken").value = "";
-    $("remoteToken").placeholder = info.token ? ("saved " + info.token + " — leave blank to keep") : "paste the access token";
+  const tokenInput = $("remoteToken");
+  if(tokenInput){
+    tokenMask = info.token || "";
+    tokenInput.value = tokenMask;
+    tokenInput.placeholder = tokenMask ? "leave blank to keep" : "paste the access token";
+    paintTokenEye();
   }
-  const line = $("remoteState");
-  if(line){
-    line.textContent = info.configured
-      ? ("Connected to " + info.base_url + (info.source === "connector" ? " (from connector install)" : ""))
-      : "Not configured — local only.";
-  }
-  ["btnRemoteSave", "btnRemoteTest"].forEach(id => {
-    const btn = $(id);
-    if(btn) btn.disabled = !LOCAL || remoteBusy;
-  });
+}
+/* Connection lives in data/connection.json, so the header save button writes it together with the config */
+function remoteChanged(){
+  const base = String(($("remoteBase") || {}).value || "").trim();
+  const typed = String(($("remoteToken") || {}).value || "").trim();
+  return base !== String((STATE.remote || {}).base_url || "") || (typed !== "" && typed !== tokenMask);
 }
 async function saveRemote(){
-  if(remoteBusy) return;
   const base = String(($("remoteBase") || {}).value || "").trim();
-  const token = String(($("remoteToken") || {}).value || "").trim();
-  if(!base){ toast("请填写域名，例如 https://example.com", true); return; }
-  remoteBusy = true;
+  const typed = String(($("remoteToken") || {}).value || "").trim();
+  /* The field shows the saved masked token; sending that back would overwrite the real one */
+  const token = typed === tokenMask ? "" : typed;
+  if(!base) throw new Error("请填写域名，例如 https://example.com");
+  const data = await api("./config/remote", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({base_url: base, token: token})
+  });
+  STATE.remote = data.remote || data;
   renderRemote();
-  try{
-    const data = await api("./config/remote", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({base_url: base, token: token})
-    });
-    STATE.remote = data.remote || data;
-    renderRemote();
-    toast("连接设置已保存");
-  }catch(err){
-    toast(err.message || "保存失败", true);
-  }finally{
-    remoteBusy = false;
-    renderRemote();
-  }
-}
-async function testRemote(){
-  if(remoteBusy) return;
-  remoteBusy = true;
-  renderRemote();
-  try{
-    await api("./config/remote/test", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: "{}"
-    }, 30000);
-    toast("连接正常");
-  }catch(err){
-    toast(err.message || "连接失败", true);
-  }finally{
-    remoteBusy = false;
-    renderRemote();
-  }
 }
 function renderAll(){
   normalizeConfig();
@@ -1065,6 +1055,7 @@ async function save(){
   renderHeader();
   showMessage("");
   try{
+    if(remoteChanged()) await saveRemote();
     const out = await api("./config/save", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -1202,6 +1193,7 @@ function removeMember(name){
 }
 
 function bindEvents(){
+  bindTokenField();
   document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => setTab(btn.dataset.tab)));
   document.querySelectorAll(".subtab").forEach(btn => btn.addEventListener("click", () => setMetadataSubtab(btn.dataset.subtab)));
   if($("initSyncEnabled")) $("initSyncEnabled").addEventListener("change", e => {
@@ -1212,13 +1204,6 @@ function bindEvents(){
     showMessage(STATE.config.init.sync.enabled === "true"
       ? "Remote sync switched on; save the config to apply"
       : "Remote sync switched off; save the config to apply");
-  });
-  [["initPushBatch", "batch", 50]].forEach(([id, key, fallback]) => {
-    const el = $(id);
-    if(el) el.addEventListener("input", e => {
-      STATE.config.init.sync[key] = String(clampInt(e.target.value, fallback, key === "batch" ? 1 : 5, key === "batch" ? 200 : 3600));
-      markDirty();
-    });
   });
   if($("initLocalPrefix")) $("initLocalPrefix").addEventListener("input", e => {
     STATE.config.init.sync.local_prefix = String(e.target.value || "").slice(0, 8);
@@ -1253,8 +1238,6 @@ function bindEvents(){
     else if(activeTab === "members") openMemberPop();
     else save();
   });
-  if($("btnRemoteSave")) $("btnRemoteSave").addEventListener("click", saveRemote);
-  if($("btnRemoteTest")) $("btnRemoteTest").addEventListener("click", testRemote);
   if($("toggleRelationForm")) $("toggleRelationForm").addEventListener("click", () => {
     const form = $("relationForm");
     if(form.classList.contains("hidden")){
@@ -1294,10 +1277,6 @@ function bindEvents(){
   if($("relShowAll")) $("relShowAll").addEventListener("change", e => {
     relationShowAll = !!e.target.checked;
     renderRelations();
-  });
-  if($("dbTableSearch")) $("dbTableSearch").addEventListener("input", e => {
-    DB.query = e.target.value;
-    renderDbTableList();
   });
   if($("dbTableList")) $("dbTableList").addEventListener("click", e => {
     const btn = e.target.closest ? e.target.closest("[data-db-table]") : null;

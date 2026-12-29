@@ -137,7 +137,7 @@ test("Channel details filter by ID, new customers link automatically, and channe
   }, true, true);
   await app.reload();
   const el = app.elements.getElementById;
-  assert.match(el("chanGrid").innerHTML, /渠道甲.*2 customers/);
+  assert.match(el("chanGrid").innerHTML, /chan-name">渠道甲<\/span><span class="chan-count">2<\/span>/);
   assert.doesNotMatch(el("chanGrid").innerHTML, /客户一|客户三|No customers/);
   assert.match(el("chanGrid").innerHTML, /data-act="edit-channel" data-cid="A"/);
   app.route();

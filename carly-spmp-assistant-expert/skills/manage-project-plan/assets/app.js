@@ -273,20 +273,16 @@ function findProject(id) {
 /* ---------- Home: project cards ---------- */
 function cardHtml(project) {
   const stats = statsFor(project.id);
-  const scope = stats.planCount
-    ? (stats.minDay != null ? "Planned days " + stats.minDay + "–" + stats.maxDay : "Schedule TBD")
-    : "Schedule TBD";
-  const summary = stats.planCount
-    ? (stats.planCount + " plans · " + stats.milestoneCount + " milestones · " + fmt(stats.totalPoints) + " pts")
-    : "No plans";
+  const name = project.name || "Untitled project";
+  const initial = Array.from(String(name).trim())[0] || "?";
   return '<article class="cust-card plan-card" tabindex="0" role="button" data-pid="' + escapeHtml(project.id) +
-    '" aria-label="View plans of ' + escapeHtml(project.name || project.id) + '">' +
-    '<div class="cust-head"><h3>' + escapeHtml(project.name || "Untitled project") + '</h3></div>' +
+    '" aria-label="View plans of ' + escapeHtml(name) + '">' +
+    '<div class="cust-head"><span class="cust-avatar" aria-hidden="true">' + escapeHtml(initial.toUpperCase()) + '</span>' +
+    '<div class="cust-title"><h3><span class="pc-name">' + escapeHtml(name) + '</span>' +
+    '<span class="pc-count" aria-label="' + stats.planCount + ' plans">' + stats.planCount + '</span></h3>' +
     '<p class="cust-meta">' + escapeHtml(project.id || "No ID") + ' · ' + escapeHtml(project.unit || "No delivery unit assigned") + '</p>' +
-    '<p class="cust-meta">' + escapeHtml(summary) + '</p>' +
-    '<p class="cust-names">' + escapeHtml(scope) + '</p>' +
-    '<div class="cust-foot"><span class="cust-ops"><span class="icon-btn">View details' +
-    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></div>' +
+    '</div></div>' +
+    '<div class="cust-foot"><span class="cust-ops"><span class="icon-btn">Details</span></span></div>' +
     '</article>';
 }
 function compareProjectNoDesc(a, b) {

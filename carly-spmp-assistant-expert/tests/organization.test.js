@@ -6,6 +6,8 @@ test('Organization names are deduplicated, cards navigate and non-empty organiza
   const {run,node,requests}=directory("organization");
   run('units=[{id:"A +",rid:"r",name:"<研发>",owner:"u",note:"备注"}];members=[{person:"u",unit:"A +"}];render()');
   assert.match(node("cards").innerHTML,/data-unit="A \+"/);
+  assert.match(node("cards").innerHTML,/class="org-name">&lt;研发&gt;<\/span><span class="org-count">1<\/span>/);
+  assert.doesNotMatch(node("cards").innerHTML,/<dt>Owner<\/dt>|<dt>Note<\/dt>/);
   assert.doesNotMatch(node("cards").innerHTML,/members\//);
   run('openUnitMembers({dataset:{unit:"A +"}})');
   assert.match(node("rows").innerHTML,/data-action="edit"/);

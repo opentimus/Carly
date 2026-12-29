@@ -83,25 +83,13 @@ __STYLE_CSS__</style>
             <label for="remoteToken">Access token</label>
             <p>Stored in <code>data/connection.json</code> with mode 600 and never written to the semantic pack or any page; blank keeps the current token.</p>
           </div>
-          <div class="setting-control"><input id="remoteToken" type="password" autocomplete="new-password" placeholder="leave blank to keep"></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-copy">
-            <label>Connection</label>
-            <p id="remoteState">Not configured — local only.</p>
+          <div class="setting-control token-control">
+            <input id="remoteToken" type="text" autocomplete="new-password" placeholder="leave blank to keep">
+            <button type="button" class="token-eye" id="btnTokenEye" aria-label="Hide token" aria-pressed="true" title="Hide token">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.8 10S4.8 5 10 5s8.2 5 8.2 5-3 5-8.2 5S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.5"/></svg>
+              <svg class="slash" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 3.2l13.6 13.6"/></svg>
+            </button>
           </div>
-          <div class="setting-control">
-            <button type="button" class="ghost" id="btnRemoteSave">Save connection</button>
-            <button type="button" class="ghost" id="btnRemoteTest">Test connection</button>
-          </div>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-copy">
-            <label for="initPushBatch">Push batch</label>
-            <p>Records sent per queue drain; 1-200.</p>
-          </div>
-          <div class="setting-control"><input id="initPushBatch" type="number" min="1" max="200" step="1" autocomplete="off" placeholder="50"></div>
         </div>
         <div class="setting-row">
           <div class="setting-copy">
@@ -136,7 +124,7 @@ __STYLE_CSS__</style>
       </nav>
       <div id="metaSchema" class="table-layout">
         <aside class="table-side">
-          <div class="group-head"><h2>Tables</h2></div>
+          <div class="group-head"><h2>Data tables</h2></div>
           <input id="tableSearch" class="search" type="search" placeholder="Search table name" aria-label="Search tables">
           <div id="tableList" class="table-list"></div>
         </aside>
@@ -172,8 +160,7 @@ __STYLE_CSS__</style>
       <p id="dbStatus" class="db-status"></p>
       <div class="table-layout db-layout">
         <aside class="table-side">
-          <div class="group-head"><h2>Tables</h2></div>
-          <input id="dbTableSearch" class="search" type="search" placeholder="Search table name" aria-label="Search tables">
+          <div class="group-head"><h2>Data tables</h2></div>
           <div id="dbTableList" class="table-list"></div>
         </aside>
         <section class="table-detail db-detail">

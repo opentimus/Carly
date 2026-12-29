@@ -57,10 +57,18 @@ function checkBoard(){
   });
   const task = parseTask({id: "t1", payloadFieldList: [
     {name: "sys.task.task_id", value: "T01"}, {name: "sys.task.task", value: [{text: "检查"}]},
-    {name: "sys.task.project", value: [{text: "甲"}]}
+    {name: "sys.task.project", value: [{text: "甲"}]},
+    {name: "sys.task.assignee", value: [{id: "u-bar", name: "Barry"}]}
   ]});
-  assert.deepEqual(task, {id: "T01", name: "检查", project: "甲"});
+  assert.deepEqual(task, {id: "T01", name: "检查", project: "甲", ownerId: "u-bar", ownerName: "Barry"});
   tasks = [task, {id:"T02", project:"乙"}, {id:"T03", project:""}];
+  /* A defect without its own assignee inherits the owner of the task it belongs to */
+  showDefects([{id: "9", payloadFieldList: [
+    {name: F.project, value: "甲"}, {name: F.status, value: "待启动"},
+    {name: F.task_id, value: [{text: "T01"}]}, {name: F.bug, value: "<标题>"}
+  ]}]);
+  assert.equal(records.get("9").assignee, "u-bar");
+  assert.equal(records.get("9").assigneeName, "Barry");
   /* Create dialog: left list filters tasks by current project; clicking a task appends a row, and one round can span several tasks */
   currentProject = "甲";
   createTask = "";

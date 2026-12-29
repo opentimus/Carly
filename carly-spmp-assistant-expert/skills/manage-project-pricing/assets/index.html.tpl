@@ -50,14 +50,7 @@ __STYLE_CSS__</style>
       </div>
     </div>
   </header>
-  <div class="detail-summary" id="detailSummary"></div>
-  <section class="detail-section">
-    <div class="detail-head">
-      <div>
-        <h2>Pricing standard details</h2>
-        <p class="hint">Check billing sub-items and unit prices row by row</p>
-      </div>
-    </div>
+  <section class="detail-list">
     <div id="dGroups"></div>
   </section>
 </div>

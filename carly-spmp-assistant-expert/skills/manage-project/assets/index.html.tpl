@@ -36,7 +36,7 @@ __STYLE_CSS__</style>
       </div>
     </div>
     <nav class="tabs" id="tabs">
-      <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="filterCards" aria-label="Search" placeholder="Search project, customer or delivery unit"></label>
+      <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="filterCards" aria-label="Search" placeholder="Search project name"></label>
     </nav>
   </header>
 

@@ -48,10 +48,10 @@ __STYLE_CSS__</style>
       </div>
       <div id="rows"></div>
       <div id="empty" class="empty hidden">No plan for this project yet — click "+ Add milestone" below to add milestones and tasks, or use "Import plan" to bring in step items.</div>
-      <div class="grid-foot">
-        <button id="addMilestone" type="button" class="grid-add hidden" title="Add milestone and tasks">+ Add milestone</button>
-        <label class="grid-only-pending" title="Hide issued plans"><input type="checkbox" id="onlyPending"> Only not issued</label>
-      </div>
+    </div>
+    <div class="grid-foot">
+      <button id="addMilestone" type="button" class="grid-add hidden" title="Add milestone and tasks">+ Add milestone</button>
+      <label class="grid-only-pending" title="Hide issued plans"><input type="checkbox" id="onlyPending"> Only not issued</label>
     </div>
   </section>
 </div>

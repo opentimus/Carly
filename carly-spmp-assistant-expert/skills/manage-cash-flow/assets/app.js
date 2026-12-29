@@ -123,8 +123,7 @@ function render(){
         +'</div>'
       :'';
     cards.push('<div class="card" data-card="'+esc(cid)+'">'
-      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+list.length+' details</span>'
-      +'<button class="open-detail" aria-label="View details for '+esc(cid)+'">View details<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4l4 4-4 4"/></svg></button></div>'
+      +'<div class="card-top"><span class="cid">'+esc(cid)+'</span><span class="cnum">'+list.length+' details</span></div>'
       +metaHtml
       +'<div class="amounts">'
       +'<div class="cblock"><div class="amount-row"><span class="clabel">Receivable<small>'+rr.length+' entries</small></span><b class="cval">'+money0(a.amt)+'</b></div>'

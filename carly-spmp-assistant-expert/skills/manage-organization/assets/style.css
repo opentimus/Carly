@@ -1,27 +1,38 @@
 __DIRECTORY_CSS__
 header .buttons{margin-left:auto}
 #search{
-  padding-left:36px;border-radius:11px;
+  height:36px;padding:0 12px 0 36px;border-radius:11px;font-size:13px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239d9d9d' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:12px center;background-size:16px;
+  transition:border-color .16s;
 }
+#search:hover{border-color:var(--line-strong)}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(306px,100%),1fr));gap:12px}
-article{border:1px solid var(--line);border-radius:var(--r-card);padding:17px;background:var(--card);display:flex;flex-direction:column;gap:13px;min-width:0;transition:border-color var(--t)}
-article:hover{border-color:var(--line-strong)}
+article{border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:72px;min-width:0;position:relative;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card) 94%,var(--text) 3%),var(--card));
+  box-shadow:0 1px 2px #0002;display:flex;flex-direction:column;transition:border-color var(--t),box-shadow .16s,transform .16s}
+article:hover{border-color:var(--line-strong);box-shadow:0 6px 18px #0003;transform:translateY(-1px)}
 article:target,.selected{outline:1px solid var(--muted)}
-article h2{font-size:15px;font-weight:600;overflow-wrap:anywhere}
-article .person{flex:1;min-width:0}
-.head{display:flex;justify-content:space-between;gap:8px}
-dl{margin:0;display:grid;grid-template-columns:65px 1fr;gap:6px 8px;font-size:13px}
-dt{color:var(--hint)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
-.foot{border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+article .head{align-items:flex-start;gap:9px;padding-right:60px}
+article .person{align-items:flex-start;gap:9px}
+article .avatar{width:28px;height:28px;border-radius:9px;background:var(--surface-2);color:var(--muted);
+  font-size:12.5px;font-weight:650;line-height:1;user-select:none}
+.ident{flex:1;min-width:0}
+article h2{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 2px;font-size:14.5px;font-weight:650;
+  line-height:1.3;letter-spacing:-.01em}
+.org-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.org-count{flex:none;font-size:11.5px;font-weight:600;color:var(--hint);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:16px;font-variant-numeric:tabular-nums}
+article small{display:block;font-size:12px;line-height:1.5;color:var(--hint);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot{position:absolute;top:50%;right:8px;transform:translateY(-50%);margin:0;padding:0;border:0;display:flex;justify-content:flex-end}
 article[data-rid]{cursor:pointer}
-.foot .edit-org{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 8px;color:var(--muted);font-size:12px;line-height:1.4;font-weight:400;font-family:inherit;background:transparent;text-decoration:none;cursor:pointer;transition:background var(--t),border-color var(--t),color var(--t)}
+.foot .edit-org{display:inline-flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:999px;padding:3px 7px;color:var(--hint);font-size:11.5px;line-height:1.4;font-weight:400;font-family:inherit;background:transparent;text-decoration:none;cursor:pointer;transition:background var(--t),border-color var(--t),color var(--t)}
 .foot .edit-org svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.foot .edit-org:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
+.foot .edit-org:hover{background:var(--surface-2);border-color:var(--line);color:var(--text)}
 
 /* New organization: button text not bold; expands inline form below on click */
-#add,#addMember{font-weight:400}
+#add,#addMember{font-weight:400;border-radius:var(--r-pill)}
 .inline-panel{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .inline-panel .inline-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .inline-panel .inline-head h2{font-size:15px;font-weight:600}

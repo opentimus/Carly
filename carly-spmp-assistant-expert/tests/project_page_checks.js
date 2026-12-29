@@ -156,8 +156,11 @@ if (CONF.taskTable) {
   assert.deepEqual(
     [{id:"TPJ-001"},{id:"TPJ-053"},{id:"TPJ-120"},{id:"TPJ-052"}].sort(compareProjectNoDesc).map(p => p.id),
     ["TPJ-120","TPJ-053","TPJ-052","TPJ-001"]);
-  assert.ok(cards.includes("No plans"));
-  assert.ok(cardHtml({id:"B", name:"项目B", unit:"U"}).includes("No plans"));
+  const bCard = cardHtml({id:"B", name:"项目B", unit:"U"});
+  assert.ok(bCard.includes('<span class="pc-count"'), "card shows the plan count pill");
+  assert.ok(bCard.includes(">0</span>"), "card shows 0 plans");
+  assert.ok(bCard.includes("项目B"));
+  assert.ok(!bCard.includes("milestones") && !bCard.includes("Planned days"), "card keeps only the plan count");
   currentProject = "A";
   rows = PLANS.A;
   const calls = [];

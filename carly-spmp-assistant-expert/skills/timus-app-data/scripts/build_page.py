@@ -116,7 +116,7 @@ def _defect(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
         },
         "task": {
             "app_name": team, "table_name": TASK,
-            "fields": _fields(pack, TASK, ("task_id", "task", "project")),
+            "fields": _fields(pack, TASK, ("task_id", "task", "project", "assignee")),
             "page_size": 100,
         },
         "project": {

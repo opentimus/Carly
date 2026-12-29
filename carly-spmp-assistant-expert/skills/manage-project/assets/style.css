@@ -49,8 +49,10 @@
     .status-filters button{flex:1;padding:0 5px}
     .tabs .search input{flex:1;min-width:0}
   }
-  .search{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:1px solid var(--line);border-radius:10px;color:var(--hint)}
-  .search:focus-within{border-color:var(--hint)}
+  .search{margin-left:auto;display:flex;align-items:center;gap:9px;padding:0 12px;height:36px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--hint);transition:border-color .16s}
+  .search:hover{border-color:var(--line-strong)}
+  .search:focus-within{border-color:var(--hint);outline:1px solid var(--muted);outline-offset:1px}
+  .search .glyph{width:16px;height:16px}
   .search input{background:transparent;color:var(--text);border:0;outline:none;width:155px;font:inherit;font-size:13px}
   .conn{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--hint);margin-bottom:18px}
   .conn::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--line-strong)}
@@ -521,23 +523,20 @@
   .project-card .cust-head h3{padding-right:0}
 
 /* Project card design aligned with customer management cards */
-  .project-card{padding:15px 15px 12px;border-radius:16px;display:flex;flex-direction:column;
+  .project-card{padding:10px 12px;border-radius:14px;min-height:72px;display:flex;flex-direction:column;
     background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 94%,var(--text) 3%),var(--surface));
     box-shadow:0 1px 2px #0002;transition:border-color .16s,box-shadow .16s,transform .16s}
   .project-card:hover{border-color:var(--line-strong);box-shadow:0 6px 18px #0003;transform:translateY(-1px)}
-  .project-card .cust-head{align-items:flex-start;gap:11px}
-  .project-card .cust-avatar{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;
-    background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:650;line-height:1;user-select:none}
+  .project-card .cust-head{align-items:flex-start;gap:9px;padding-right:60px}
+  .project-card .cust-avatar{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:9px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:650;line-height:1;user-select:none}
   .project-card .cust-title{flex:1;min-width:0}
-  .project-card .cust-title h3{font-size:15px;font-weight:650;line-height:1.35;margin:0 0 4px;letter-spacing:-.01em;
+  .project-card .cust-title h3{font-size:14.5px;font-weight:650;line-height:1.3;margin:0 0 2px;letter-spacing:-.01em;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .project-card .cust-title .cust-meta{margin:0;padding:0;border:0;font-size:12px;font-weight:400;color:var(--hint);
     line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-  .project-card .proj-info{margin:11px 0 0;font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
-  .project-card .cust-names{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted);
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-  .project-card .cust-foot{margin-top:11px;display:flex;justify-content:flex-end}
-  .project-card .cust-ops .icon-btn{border-color:transparent;background:transparent;color:var(--hint);padding:5px 8px;font-size:12px}
+  .project-card .cust-foot{position:absolute;top:8px;right:8px;margin:0;display:flex;justify-content:flex-end}
+  .project-card .cust-ops .icon-btn{border-color:transparent;background:transparent;color:var(--hint);padding:3px 7px;font-size:11.5px}
   .project-card .cust-ops .icon-btn:hover{border-color:var(--line);background:var(--surface2);color:var(--text)}
 
 /* Project edit popover: float above lane cards and open under the Edit button */

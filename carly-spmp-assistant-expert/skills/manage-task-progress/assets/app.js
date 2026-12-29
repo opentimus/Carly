@@ -2494,32 +2494,30 @@ function renderCards(){
   }
   list.forEach(project=>{
     const s=statOf(project.id);
+    const name=project.name||"Untitled project";
+    const initial=Array.from(String(name).trim())[0]||"?";
     const card=document.createElement("article");
     card.className="project-card";card.tabIndex=0;card.setAttribute("role","button");
     card.dataset.pid=project.id||"";
-    card.setAttribute("aria-label",'View progress of "'+(project.name||project.id||"Untitled project")+'"');
+    card.setAttribute("aria-label",'View progress of "'+name+'"');
 
     const head=document.createElement("div");head.className="project-head";
-    const h=document.createElement("h3");h.textContent=project.name||"Untitled project";head.appendChild(h);
-    card.appendChild(head);
+    const avatar=document.createElement("span");avatar.className="project-avatar";avatar.setAttribute("aria-hidden","true");
+    avatar.textContent=initial.toUpperCase();head.appendChild(avatar);
+
+    const title=document.createElement("div");title.className="project-title";
+    const h=document.createElement("h3");
+    const nameEl=document.createElement("span");nameEl.className="project-name";nameEl.textContent=name;h.appendChild(nameEl);
+    const countEl=document.createElement("span");countEl.className="project-count";
+    countEl.textContent=String(s.count||0);countEl.setAttribute("aria-label",(s.count||0)+" tasks");
+    h.appendChild(countEl);title.appendChild(h);
 
     const meta=document.createElement("p");meta.className="project-meta";
-    meta.textContent=(project.id||"No ID")+" · "+(project.unit||"No delivery unit assigned");card.appendChild(meta);
-
-    const summary=document.createElement("p");summary.className="project-summary";
-    summary.textContent=s.count>0
-      ? (s.count+" tasks · "+s.milestones+" milestones · "+Number(s.points||0).toFixed(2)+" pts")
-      : "No tasks";
-    card.appendChild(summary);
-
-    const sched=document.createElement("p");sched.className="project-sched";
-    sched.textContent=(s.minStart||s.maxEnd)
-      ? ("Scheduled "+(s.minStart?s.minStart.slice(5):"—")+" → "+(s.maxEnd?s.maxEnd.slice(5):"—"))
-      : "Schedule TBD";
-    card.appendChild(sched);
+    meta.textContent=(project.id||"No ID")+" · "+(project.unit||"No delivery unit assigned");title.appendChild(meta);
+    head.appendChild(title);card.appendChild(head);
 
     const foot=document.createElement("div");foot.className="project-foot";
-    const enter=document.createElement("span");enter.className="project-enter";enter.textContent="View progress →";foot.appendChild(enter);
+    const enter=document.createElement("span");enter.className="project-enter";enter.textContent="Progress";foot.appendChild(enter);
     card.appendChild(foot);
     box.appendChild(card);
   });

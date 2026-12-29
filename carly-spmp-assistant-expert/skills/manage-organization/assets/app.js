@@ -36,20 +36,22 @@ function render(){
   $("addMember").classList.toggle("hidden", !detail);
   $("addMember").disabled = busy || !unitFor(activeUnitId);
   if(detail){ renderMembers(); return; }
-  badges([["Organization", units.length], ["Member", new Set(members.map(m => m.person).filter(Boolean)).size]]);
+  $("counts").textContent = "Delivery units of each project group";
   const counts = new Map();
   for(const m of members) counts.set(m.unit, (counts.get(m.unit) || 0) + 1);
   const q = $("search").value.trim().toLowerCase();
-  const list = units.filter(u => [u.name, u.id, displayName(u.owner)].join(" ").toLowerCase().includes(q));
+  const list = units.filter(u => String(u.name || "").toLowerCase().includes(q));
   $("cards").innerHTML = list.map(u => {
     const count = counts.get(u.id) || 0;
+    const initial = Array.from(u.name || "O")[0] || "O";
     const editBtn = '<button type="button" class="edit-org" data-edit-org="' + esc(u.rid) + '" title="Edit organization" aria-label="Edit organization">' +
-      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.8l2 2L6 12H4v-2l7.2-7.2z"/></svg>Edit organization</button>';
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.8l2 2L6 12H4v-2l7.2-7.2z"/></svg>Edit</button>';
     return '<article data-rid="' + esc(u.rid) + '" data-unit="' + esc(u.id || "") + '" tabindex="0" class="' + (activeUnitId && activeUnitId === u.id ? "selected" : "") + '">' +
-      '<div class="head"><div class="person"><span class="avatar">' + esc(Array.from(u.name || "O")[0] || "O") + '</span>' +
-      '<div><h2>' + esc(u.name || "Untitled organization") + '</h2><small>' + esc(u.id || "Generating ID") + '</small></div></div></div>' +
-      '<dl><dt>Owner</dt><dd>' + esc(displayName(u.owner)) + '</dd><dt>Note</dt><dd>' + esc(u.note || "—") + '</dd></dl>' +
-      '<div class="foot"><span class="sub">' + count + ' members</span>' + editBtn + '</div></article>';
+      '<div class="head"><div class="person"><span class="avatar">' + esc(initial) + '</span>' +
+      '<div class="ident"><h2><span class="org-name">' + esc(u.name || "Untitled organization") + '</span>' +
+      '<span class="org-count">' + count + '</span></h2>' +
+      '<small>' + esc(u.id || "Generating ID") + ' · ' + esc(displayName(u.owner)) + '</small></div></div></div>' +
+      '<div class="foot">' + editBtn + '</div></article>';
   }).join("") || '<div class="empty">' + (q ? "No matching organization" : "No organizations yet; click \"New organization\" to start.") + '</div>';
 }
 function memberList(){ return members.filter(m => m.unit === activeUnitId); }

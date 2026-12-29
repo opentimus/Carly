@@ -713,11 +713,13 @@ function chanCardHtml(ch){
   return '<article class="chan-card" tabindex="0" data-cid="' + esc(ch.cid) + '">' +
     '<div class="cust-head">' +
       '<span class="chan-mark">' + esc((ch.name || "?").slice(0, 1)) + '</span>' +
-      '<h3>' + esc(ch.name) + '</h3>' +
+      '<div class="cust-title">' +
+        '<h3><span class="chan-name">' + esc(ch.name) + '</span>' +
+          '<span class="chan-count">' + list.length + '</span></h3>' +
+        '<p class="cust-meta">' + esc(ch.cid) +
+          (ch.contact ? ' · ' + esc(ch.contact) : '') + '</p>' +
+      '</div>' +
     '</div>' +
-    '<p class="cust-meta">' + esc(ch.cid) +
-      (ch.contact ? ' · ' + esc(ch.contact) : '') + '</p>' +
-    '<p class="cust-meta">' + list.length + ' customers</p>' +
     (ch.note ? '<p class="chan-names" title="' + esc(ch.note) + '">' + esc(ch.note) + '</p>' : '') +
     '<div class="cust-foot cust-ops">' +
       '<button class="icon-btn" data-act="edit-channel" data-cid="' + esc(ch.cid) + '">' +
@@ -769,7 +771,6 @@ function cardHtml(c, orphan){
           (channel ? ' · ' + esc(channel) : '') + '</p>' +
       '</div>' +
     '</div>' +
-    (c.note && !orphan ? '<p class="cust-names" title="' + esc(c.note) + '">' + esc(c.note) + '</p>' : '') +
     (orphan || channelPage ? '' :
       '<div class="cust-foot">' +
         '<span class="cust-ops">' +
@@ -889,8 +890,12 @@ function route(){
 
   const list = ch ? customersByChannel.get(ch.cid) || [] : customers;
   titleEl.textContent = ch ? ch.name : DATA.title;
-  subEl.textContent = ch ? [ch.cid, ch.contact, list.length + " customers"].filter(Boolean).join(" · ") : "";
-  subEl.classList.toggle("hidden", !ch);
+  subEl.textContent = ch
+    ? [ch.cid, ch.contact, list.length + " customers"].filter(Boolean).join(" · ")
+    : (showChannels
+      ? "How customer source channels are managed"
+      : (showCustomers ? "How customers introduced by source channels are managed" : ""));
+  subEl.classList.toggle("hidden", !subEl.textContent.trim());
   if(showChannels) renderChannels();
   else renderCustomers(list);
   filterCards();

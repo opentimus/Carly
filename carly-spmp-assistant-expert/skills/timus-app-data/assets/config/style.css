@@ -74,6 +74,7 @@ button.danger{color:var(--err)}
 .group-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line-soft);margin-bottom:0}
 .group-head h2{font-size:16px;font-weight:650;letter-spacing:.1px}
 .group-head .hint{font-size:12px;color:var(--hint);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.settings-group > .group-head:not(:first-child){margin-top:26px}
 .hint{font-size:12.5px;color:var(--muted);margin:0}
 .setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px);gap:28px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line-soft)}
 .setting-row:last-child{border-bottom:0}
@@ -81,6 +82,15 @@ button.danger{color:var(--err)}
 .setting-copy label,.setting-copy .row-label{display:block;font-size:14.5px;font-weight:600;color:var(--text);margin-bottom:4px}
 .setting-copy p{margin:0;font-size:13px;line-height:1.55;color:var(--muted);max-width:540px}
 .setting-control{width:100%;justify-self:end}
+.token-control{position:relative}
+.token-control input{padding-right:40px}
+.token-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:28px;height:28px;padding:0;display:grid;place-items:center;
+  border:0;background:none;color:var(--hint);border-radius:8px;transition:color var(--t),background var(--t)}
+.token-eye:hover{color:var(--text);background:var(--surface-2)}
+.token-eye:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+.token-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.token-eye .slash{display:none}
+.token-eye.off .slash{display:block}
 input,select{width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:9px 12px;line-height:1.45;color:var(--text);font:inherit;font-size:13.5px;transition:border-color var(--t),box-shadow var(--t)}
 input[readonly]{opacity:.65;cursor:default}
 input::placeholder{color:var(--hint);opacity:1}

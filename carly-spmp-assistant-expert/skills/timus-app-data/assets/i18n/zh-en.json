@@ -494,6 +494,7 @@
     "枚举选项": "Options",
     "查看成员 →": "View members →",
     "查看明细": "View details",
+    "明细": "Details",
     "查看未验收缺陷": "View open defects",
     "查看缺陷": "View defects",
     "查看详情": "View details",
@@ -1080,6 +1081,10 @@
     [
       "^(\\d+) 个计费项$",
       "{1} billing items"
+    ],
+    [
+      "^(\\d+) 条计划$",
+      "{1} plans"
     ],
     [
       "^查看 (.+) 详情$",

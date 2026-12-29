@@ -191,7 +191,6 @@ function projectCardHtml(p){
         '<p class="cust-meta"><span>' + esc(p.pid || "No ID") + '</span><span> · </span><span>' + esc(customer || "Customer unknown") + '</span></p>' +
       '</div>' +
     '</div>' +
-    (p.note ? '<p class="cust-names" title="' + esc(p.note) + '">' + esc(p.note) + '</p>' : '') +
     '<div class="cust-foot"><span class="cust-ops"><button class="icon-btn" data-act="edit-project" data-pid="' + esc(p.pid) + '">' +
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit</button></span></div></article>';
 }
@@ -208,7 +207,7 @@ function toggleLane(status){
 function renderProjects(){
   const query = ($("filterCards").value || "").trim().toLowerCase();
   const all = projects.filter(p => p.pid).sort(pidDesc);
-  const match = p => !query || [p.name, p.pid, customerName(p.customerId), p.unit || unitName(p.unitId), p.status, p.note].some(v => String(v || "").toLowerCase().includes(query));
+  const match = p => !query || String(p.name || "").toLowerCase().includes(query);
   const statuses = PJ_STATUS.length ? PJ_STATUS.slice() : Array.from(new Set(all.map(p => p.status).filter(Boolean)));
   const groups = new Map(statuses.map(status => [status, []]));
   const others = [];
@@ -303,7 +302,8 @@ function route(){
     renderDetail();
   } else {
     $("pageTitle").textContent = "Project management";
-    $("pageSub").classList.add("hidden");
+    $("pageSub").textContent = "A separate project for each customer";
+    $("pageSub").classList.remove("hidden");
     renderProjects();
   }
 }

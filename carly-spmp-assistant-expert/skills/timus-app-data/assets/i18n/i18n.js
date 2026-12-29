@@ -17,7 +17,7 @@
   var SKIP = { SCRIPT: 1, STYLE: 1, PRE: 1, CODE: 1 };
   /* Short keys are labels ("Cancel", "Active", "Close"); the same word as a project, unit or role
      name is data, so short keys apply only inside controls. */
-  var CONTROL = { BUTTON: 1, LABEL: 1, TH: 1 };
+  var CONTROL = { BUTTON: 1, LABEL: 1, TH: 1, OPTION: 1 };
   var SHORT = [];
   Object.keys(TEXT).forEach(function (key) { if (key.length <= 6) SHORT.push(key); });
   SHORT.sort(function (a, b) { return b.length - a.length; });

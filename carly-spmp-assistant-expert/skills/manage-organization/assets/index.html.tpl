@@ -7,7 +7,7 @@
 __STYLE_CSS__</style>
 </head>
 <body><main>
-<header id="pageHeader"><div><h1>Organization management</h1><div id="counts" class="tags"></div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ New organization</button></div></header>
+<header id="pageHeader"><div><h1>Organization management</h1><div id="counts" class="tags">Delivery units of each project group</div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ New organization</button></div></header>
 <section id="createPanel" class="inline-panel hidden" aria-label="New organization">
 <form id="createForm" novalidate>
 <div class="inline-head"><h2 id="orgPanelTitle">New organization</h2><span class="sub" id="orgPanelSub">Fill in the following; the name is required and unique.</span></div>
@@ -23,7 +23,7 @@ __STYLE_CSS__</style>
 <div id="message" role="status"></div>
 <section id="workspace" inert>
 <div id="orgsView">
-<div class="bar"><input id="search" type="search" placeholder="Search organization name, ID or owner" aria-label="Search organizations"></div>
+<div class="bar"><input id="search" type="search" placeholder="Search organization name" aria-label="Search organizations"></div>
 <div id="cards"></div>
 </div>
 <section id="membersView" class="hidden">

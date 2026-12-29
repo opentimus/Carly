@@ -115,12 +115,12 @@ function render(){
     const rows=contracts.get(cid)||[];
     searchText.set(cid,[cid,projectLabel(cid)].concat(rows.flatMap(r=>[r.bill,r.subject,r.unit])).join(" ").toLowerCase());
     const units=new Set(rows.map(r=>r.unit).filter(Boolean)).size;
-    const bills=new Set(rows.map(r=>r.bid)).size;
+    const initial=Array.from(String(projectLabel(cid)||"?").trim())[0]||"?";
     cards.push('<article class="cust-card" tabindex="0" data-card="'+esc(cid)+'">'+
-      '<div class="cust-head"><h3>'+esc(projectLabel(cid))+'</h3>'+(rows.length?'<span class="chip">'+rows.length+' pricing rows</span>':'<span class="chip plain">Not priced</span>')+'</div>'+
-      '<p class="cust-meta">'+esc(cid)+' · '+bills+' billing items</p>'+
-      '<p class="cust-meta">'+units+' sub-items</p>'+
-      '<div class="cust-foot"><span class="cust-ops"><button type="button" class="icon-btn" data-open="'+esc(cid)+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>View details</button></span></div></article>');
+      '<div class="cust-head"><span class="cust-avatar" aria-hidden="true">'+esc(initial.toUpperCase())+'</span>'+
+      '<div class="cust-title"><h3><span class="pc-name">'+esc(projectLabel(cid))+'</span><span class="pc-count">'+units+'</span></h3>'+
+      '<p class="cust-meta"><span>'+esc(cid)+'</span></p></div></div>'+
+      '<div class="cust-foot"><span class="cust-ops"><button type="button" class="icon-btn" data-open="'+esc(cid)+'">Details</button></span></div></article>');
   });
   $("cards").innerHTML=cards.join("");
   $("empty").textContent=ids.length?"No matching projects · try another keyword":"No signed projects yet · sign projects in Project first";
@@ -131,30 +131,32 @@ function rowSubject(r){const b=billOf(r.bid);return (b&&b.path&&b.path[b.path.le
 function renderDetail(cid){
   activeCid=cid;const rows=contracts.get(cid)||[];
   $("dpCid").textContent=projectLabel(cid);
-  $("dpMeta").innerHTML=[esc(cid),rows.length+" details",new Set(rows.map(r=>r.bid)).size+" billing items"].map(x=>'<span>'+x+'</span>').join('<span> · </span>');
-  $("detailSummary").innerHTML=[["Project ID",cid],["Pricing details",rows.length],["Billing item",new Set(rows.map(r=>r.bid)).size],["Sub item",new Set(rows.map(r=>r.unit).filter(Boolean)).size]]
-    .map(([k,v])=>'<div class="summary-item"><span>'+esc(k)+'</span><strong title="'+esc(v)+'">'+esc(v)+'</strong></div>').join("");
+  $("dpMeta").textContent="A tailored pricing strategy for each linked project";
   // Details: flatten all pricing rows, keep only billing sub-item and unit price
   const shown=rows.slice().sort((a,b)=>String(a.unit||"").localeCompare(String(b.unit||""),"zh"));
   if(editLineId&&!shown.some(r=>r.id===editLineId))editLineId="";
   let body="";
   shown.forEach(r=>{
+    const unit=r.unit||"No billing sub-item";
     if(editLineId===r.id){
-      body+='<tr class="dedit" data-row="'+esc(r.id)+'">';
-      body+='<td><input data-el="unit" placeholder="Sub item" value="'+esc(editLine.unit)+'"></td>';
-      body+='<td><input class="di-price" data-el="price" type="number" min="0.01" step="0.01" value="'+esc(editLine.price)+'"></td>';
-      body+='<td><div class="dedit-act"><button class="btn sm primary" data-el-save>Save</button>'
-        +'<button class="btn sm" data-el-cancel>Cancel</button></div></td></tr>';
+      body+='<article class="cust-card pcard is-editing" data-row="'+esc(r.id)+'">';
+      body+='<div class="pc-edit">';
+      body+='<label class="pc-fld">Sub item<input data-el="unit" placeholder="Sub item" value="'+esc(editLine.unit)+'"></label>';
+      body+='<label class="pc-fld">Unit price<input class="di-price" data-el="price" type="number" min="0.01" step="0.01" value="'+esc(editLine.price)+'"></label>';
+      body+='<div class="dedit-act"><button class="btn sm primary" data-el-save>Save</button>'
+        +'<button class="btn sm" data-el-cancel>Cancel</button></div>'
+        +'</div></article>';
       return;
     }
-    body+='<tr data-row="'+esc(r.id)+'">';
-    body+='<td class="dunit">'+esc(r.unit||"No billing sub-item")+'</td>';
-    body+='<td class="dprice">'+money(r.price)+'</td>';
-    body+='<td><div class="row-act"><button class="btn sm" data-row-edit="'+esc(r.id)+'">Edit</button>'
-      +'</div></td></tr>';
+    body+='<article class="cust-card pcard" data-row="'+esc(r.id)+'">';
+    body+='<div class="cust-head"><span class="cust-avatar" aria-hidden="true">'+esc(Array.from(unit.trim())[0]||"?")+'</span>';
+    body+='<div class="cust-title"><h3><span class="pc-name">'+esc(unit)+'</span></h3>';
+    body+='<p class="cust-meta">'+money(r.price)+'</p></div></div>';
+    body+='<div class="cust-foot"><span class="cust-ops"><button type="button" class="icon-btn" data-row-edit="'+esc(r.id)+'">Edit</button></span></div>';
+    body+='</article>';
   });
   $("dGroups").innerHTML=rows.length
-    ?('<table class="dtable"><thead><tr><th>Sub item</th><th>Unit price</th><th>Actions</th></tr></thead><tbody>'+body+'</tbody></table>')
+    ?('<div class="pcards">'+body+'</div>')
     :'<div class="empty">No pricing details yet · click "+ Add pricing row" at top right to start</div>';
   if(editLineId){const inp=$("dGroups").querySelector('[data-el="unit"]');if(inp)inp.focus();}
 }

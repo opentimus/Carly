@@ -10,7 +10,10 @@ __STYLE_CSS__</style>
 <body>
 <div class="wrap">
   <div class="toolbar">
-    <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9v6m4-6v3m4-3v4"/></svg>Todo board<span id="total"></span></h1>
+    <div class="tb-left">
+      <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9v6m4-6v3m4-3v4"/></svg>Todo board<span id="total"></span></h1>
+      <p class="tb-sub">Execution view of todo tasks across project groups</p>
+    </div>
     <div class="tb-right">
       <span class="conn" id="connBar">Initializing…</span>
       <select class="unit-select" id="unitFilter" aria-label="Filter by organization unit"></select>
