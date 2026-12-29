@@ -1,11 +1,12 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
+const sandbox=require('./sandbox.cjs');
 const html = require('./render_page.cjs')('analyze-business');
 const js=html.split('<script>').pop().split('</script>')[0];
 function run(code){
   return vm.runInNewContext(js.slice(0,js.indexOf('$("drClose").onclick'))+code,
-    {location:{protocol:'http:'},assert});
+    sandbox.context({assert}));
 }
 test('Annual aggregation, direction and reversal corrections',()=>run(`
   year=2026;
@@ -30,8 +31,6 @@ test('Cross-year forecast includes today and excludes overdue, settled and datel
 test('Collection rate precision and shared billing IDs across contracts',()=>run(`
   assert.equal(rate([{amount:86618,paid:86606}]),'99.99%');
   assert.notEqual(rate([{amount:100000,paid:99999}]),'100.00%');
-  const a={cid:'A',bid:'1'},b={cid:'B',bid:'1'};
-  assert.deepEqual(unusedPrices([a,b],[a]),[b]);
 `));
 test('Empty transaction numbers never match and repeated calculations do not double count',()=>run(`
   const records=[{no:"",kind:"应收"},{no:"A",kind:"应收"}];

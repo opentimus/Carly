@@ -21,12 +21,6 @@ __STYLE_CSS__</style>
         <button id="import" type="button" class="cta hidden">Import plan</button>
       </div>
     </div>
-    <div class="badges plan-badges" id="planBadges">
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>Signed projects <b id="badgeProjects" translate="no">—</b></span>
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Existing plans <b id="badgeWithPlans" translate="no">—</b></span>
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Plan count <b id="badgePlans" translate="no">—</b></span>
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>Total points <b id="badgePoints" translate="no">—</b></span>
-    </div>
     <nav class="tabs" id="homeTabs">
       <label class="search project-search">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>

@@ -183,26 +183,12 @@
   .divider{color:var(--hint);font-size:15px}
   .page-sub{font-size:12px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #homeView.hidden,#detailView.hidden,#backBtn.hidden{display:none}
-  .badges{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 16px;background:var(--head);border-radius:15px;padding:16px 0}
-  .badge{display:grid;gap:4px;padding:0 8%;font-size:12px;color:var(--hint)}
-  .badge+.badge{border-left:1px solid var(--line)}
-  .badge b{color:var(--text);font:600 22px/1.25 system-ui;font-variant-numeric:tabular-nums}
   .tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  .status-filters{display:flex;gap:4px;padding:4px;background:var(--head);border-radius:12px}
-  .status-filters button{display:inline-flex;align-items:center;gap:6px;border:0;padding:0 13px;height:30px;border-radius:9px;background:transparent;color:var(--muted);font-weight:500;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
-  .status-filters button::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-soft);flex:none}
-  .status-filters button[data-status="待启动"]::before{background:var(--warn)}
-  .status-filters button[data-status="进行中"]::before{background:var(--blue)}
-  .status-filters button[data-status="已结束"]::before{background:var(--hint)}
-  .status-filters button:hover{color:var(--text);background:var(--accent-soft)}
-  .status-filters button[aria-pressed="true"]{color:var(--text);font-weight:650;box-shadow:inset 0 0 0 1px var(--line-soft)}
-  .status-filters button[data-status=""][aria-pressed="true"]{background:var(--accent);color:var(--bg);box-shadow:none}
-  .status-filters button[data-status=""][aria-pressed="true"]::before{background:currentColor}
   .search{display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border:1px solid var(--line);border-radius:10px;color:var(--hint);background:var(--head)}
   .search:focus-within{border-color:var(--hint)}
   .search input{background:transparent;color:var(--text);border:0;outline:none;width:100%;min-width:0;font:inherit;font-size:13px}
   .search input::placeholder{color:var(--hint)}
-  .project-search{margin-left:auto;width:min(100%,330px)}
+  .project-search{margin-left:auto;width:100%}
   .glyph{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
   .empty-state{grid-column:1/-1;margin:0;padding:36px 20px;border:1px dashed var(--line-soft);border-radius:14px;background:var(--head);text-align:center;color:var(--hint);font-size:13px;line-height:1.7}

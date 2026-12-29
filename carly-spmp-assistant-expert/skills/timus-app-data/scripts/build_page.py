@@ -230,7 +230,6 @@ def main() -> int:
     parser.add_argument("--cred", action="store_true", help="export local credentials; only allowed outside the repository")
     parser.add_argument("--serve", action="store_true", help="return the page URL from the shared service")
     parser.add_argument("--relay-port", type=int, default=47831)
-    parser.add_argument("--no-check", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-cache", action="store_true")
     parser.add_argument("--no-force", action="store_true", help="refuse to overwrite an existing file")
     parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)

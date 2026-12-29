@@ -212,16 +212,6 @@ function buildSubjectIndex(){
     if(!x.code.includes("-")&&x.name&&!l1Codes.includes(x.name))l1Codes.push(x.name);
   });
 }
-function l1NameOf(r){
-  const code=r.code||((billingByFid.get(r.bid)||{}).code)||"";
-  if(!code)return r.subject||"Uncategorized";
-  return nameByCode.get(code.split("-")[0])||code.split("-")[0]||"Uncategorized";
-}
-function l2NameOf(r){
-  if(r.subject)return r.subject;
-  const code=r.code||((billingByFid.get(r.bid)||{}).code)||"";
-  return nameByCode.get(code)||"";
-}
 function renderFilters(mine){
   activeL1="";activeSubj="";
 }

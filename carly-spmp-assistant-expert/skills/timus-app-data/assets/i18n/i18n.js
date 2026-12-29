@@ -15,13 +15,27 @@
   });
   var ATTRS = ["placeholder", "title", "aria-label", "alt", "data-status-label"];
   var SKIP = { SCRIPT: 1, STYLE: 1, PRE: 1, CODE: 1 };
+  /* Short keys are labels ("Cancel", "Active", "Close"); the same word as a project, unit or role
+     name is data, so short keys apply only inside controls. */
+  var CONTROL = { BUTTON: 1, LABEL: 1, TH: 1 };
   var SHORT = [];
   Object.keys(TEXT).forEach(function (key) { if (key.length <= 6) SHORT.push(key); });
   SHORT.sort(function (a, b) { return b.length - a.length; });
   var memo = {};
+  var missed = {};
+  var missedCount = 0;
   var applying = false;
   var DEBUG = /[?&]i18n=debug/.test(location.search);
   var misses = typeof Set === "function" ? new Set() : null;
+
+  function inControl(node) {
+    var el = node.nodeType === 1 ? node : node.parentNode;
+    while (el && el.nodeType === 1) {
+      if (CONTROL[el.tagName]) return true;
+      el = el.parentNode;
+    }
+    return false;
+  }
 
   function blocked(node) {
     var el = node.nodeType === 1 ? node : node.parentNode;
@@ -57,10 +71,13 @@
     memo[text] = out;
     return out;
   }
-  function tr(value) {
+  function tr(value, allowShort) {
     if (!value) return value;
     var key = String(value).trim();
     if (!key) return value;
+    if (key.length <= 6 && !allowShort) return value;
+    /* Most text on a page is data that never matches; remembering it skips 383 regex tests per node. */
+    if (missed[key]) return value;
     var hit = TEXT[key];
     var matched = hit !== undefined;
     if (!matched) {
@@ -68,7 +85,11 @@
         if (PATTERNS[i][0].test(key)) { hit = key.replace(PATTERNS[i][0], PATTERNS[i][1]); matched = true; break; }
       }
     }
-    if (!matched) return value;
+    if (!matched) {
+      missed[key] = 1;
+      if (++missedCount > 4000) { missed = {}; missedCount = 0; }
+      return value;
+    }
     if (lang === "en" && /[\u4e00-\u9fff]/.test(hit)) hit = deep(hit);
     if (hit === key) return value;
     var at = value.indexOf(key);
@@ -81,7 +102,7 @@
       var name = ATTRS[i];
       if (!el.hasAttribute(name)) continue;
       var value = el.getAttribute(name);
-      var next = tr(value);
+      var next = tr(value, true);
       if (next !== value) el.setAttribute(name, next);
     }
   }
@@ -105,7 +126,7 @@
     if (!node) return;
     if (node.nodeType === 3) {
       var value = node.nodeValue;
-      var next = tr(value);
+      var next = tr(value, inControl(node));
       if (next !== value) { node.nodeValue = next; return; }
       var text = String(value || "").trim();
       if (DEBUG && misses && text && /[A-Za-z]/.test(text) && tr(text) === value) misses.add(text);
@@ -147,7 +168,7 @@
       try {
         for (var i = 0; i < records.length; i++) {
           var record = records[i];
-          if (record.type === "characterData") { walk(record.target.parentNode); continue; }
+          if (record.type === "characterData") { walk(record.target); continue; }
           if (record.type === "attributes") { doAttrs(record.target); continue; }
           for (var j = 0; j < record.addedNodes.length; j++) walk(record.addedNodes[j]);
         }

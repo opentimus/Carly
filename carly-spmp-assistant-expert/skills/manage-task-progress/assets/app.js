@@ -46,7 +46,6 @@ let view="gantt";        /* gantt | board */
 
 /* Remember last selected contracted project: only the project ID stored locally, not in token, not written to platform */
 const LS_PROJECT="timus.progress.project";
-function lastProject(){try{return localStorage.getItem(LS_PROJECT)||""}catch(e){return ""}}
 function rememberProject(id){try{if(id)localStorage.setItem(LS_PROJECT,id)}catch(e){}}
 
 function pad(n){return String(n).padStart(2,"0")}
@@ -873,9 +872,6 @@ function bugsOfTask(taskId){
 function openBugsOf(taskId){
   return bugsOfTask(taskId).filter(b=>b.status!==BUG_DONE);
 }
-function bugCountOf(row){
-  return openBugsOf(row.任务ID).length;
-}
 function nextBugStatus(status){
   const i=BUG_FLOW.indexOf(status);
   return BUG_FLOW[(i+1)%BUG_FLOW.length]||BUG_FLOW[0];
@@ -1297,7 +1293,6 @@ function startDrag(event,row,bar,mode){
 
 /* ---------- Edit: edit in place in task detail drawer, no separate dialog ---------- */
 function openEditor(row){openTaskDrawer(row)}
-function closeEditor(){closeTaskDrawer()}
 
 /* Show "Revert / Save" only after estimate points change, on the same line as input */
 function syncPointActions(){
@@ -1413,25 +1408,6 @@ function selectMileGroup(mile,ids){
 
 /* ---------- Inline edit: cell input ----------
    Write one field at a time: send record/edit only after validation passes, payload carries only this column to avoid whole-row overwrite. */
-function planCell(idx,field,val,opt){
-  opt=opt||{};
-  const inp=document.createElement("input");
-  inp.type=opt.type||"text";
-  inp.className="ci "+(opt.cls||"");
-  inp.value=val;
-  if(opt.placeholder)inp.placeholder=opt.placeholder;
-  if(inp.type==="number"){inp.step=opt.step||"1";inp.min=opt.min||"0"}
-  inp.dataset.field=field;
-  inp.title=(field==="第几天开始"||field==="第几天结束")
-    ?"Blank = unscheduled; import uses the day-1 date"
-    :(field==="估点"?"number, up to 2 decimal places":"Edit inline; press Enter or click away to save");
-  inp.addEventListener("keydown",ev=>{
-    if(ev.key==="Enter"){ev.preventDefault();inp.blur()}
-    else if(ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();inp.value=val;inp.blur()}
-  });
-  inp.addEventListener("change",()=>{savePlanField(idx,field,inp.value)});
-  return inp;
-}
 
 /* Plan table timeline: based on max end day of all plans, at least 15 days */
 function planTrackDays(){
@@ -1948,15 +1924,6 @@ function batchReadFile(file){
   reader.readAsArrayBuffer(file);
 }
 
-function openBatchImport(){
-  if(!currentProject){setStatus("Select a signed project first",true);return}
-  batchRows=[];
-  document.getElementById("batchFile").value="";
-  document.getElementById("batchFileName").textContent="No file selected (you can also drop one here)";
-  batchRender();
-  document.getElementById("batchOverlay").classList.remove("hidden");
-  batchSetStatus("");
-}
 function closeBatchImport(){document.getElementById("batchOverlay").classList.add("hidden")}
 
 document.getElementById("batchPick").addEventListener("click",()=>document.getElementById("batchFile").click());
@@ -2031,23 +1998,6 @@ document.getElementById("batchWrite").addEventListener("click",async()=>{
 
 /* ---- Shared edit box for edit / add ---- */
 let planEditingIndex=-1;
-function openPlanEditor(idx,isNew){
-  planEditingIndex=idx;
-  const p=allPlans[idx];if(!p)return;
-  document.getElementById("planEditTitle").textContent=isNew?"New plan":"Edit plan";
-  const saveBtn=document.getElementById("planEditSave");
-  saveBtn.textContent=isNew?"Create":"Save";
-  saveBtn.disabled=false;
-  document.getElementById("pMile").value=p.里程碑||"";
-  document.getElementById("pTask").value=p.任务||"";
-  document.getElementById("pRole").value=p.角色||"";
-  document.getElementById("pPoint").value=Number(p.估点||0).toFixed(2);
-  const a=planDayOf(p.第几天开始),b=planDayOf(p.第几天结束);
-  document.getElementById("pDayStart").value=a==null?"":a;
-  document.getElementById("pDayEnd").value=b==null?"":b;
-  document.getElementById("planEditOverlay").classList.remove("hidden");
-  document.getElementById("pTask").focus();
-}
 function closePlanEditor(){document.getElementById("planEditOverlay").classList.add("hidden");planEditingIndex=-1}
 
 /* Cancel during add: drop this unsaved temp row, do not leave it in the list */
@@ -2251,23 +2201,6 @@ document.getElementById("addTaskSave").addEventListener("click",async()=>{
 });
 
 /* ---- Delete: really delete record, restate then confirm ---- */
-async function removePlan(idx){
-  const p=allPlans[idx];if(!p)return;
-  const label=(p.里程碑?p.里程碑+" / ":"")+(p.任务||"(Untitled)");
-  if(!p.id){allPlans.splice(idx,1);renderPlanTable();setImportStatus('Removed unsaved item "'+label+'"');return}
-  if(CRED_MISSING){setImportStatus("Credentials not loaded — cannot delete platform records",true);return}
-  if(!confirm('Delete "'+label+'"? This cannot be undone.'))return;
-  try{
-    await apiPost(CONF.removePath,{appName:CONF.app,tableName:CONF.planTable,record:{id:p.id}});
-    checkedPlans.delete(planKey(p));
-    allPlans.splice(idx,1);
-    syncPlansBackend();
-    renderPlanTable();
-    setImportStatus('Deleted "'+label+'"');
-  }catch(err){
-    setImportStatus("Delete failed: "+err.message,true);
-  }
-}
 
 /* ---- Import checks: confirm dialog first, pick date for day 1 before writing task progress ---- */
 function openImportDate(){
@@ -2544,24 +2477,9 @@ function compareProjectNoDesc(a,b){
   return String((b&&b.id)||"").localeCompare(String((a&&a.id)||""),"zh-Hans-CN",{numeric:true,sensitivity:"base"});
 }
 function statOf(id){return (DATA.stats&&DATA.stats[id])||{count:0,points:0,milestones:0,minStart:"",maxEnd:""}}
-function computeBadges(){
-  const stats=DATA.stats||{},projects=DATA.projects||[];
-  let withTasks=0,totalTasks=0,totalPoints=0;
-  projects.forEach(p=>{
-    const s=stats[p.id];if(!s)return;
-    if(s.count>0)withTasks++;
-    totalTasks+=s.count||0;totalPoints+=s.points||0;
-  });
-  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
-  set("badgeProjects",String(projects.length));
-  set("badgeWithTasks",String(withTasks));
-  set("badgeTasks",String(totalTasks));
-  set("badgePoints",String(Number(totalPoints.toFixed(2))));
-}
 function renderCards(){
   const box=document.getElementById("projectCards");
   if(!box)return;
-  computeBadges();
   box.textContent="";
   const all=DATA.projects||[];
   const input=document.getElementById("projectSearch");

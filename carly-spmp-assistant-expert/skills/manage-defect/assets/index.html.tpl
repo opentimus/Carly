@@ -20,19 +20,7 @@ __STYLE_CSS__</style>
   <div id="toast" class="hidden"></div>
 
   <section id="homeView">
-    <div class="badges" id="homeBadges">
-      <div class="badge"><span class="badge-label">Signed project</span><b id="badgeProjects">—</b></div>
-      <div class="badge"><span class="badge-label">With defects</span><b id="badgeWithDefects">—</b></div>
-      <div class="badge"><span class="badge-label">Total defects</span><b id="badgeDefects">—</b></div>
-      <div class="badge"><span class="badge-label">Open defects</span><b id="badgeOpen">—</b></div>
-    </div>
     <div class="tabs">
-      <div class="status-filters" id="statusFilters" role="group" aria-label="Project status">
-        <button type="button" data-status="" aria-pressed="true">All</button>
-        <button type="button" data-status="待启动" aria-pressed="false">Not started</button>
-        <button type="button" data-status="进行中" aria-pressed="false">In progress</button>
-        <button type="button" data-status="已结束" aria-pressed="false">Closed</button>
-      </div>
       <label class="search project-search">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>
         <input type="search" id="projectSearch" aria-label="Search projects" placeholder="Search project, ID or delivery unit" autocomplete="off">

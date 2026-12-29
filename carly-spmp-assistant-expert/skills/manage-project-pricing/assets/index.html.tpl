@@ -16,7 +16,6 @@ __STYLE_CSS__</style>
         <p class="sub">Maintain billing items, sub-items and unit prices per signed project</p>
       </div>
     </div>
-    <div class="badges" id="stats"></div>
     <nav class="tabs">
       <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="Search project" placeholder="Search project ID, billing item or sub item"></label>
     </nav>

@@ -35,11 +35,6 @@ __STYLE_CSS__</style>
         </div>
       </div>
     </div>
-    <div class="badges" id="badges">
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>Signed projects <b id="statProjects">—</b></span>
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9M16 4l1 1M20 8l-1-1"/></svg>In progress <b id="statActive">—</b></span>
-      <span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Pricing details <b id="statPrices">—</b></span>
-    </div>
     <nav class="tabs" id="tabs">
       <label class="search project-search"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input type="search" id="filterCards" aria-label="Search" placeholder="Search project, customer or delivery unit"></label>
     </nav>

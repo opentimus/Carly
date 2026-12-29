@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import timus_api
+from pack_lib import value_text
 
 PATH = Path(__file__).resolve()
 APP = "03.SPMP.TIMUS"
@@ -18,7 +19,7 @@ def text(value):
         return value.strip()
     if not isinstance(value, list):
         raise DirectoryError("invalid text field format")
-    return "".join(str(part.get("text", "")) for part in value).strip()
+    return value_text(value).strip()
 
 
 def people(value):
@@ -66,13 +67,6 @@ def authorize(view, operation, data, config):
         if name not in allowed or name in seen or field.get("value") is None:
             raise DirectoryError("duplicate or non-writable fields present")
         seen.add(name)
-
-
-def _app_meta():
-    """Kept for scripts that still map sys keys through the pack; directory reads use SQLite now."""
-    from pack_lib import load_pack
-    pack = load_pack(str(PATH.parent.parent / "references" / "timus-team.yaml"), target_app=APP)
-    return pack["apps"][APP]
 
 
 PACK_PATH = PATH.parent.parent / "references" / "timus-team.yaml"

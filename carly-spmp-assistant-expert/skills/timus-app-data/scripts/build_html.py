@@ -7,6 +7,7 @@ import html
 import json
 import sys
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,16 @@ DEFAULT_TEMPLATE = HERE.parent / "assets" / "app.html.tpl"
 
 def source_map_script() -> str:
     """Inject the sys.* <-> platform name map for client-side translation in exported (non-local) pages."""
+    path = HERE.parent / "references" / "timus-team.yaml"
+    try:
+        return _source_map(path.stat().st_mtime_ns)
+    except OSError:
+        return ""
+
+
+@lru_cache(maxsize=4)
+def _source_map(_stamp: int) -> str:
+    # Keyed by pack mtime so a config save re-reads, while a page render does not reparse the yaml.
     try:
         from pack_lib import load_pack
         pack = load_pack(str(HERE.parent / "references" / "timus-team.yaml"))

@@ -136,7 +136,6 @@ function fSel(id, list, current, placeholder){
 const statusOpts = list => list.map(v => ({v, t:v}));
 const unitOpts = () => units.filter(u => u.uid).map(u => ({v:u.uid, t:u.name}));
 const customerOpts = () => customers.filter(c => c.cid).map(c => ({v:c.cid, t:c.name}));
-const projectStatusOpts = () => statusOpts(PJ_STATUS);
 let MODAL_OK = null, modalTrigger = null;
 function openModal(cfg){
   if(!MODAL_OK) modalTrigger = document.activeElement;
@@ -250,8 +249,10 @@ function renderDetail(){
   $("pricingList").innerHTML = list.length ? list.map(price => '<div class="pricing-row" data-rid="'+esc(price.rid)+'">' +
     '<div class="p-main"><strong>'+esc(price.unit || "Unnamed sub-item")+'</strong><span>'+esc(price.item || PR.itemName || "Billing item")+' · '+esc(price.itemId || PR.itemId || "")+'</span></div>' +
     '<div class="p-price"><b>'+esc(formatMoney(price.price))+'</b><small>Unit price</small></div>' +
+    '<button class="icon-btn" type="button" data-act="edit-pricing" data-rid="'+esc(price.rid)+'" aria-label="Edit pricing details">' +
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit</button>' +
     '</div>').join("") :
-    '<div class="pricing-empty">No pricing details yet — use "+ Add detail" at top right to enter sub items and unit prices.</div>';
+    '<div class="pricing-empty">No pricing details yet — add sub items and unit prices on the Pricing page.</div>';
   return true;
 }
 function formatMoney(v){
@@ -264,7 +265,6 @@ function route(){
     $("viewProjects").classList.add("hidden");
     $("viewDetail").classList.add("hidden");
     $("viewSign").classList.remove("hidden");
-    $("badges").classList.add("hidden");
     $("tabs").classList.add("hidden");
     $("btnBack").classList.toggle("hidden", true);
     setPrimary("", "", false);
@@ -284,7 +284,6 @@ function route(){
   $("viewProjects").classList.toggle("hidden", detail || signing);
   $("viewDetail").classList.toggle("hidden", !detail || signing);
   $("viewSign").classList.toggle("hidden", !signing);
-  $("badges").classList.toggle("hidden", detail || signing);
   $("tabs").classList.toggle("hidden", detail || signing);
   $("btnBack").classList.toggle("hidden", !detail && !signing);
   setPrimary("+ Create project", "add-project", !detail && !signing);
@@ -305,9 +304,6 @@ function route(){
   } else {
     $("pageTitle").textContent = "Project management";
     $("pageSub").classList.add("hidden");
-    $("statProjects").textContent = projects.filter(p => p.pid).length;
-    $("statActive").textContent = projects.filter(p => p.status === ACTIVE_PJ_STATUS).length;
-    $("statPrices").textContent = prices.length;
     renderProjects();
   }
 }
@@ -465,31 +461,10 @@ async function createProject(){
     if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = "Create"; }
   }
 }
-function priceInfoHtml(p){
-  return '<div class="price-context">' +
-    '<div class="pc-item"><span class="pc-label">Project</span><strong>' + esc(p.name) + '</strong>' + (p.pid ? '<span class="pc-id">' + esc(p.pid) + '</span>' : '') + '</div>' +
-    '<div class="pc-item"><span class="pc-label">Linked billing item</span><strong>' + esc(PR.itemName || "Not set") + '</strong>' + (PR.itemId ? '<span class="pc-id">' + esc(PR.itemId) + '</span>' : '') + '</div>' +
-  '</div>';
-}
 function openProject(pid){
   const p=projectOf(pid); if(!p) return;
   location.hash="#project="+encodeURIComponent(pid);
   closeModal();
-}
-async function saveProject(pid){
-  const p=projectOf(pid); if(!p) return false;
-  const name=val("editProjName").trim(), customerId=val("editProjCustomer"), unitId=val("editProjUnit");
-  if(!name || !customerId || !unitId){ toast("Fill in all project details", true); return false; }
-  if(projects.some(x=>x.pid!==pid && x.customerId===customerId && x.name===name)){ toast("A project with the same name already exists for this customer", true); return false; }
-  const patch=[];
-  if(name!==p.name) patch.push({name:PF.project,value:textVal(name)});
-  if(customerId!==p.customerId) patch.push({name:PF.customer_id,value:textVal(customerId)});
-  if(unitId!==p.unitId) patch.push({name:PF.unit_id,value:textVal(unitId)});
-  const note=PF.note?val("editProjNote").trim():"";
-  if(PF.note && note!==(p.note||"")) patch.push({name:PF.note,value:textVal(note)});
-  if(!patch.length){ toast("No changes"); return true; }
-  await submitProjectEdit(pid, patch);
-  return true;
 }
 async function submitProjectEdit(pid, patch){
   const p = projectOf(pid); if(!p || !p.rid) return;
@@ -534,76 +509,6 @@ function openEditPricing(rid){
     fField("Unit price", '<input class="f-in" id="editPriceValue" type="number" min="0" step="any" inputmode="decimal" value="'+esc(price.price)+'" placeholder="0.00">', true),
     onOk:()=>savePriceEdit(price.rid, price.unit, price.price)
   });
-}
-function papRowHtml(){
-  return '<div class="pap-line">' +
-    '<input class="pap-in" placeholder="Sub item" aria-label="Sub item" autocomplete="off">' +
-    '<input class="pap-in pap-num" type="number" min="0" step="any" inputmode="decimal" placeholder="Unit price" aria-label="Unit price">' +
-    '<button type="button" class="pap-del" aria-label="Remove this row" title="Remove this row">×</button>' +
-  '</div>';
-}
-function closePricingAddPop(){
-  const pop = $("pricingAddPop");
-  if(pop) pop.classList.add("hidden");
-}
-function openAddPricing(){
-  const pop = $("pricingAddPop"); if(!pop) return;
-  if(!pop.classList.contains("hidden")){ closePricingAddPop(); return; }
-  const p = projectOf(currentPid()); if(!p) return;
-  closeEditProjPop();
-  $("papInfo").innerHTML = 'Project <b>' + esc(p.name) + '</b> · Billing item ' + esc(PR.itemName || "") + ' · ' + esc(PR.itemId || "");
-  $("papRows").innerHTML = papRowHtml();
-  $("papHint").textContent = "";
-  pop.classList.remove("hidden");
-  setTimeout(() => { const el = $("papRows").querySelector("input"); if(el) el.focus(); }, 0);
-}
-async function saveNewPrices(pid){
-  const rows = Array.from($("papRows").children), hint = $("papHint"), btn = $("papSave");
-  hint.textContent = "";
-  const names = new Set(), lines = [];
-  const existing = new Set(prices.filter(x => x.projectId === pid).map(x => x.unit));
-  for(const row of rows){
-    const [nameInput, priceInput] = row.querySelectorAll("input");
-    const unit = nameInput.value.trim(), priceRaw = priceInput.value.trim(), price = Number(priceRaw);
-    if(!unit && !priceRaw) continue;
-    if(!unit){ hint.textContent = "Fill in the sub-item"; nameInput.focus(); return; }
-    if(names.has(unit) || existing.has(unit)){ hint.textContent = "Sub-item \"" + unit + "\" already exists"; nameInput.focus(); return; }
-    if(!Number.isFinite(price) || price <= 0){ hint.textContent = "Unit price must be greater than 0"; priceInput.focus(); return; }
-    names.add(unit);
-    lines.push({row, unit, price});
-  }
-  if(!lines.length){
-    hint.textContent = "Add at least one sub-item and unit price";
-    const el = $("papRows").querySelector("input"); if(el) el.focus();
-    return;
-  }
-  btn.disabled = true; btn.textContent = "Saving…";
-  let saved = 0;
-  try{
-    for(const line of lines){
-      const payload = [{name: PRF.item_id, value: textVal(PR.itemId || "")},
-        {name: PRF.item, value: textVal(PR.itemName || "")},
-        {name: PRF.project, value: textVal(pid)},
-        {name: PRF.unit, value: textVal(line.unit)},
-        {name: PRF.price, value: line.price}];
-      try{ await apiPost(ADD_PATH, {appName: APP, tableName: PR.table, record: {payloadFieldList: payload}}); }
-      catch(err){
-        hint.textContent = "Saved " + saved + " entries, stopped at \"" + line.unit + "\". " +
-          (err.message.includes("result unknown") ? "Write result unknown; refresh to verify and avoid duplicates." : err.message);
-        if(saved > 0){ try{ prices = await loadPrices(); renderOk(); }catch{} }
-        return;
-      }
-      saved++;
-    }
-    toast("Pricing details added: " + lines.length);
-    closePricingAddPop();
-    prices = await loadPrices();
-    renderOk();
-  }catch(err){
-    hint.textContent = "Reload after save failed: " + err.message;
-  }finally{
-    btn.disabled = false; btn.textContent = "Save details";
-  }
 }
 async function savePriceEdit(rid, oldUnit, oldPrice){
   const unit=val("editPriceUnit").trim(), price=Number(val("editPriceValue"));
@@ -1010,9 +915,6 @@ async function reloadAll(showError=true){
     conn("", "ok"); renderOk();
   }catch(err){ conn((showError?"Failed to load: ":"Failed to refresh: ")+err.message, "err"); toast((showError?"Failed to load: ":"Failed to refresh: ")+err.message, true); }
 }
-async function reloadPrices(){
-  try{ prices=await loadPrices(); renderDetail(); }catch(err){ toast("Failed to refresh: "+err.message, true); }
-}
 
 document.addEventListener("click", ev => {
   if(ev.target.id === "modalMask") return closeModal();
@@ -1036,7 +938,6 @@ document.addEventListener("click", ev => {
     if(act==="add-project") return openNewProject();
     if(act==="edit-project") return openEditProject(pid, btn);
     if(act==="back"){ location.hash=""; return; }
-    if(act==="add-pricing") return openAddPricing();
     if(act==="edit-pricing") return openEditPricing(rid);
     if(act==="remove-price"){ btn.closest(".price-line").remove(); return; }
     if(act==="sign-add-price"){ addSignPriceRow(); return; }

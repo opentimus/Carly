@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from build_cred import read_connector, write_cred
+from pack_lib import value_text
 from skill_files import load_builder, read_template
 
 SKILLS = Path(__file__).resolve().parents[2]
@@ -13,16 +14,7 @@ sys.path.insert(0, str(SKILLS / "manage-task-progress/scripts"))
 
 
 def _value_text(value) -> str:
-    if isinstance(value, dict):
-        value = value.get("value")
-    if isinstance(value, list):
-        if not value:
-            return ""
-        first = value[0]
-        if isinstance(first, dict):
-            return str(first.get("text") or first.get("name") or "")
-        return "" if first is None else str(first)
-    return "" if value is None else str(value)
+    return value_text(value, first=True)
 
 
 def _value_float(value) -> float:

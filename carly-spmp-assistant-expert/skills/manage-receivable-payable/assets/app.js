@@ -135,14 +135,6 @@ function render(){
   if(activeCid&&araps.has(activeCid))renderDetail(activeCid);
 }
 function rowCodeOf(r){return r.code||((billingByFid.get(r.bid)||{}).code)||"";}
-function rootNameOfRow(r){
-  const code=rowCodeOf(r);
-  const root=code.split("-")[0];
-  return subjectNames.get(root)||root||r.subject||"Uncategorized";
-}
-function subjectNameOfRow(r){
-  return r.subject||subjectNames.get(rowCodeOf(r))||"";
-}
 function progressOf(r){
   const total=r.amount, paid=r.paid;
   const p=pct(paid,total);

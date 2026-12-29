@@ -34,7 +34,7 @@ function page(fetch, local = true, statuses = ["进行中", "已结束"]) {
     ledger: {table: "ledger", fields: {pricing: "S.定价ID", kind: "S.收支类型", qty: "S.数量", deadline: "S.截止日"}},
   };
   const context = {window, document, fetch, URLSearchParams, location: {hash: ""}, __DATA_JSON__: {cards}, setTimeout(fn) { fn(); }, clearTimeout() {}};
-  return runInNewContext(script.replace(/reloadAll\(\);\s*$/, "({reloadAll, route, location, openNewProject, openEditProject, openAddPricing, openEditPricing, confirm:()=>MODAL_OK(), createProject, saveProject, saveNewPrices, savePriceEdit, setProjectStatus, signProject, toggleLane, nextSignStep, prevSignStep, toggleStatusMenu, elements:document, ADD_PATH, EDIT_PATH, list:()=>({customers,projects,units,prices})})"), context);
+  return runInNewContext(script.replace(/reloadAll\(\);\s*$/, "({reloadAll, route, location, openNewProject, openEditProject, openEditPricing, confirm:()=>MODAL_OK(), createProject, submitProjectEdit, savePriceEdit, setProjectStatus, signProject, toggleLane, nextSignStep, prevSignStep, toggleStatusMenu, elements:document, ADD_PATH, EDIT_PATH, list:()=>({customers,projects,units,prices})})"), context);
 }
 
 test("Project list groups cards by customer and edits submit only changed fields", async () => {
@@ -57,12 +57,7 @@ test("Project list groups cards by customer and edits submit only changed fields
   assert.match(el("projectGrid").innerHTML, /项目甲/);
   assert.match(el("projectGrid").innerHTML, /P1.*客户甲/);
   assert.match(el("projectGrid").innerHTML, /data-act="edit-project"/);
-  app.openEditProject("P1");
-  el("editProjName").value = "项目甲";
-  el("editProjCustomer").value = "C1";
-  el("editProjUnit").value = "U1";
-  el("editProjStatus").value = "已结束";
-  await app.saveProject("P1");
+  await app.submitProjectEdit("P1", [{name: "status", value: "已结束"}]);
   assert.deepEqual(writes[0].record.payloadFieldList, [{name: "status", value: "已结束"}]);
   assert.equal(writes[0].record.id, "R1");
   assert.equal(writes[0].tableName, "projects");
@@ -93,7 +88,7 @@ test("Creating a project validates links, reloads the project ID and opens detai
   assert.equal(app.location.href, "/go?route=requirement&project=P1");
 });
 
-test("Project details add and edit multiple pricing rows, submitting only allowed fields", async () => {
+test("Project details edit pricing rows, submitting only changed fields", async () => {
   const writes = [];
   let pricing = [{id: "PR1", "S.项目ID": "P1", "S.计费项ID": "TJF-400", "S.计费项": "产品开发-开发服务", "S.计费子项": "设计", "S.单价": 100}];
   const app = page(async (url, {body}) => {
@@ -114,21 +109,12 @@ test("Project details add and edit multiple pricing rows, submitting only allowe
   app.route();
   const el = app.elements.getElementById;
   assert.match(el("pricingList").innerHTML, /设计.*100/);
+  assert.match(el("pricingList").innerHTML, /data-act="edit-pricing"/);
   app.openEditPricing("PR1");
   el("editPriceUnit").value = "设计";
   el("editPriceValue").value = "120";
   await app.savePriceEdit("PR1", "设计", "100");
   assert.deepEqual(writes[0], {tableName: "prices", record: {id: "PR1", payloadFieldList: [{name: "S.单价", value: 120}]}});
-  const inputs = [
-    {value: "开发", removeAttribute(){}, setAttribute(){}, focus(){}},
-    {value: "300", removeAttribute(){}, setAttribute(){}, focus(){}},
-  ];
-  const rows = [{dataset: {}, querySelectorAll: () => inputs}];
-  el("priceRows").children = rows;
-  await app.saveNewPrices("P1");
-  assert.deepEqual(writes[1].record.payloadFieldList.map(f => [f.name, typeof f.value === "number" ? f.value : f.value[0].text]), [
-    ["S.计费项ID", "TJF-400"], ["S.计费项", "产品开发-开发服务"], ["S.项目ID", "P1"], ["S.计费子项", "开发"], ["S.单价", 300],
-  ]);
 });
 
 

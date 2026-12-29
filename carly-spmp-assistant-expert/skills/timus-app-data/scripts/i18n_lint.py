@@ -140,14 +140,26 @@ def visible(pieces: list[str]) -> set[str]:
 def load_dict() -> tuple[dict[str, str], list[tuple[re.Pattern[str], str]]]:
     data = json.loads(DICT.read_text(encoding="utf-8"))
     text = data.get("text") or {}
+    # Samples are whitespace-normalized, so a key that pads a trailing space ("Stored in ") also covers it stripped.
+    for key, value in list(text.items()):
+        text.setdefault(key.strip(), value)
     patterns = [(re.compile(str(re_s)), str(to)) for re_s, to in data.get("patterns") or []]
     return text, patterns
+
+
+def _literal(text: str) -> str:
+    """Escape only regex metacharacters; re.escape also escapes spaces, which patterns do not."""
+    return re.sub(r"([\\.^$*+?{}\[\]|()])", r"\\\1", text)
 
 
 def covered(sample: str, text: dict[str, str], patterns) -> bool:
     if sample in text:
         return True
-    return any(regex.search(sample) for regex, _ in patterns)
+    if any(regex.search(sample) for regex, _ in patterns):
+        return True
+    # A fragment of a concatenated string (`'Pricing "' + name + '" already exists'`) is covered by the
+    # pattern that matches the whole sentence, so it needs no dictionary entry of its own.
+    return any(regex.pattern.lstrip("^").startswith(_literal(sample)) for regex, _ in patterns)
 
 
 def main() -> int:

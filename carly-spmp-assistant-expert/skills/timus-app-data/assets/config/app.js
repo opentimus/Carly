@@ -789,15 +789,6 @@ function submitRelation(event){
   showMessage("Field relation saved to the config; click Save config to apply");
   toast("Relation saved");
 }
-function removeRelation(field){
-  const app = currentApp();
-  if(!app.relations || !Object.prototype.hasOwnProperty.call(app.relations, field)) return;
-  delete app.relations[field];
-  markDirty();
-  renderRelations();
-  showMessage("Field relation removed from the config; click Save config to apply");
-  toast("Relation removed");
-}
 function dbTextOf(value){
   if(value == null) return "";
   if(Array.isArray(value)){
@@ -869,12 +860,15 @@ function renderDatabaseRows(){
   const rows = DB.data.rows || [];
   if(!rows.length){ el.innerHTML = '<p class="empty small">No records</p>'; return; }
   const fields = ((app.tables || {})[DB.table]) || [];
-  const head = '<thead><tr>' + fields.map(field =>
+  const head = '<thead><tr>' +
+    '<th><div class="db-th-key" translate="no">local_id</div>' +
+    '<div class="db-th-label" translate="no">本地 ID</div></th>' +
+    fields.map(field =>
     '<th><div class="db-th-key" translate="no">' + esc(field) + '</div>' +
     '<div class="db-th-label" translate="no">' + esc(erFieldLabel(app, DB.table, field)) + '</div></th>').join("") + '</tr></thead>';
   const body = rows.map(row => {
     const values = row.fields || {};
-    return '<tr>' + fields.map(field => {
+    return '<tr><td><div class="db-cell" translate="no">' + esc(String(row.local_id || "")) + '</div></td>' + fields.map(field => {
       const text = dbTextOf(values[field]);
       return '<td><div class="db-cell" title="' + esc(text) + '">' + (text === "" ? "—" : esc(text)) + '</div></td>';
     }).join("") + '</tr>';
@@ -955,20 +949,6 @@ async function loadDatabaseRows(){
     renderDatabaseRows();
     renderDatabasePager();
   }
-}
-function renameOption(app, table, key, oldValue, next){
-  if(!next){ toast("Option cannot be empty", true); renderTableDetail(); return; }
-  const values = app.options[key] || [];
-  if(next !== oldValue && values.includes(next)){ toast("That option already exists", true); renderTableDetail(); return; }
-  if(next === oldValue) return;
-  app.options[key] = values.map(value => value === oldValue ? next : value);
-  if(app.option_i18n && app.option_i18n[key]){
-    const nextNames = {};
-    for(const [option, langs] of Object.entries(app.option_i18n[key])) nextNames[option === oldValue ? next : option] = langs;
-    app.option_i18n[key] = nextNames;
-  }
-  markDirty();
-  renderTableDetail();
 }
 function validateLocal(){
   const cfg = STATE.config;

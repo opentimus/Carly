@@ -1,4 +1,5 @@
 __DIRECTORY_CSS__
+header .buttons{margin-left:auto}
 #search{
   padding-left:36px;border-radius:11px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239d9d9d' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
@@ -20,7 +21,7 @@ article[data-rid]{cursor:pointer}
 .foot .edit-org:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
 
 /* New organization: button text not bold; expands inline form below on click */
-#add{font-weight:400}
+#add,#addMember{font-weight:400}
 .inline-panel{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .inline-panel .inline-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .inline-panel .inline-head h2{font-size:15px;font-weight:600}
@@ -61,18 +62,10 @@ article[data-rid]{cursor:pointer}
 
 /* Merged organization detail: manage members inside the organization page */
 .hidden{display:none!important}
-.back-link{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12.5px}
+.back-link{display:inline-flex;align-items:center;gap:4px;margin:0;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12.5px}
 .back-link:hover{background:var(--surface-2);color:var(--text);border-color:var(--line-strong)}
-.unit-detail{margin-bottom:14px}
-.unit-hero{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.unit-avatar{width:42px;height:42px;border-radius:12px;font-size:15px}
-.unit-hero-main{flex:1;min-width:0}
-.unit-hero-main h2{margin:0;font-size:17px;font-weight:650;overflow-wrap:anywhere}
-.unit-meta{margin:5px 0 0;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px}
-.unit-hero .edit-org{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 9px;color:var(--muted);font-size:12px;line-height:1.4;font-weight:400;background:transparent}
-.unit-hero .edit-org svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.unit-hero .edit-org:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
-.member-table-wrap{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
+.member-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.member-table-wrap{margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
 .member-table{border-collapse:collapse;width:100%;text-align:left;font-size:13px;min-width:476px}
 .member-table th{background:var(--surface);font-weight:500;color:var(--muted);font-size:12px}
 .member-table th,.member-table td{padding:12px 16px}
@@ -93,10 +86,7 @@ article[data-rid]{cursor:pointer}
 .role-edit{width:120px}
 .type-edit{width:104px}
 .member-table td .link:disabled{opacity:.45;cursor:not-allowed}
-#membersView .bar{margin-top:12px}
-#memberSearch{flex:1}
 @media(max-width:720px){
-  .unit-hero{padding:13px 14px}
   .member-table th,.member-table td{padding:11px 9px}
   .member-table th:first-child,.member-table td:first-child{padding-left:12px}
   .member-table .avatar{width:30px;height:30px;border-radius:8px}

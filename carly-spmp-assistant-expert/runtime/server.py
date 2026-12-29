@@ -332,6 +332,18 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, OSError):
                 pass
             return self.reply(200, sync_engine.flush(self.server.pages.pack))
+        if suffix == "sync/drop":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 2**20:
+                    return self.reply(400)
+                data = json.loads(self.rfile.read(size))
+            except (TypeError, ValueError, OSError):
+                return self.reply(400)
+            revision_id = str((data or {}).get("revisionId") or "").strip()
+            if not revision_id:
+                return self.reply(400, {"errorMessage": "revisionId is required"})
+            return self.reply(200, sync_engine.drop(self.server.pages.pack, revision_id))
         if page.view == "config":
             if suffix not in ("config/save", "config/sync", "config/push",
                               "config/remote", "config/remote/test"):

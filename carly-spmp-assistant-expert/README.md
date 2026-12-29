@@ -33,17 +33,25 @@ Remote access is configured on the `config` page (base URL + token) and stored i
 ## Maintenance
 
 - `config/routes.yaml` is the only route table: after editing, run `python3 runtime/router.py --write` to refresh the AGENTS.md block. Skill directories match their `SKILL.md` name and are registered in `.codebuddy-plugin/plugin.json`.
-- `skills/timus-app-data/references/timus-team.yaml` holds `metadata` and `init`; a save from the `config` page reloads the semantic pack and clears caches. `init.sync` holds `enabled` (push queued changes and pull on page entry), `pull_interval` (seconds), `batch`, `local_prefix` (local number segment) and `conflict`; `init.sqlite_path` overrides the database file; `metadata.apps.<app>.relations` and `formulas` describe Lookup targets and Formula expressions used by the SQLite store. Import a workbook with `python3 -S skills/timus-app-data/scripts/import_sqlite.py --file <book.xlsx>`.
+- `skills/timus-app-data/references/timus-team.yaml` holds `metadata` and `init`; a save from the `config` page reloads the semantic pack and clears caches. `init.sync` holds `enabled` (push queued changes and pull on page entry), `pull_interval` (seconds), `batch`, `local_prefix` (prefix of the local row id, `L-000001`) and `conflict`; `init.sqlite_path` overrides the database file; `metadata.apps.<app>.relations` and `formulas` describe Lookup targets and Formula expressions used by the SQLite store. Import a workbook with `python3 -S skills/timus-app-data/scripts/import_sqlite.py --file <book.xlsx>`.
+- Identity is split from the platform: `local_tables` registers each local component and keeps its platform table id in its own column, `local_ids` is the single global `L-000001` sequence, and `remote_map` maps a local id to the platform record id and business number once the row is pushed. A new row uses its local id as the business key until the platform assigns one; Lookup links resolve whether they hold a local id or a platform number.
 - A page is `assets/index.html.tpl` with `style.css` and `app.js` inlined; reopen it after touching assets or metadata. Python and connection changes apply at the next service start.
 - `python3 runtime/doctor.py` checks registration, page builds, connection config, caches and timings without querying records.
 - `python3 skills/decompose-requirement/scripts/build.py --check` validates the breakdown board config.
 - `build_page.py --serve` returns the service URL without counting records. A standalone export needs `--cred` and a directory outside the repository; the plan and progress exports write credentials there — never commit or share them.
 
-Tests use the Python standard library and Node.js 18+:
+One command runs every check — Python tests, page tests and i18n coverage — and exits non-zero on the first failure:
+
+```sh
+python3 tests/gate.py
+```
+
+`python3 tests/gate.py --install-hook` installs it as the repository pre-commit hook; it only runs when this directory has staged files, and `git commit --no-verify` skips it. The individual suites use the Python standard library and Node.js 18+:
 
 ```sh
 python3 -m unittest discover -s tests
 node --test tests/*.test.js tests/*.test.cjs
+python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict
 ```
 
 Packaging ships the description, plugin manifest, routes, skills and runtime:

@@ -254,10 +254,6 @@ def convert_remote_records(app: dict[str, Any], table_key: str,
     return records
 
 
-def convert_remote_rows(app: dict[str, Any], table_key: str, raw_rows: list[Any]) -> list[dict[str, Any]]:
-    return [payload for _, payload in convert_remote_records(app, table_key, raw_rows)]
-
-
 def fetch_remote_data(team_code: str, app: dict[str, Any],
                       tables: list[str] | None = None) -> tuple[dict[str, list[tuple[str, dict[str, Any]]]], int]:
     base, token = _connector_settings()
@@ -610,26 +606,6 @@ def _write_fields(app: dict[str, Any], table_key: str, payload: dict[str, Any],
             continue
         items.append({"name": source, "value": value})
     return items
-
-
-def _changed_write_fields(app: dict[str, Any], table_key: str,
-                          local_payload: dict[str, Any], remote_payload: dict[str, Any]) -> list[str]:
-    types = (app.get("field_types") or {}).get(table_key) or {}
-    sources = app.get("sources") or {}
-    keys = set(local_payload or {}) | set(remote_payload or {})
-
-    def norm(value: Any) -> str:
-        return json.dumps(value, ensure_ascii=False, sort_keys=True)
-
-    changed: list[str] = []
-    for field_key in keys:
-        if types.get(field_key) in ("Formula", "AutoNumber"):
-            continue
-        if not sources.get(field_key):
-            continue
-        if norm((local_payload or {}).get(field_key)) != norm((remote_payload or {}).get(field_key)):
-            changed.append(field_key)
-    return sorted(changed)
 
 
 def _remote_add_record(base: str, token: str, team_code: str, app: dict[str, Any],

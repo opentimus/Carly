@@ -131,9 +131,6 @@ function checkBoard(){
   ];
   tasks = [{id:"T01", name:"检查", project:"乙"}];
   renderCards();
-  assert.equal($("badgeProjects").textContent, "2");
-  assert.equal($("badgeDefects").textContent, "4");
-  assert.equal($("badgeOpen").textContent, "4");
   const cards = $("projectCards").children;
   assert.deepEqual(cards.map(c => c.dataset.pid), ["TPJ-10", "TPJ-2"]);
   location = {hash:"#project=TPJ-10", pathname:"/", search:""};

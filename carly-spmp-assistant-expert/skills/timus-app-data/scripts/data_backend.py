@@ -18,10 +18,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote
 
-from pack_lib import (
-    DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_SQLITE_PATH, PackError,
-    key_of_source, load_config, source_of,
-)
+from pack_lib import DEFAULT_SQLITE_PATH, key_of_source, load_config, number_text, value_text
 
 HERE = Path(__file__).resolve().parent
 PACK = HERE.parent / "references" / "timus-team.yaml"
@@ -45,6 +42,9 @@ class FormulaError(ValueError):
 # ---------------------------------------------------------------- config helpers
 
 _CONFIG_CACHE: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
+_IDENTITY_READY: set[str] = set()
+LOCAL_ID_PREFIX = "L-"
+LOCAL_ID_COUNTER = "local_ids"
 
 
 def load_config_cached(path: str | Path | None = None) -> dict[str, Any]:
@@ -101,10 +101,6 @@ def sync_settings(config: Any) -> dict[str, Any]:
     }
 
 
-def sync_enabled(config: Any) -> bool:
-    return bool(sync_settings(config)["enabled"])
-
-
 def sqlite_path(config: Any) -> Path:
     override = os.environ.get("TIMUS_SQLITE_PATH", "").strip()
     init = (_as_config(config).get("init") or {}) if isinstance(config, dict) else {}
@@ -120,34 +116,6 @@ def sqlite_backend(pack: Any, path: Path | None = None) -> "SqliteBackend":
 
 
 # ---------------------------------------------------------------- value helpers
-
-def _number_text(number: float | int) -> str:
-    value = float(number)
-    if value.is_integer():
-        return str(int(value))
-    return ("%.6f" % value).rstrip("0").rstrip(".")
-
-
-def value_text(value: Any) -> str:
-    """Flatten platform values (rich text list, user list, formula wrapper) into display text."""
-    if value is None:
-        return ""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, (int, float)):
-        return _number_text(value)
-    if isinstance(value, str):
-        return value
-    if isinstance(value, list):
-        return "".join(value_text(part) for part in value)
-    if isinstance(value, dict):
-        if "value" in value:
-            return value_text(value["value"])
-        for key in ("text", "name", "en_name", "id"):
-            if key in value and value[key] is not None:
-                return str(value[key])
-    return str(value)
-
 
 _DATE_RE = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})")
 
@@ -481,7 +449,7 @@ def formula_value_output(value: Any) -> dict[str, Any]:
     if isinstance(value, (datetime.date, datetime.datetime)):
         return {"type": "date", "value": [{"text": value.isoformat()[:10]}]}
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return {"type": "number", "value": [{"text": _number_text(value)}]}
+        return {"type": "number", "value": [{"text": number_text(value)}]}
     if isinstance(value, bool):
         return {"type": "text", "value": [{"text": "true" if value else "false"}]}
     return {"type": "text", "value": [{"text": value_text(value)}]}
@@ -530,6 +498,7 @@ class _Resolver:
         self.raw_by_rid: dict[str, dict[str, dict[str, Any]]] = {}
         self.views: dict[tuple[str, str], dict[str, Any]] = {}
         self.indexes: dict[tuple[str, str], dict[str, str]] = {}
+        self.identities: dict[str, list[tuple[str, str]]] = {}
         self.reverse_members = {str(v): str(k) for k, v in (app.get("members") or {}).items() if k and v}
 
     def raw_rows(self, table_key: str) -> list[tuple[str, dict[str, Any]]]:
@@ -547,8 +516,23 @@ class _Resolver:
                 value = value_text(payload.get(key_field)).strip()
                 if value and value not in index:
                     index[value] = rid
+            # Links written before the identity split hold the platform number; links written after hold
+            # the local id, and rows pulled from the platform only have the number, so both must resolve.
+            for rid, local_id in self._identity_rows(table_key):
+                index.setdefault(local_id, rid)
             self.indexes[cache_key] = index
         return self.indexes[cache_key]
+
+    def _identity_rows(self, table_key: str) -> list[tuple[str, str]]:
+        if table_key not in self.identities:
+            try:
+                rows = self.conn.execute(
+                    "SELECT l.rid, l.local_id FROM local_ids l "
+                    "JOIN local_tables t ON t.id = l.table_id WHERE t.code=?", (table_key,)).fetchall()
+                self.identities[table_key] = [(str(row["rid"]), str(row["local_id"])) for row in rows]
+            except sqlite3.OperationalError:
+                self.identities[table_key] = []
+        return self.identities[table_key]
 
     def view(self, table_key: str, rid: str, depth: int = 0) -> dict[str, Any]:
         cache_key = (table_key, rid)
@@ -693,6 +677,7 @@ class SqliteBackend:
                   op TEXT NOT NULL,
                   payload TEXT NOT NULL,
                   remote_id TEXT,
+                  local_id TEXT,
                   status TEXT NOT NULL,
                   attempts INTEGER NOT NULL DEFAULT 0,
                   next_at TEXT NOT NULL,
@@ -711,14 +696,183 @@ class SqliteBackend:
                   value TEXT NOT NULL,
                   updated_at TEXT NOT NULL
                 );
+                /* Local identity: the platform table id lives in its own column, never in the row payload. */
+                CREATE TABLE IF NOT EXISTS local_tables (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  code TEXT NOT NULL UNIQUE,
+                  name TEXT NOT NULL,
+                  platform_table_id TEXT,
+                  created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS local_ids (
+                  local_id TEXT PRIMARY KEY,
+                  table_id INTEGER NOT NULL,
+                  seq INTEGER NOT NULL UNIQUE,
+                  rid TEXT NOT NULL UNIQUE,
+                  created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_local_ids_table ON local_ids(table_id, seq);
+                /* One row per pushed row: local id <-> platform record and business number. */
+                CREATE TABLE IF NOT EXISTS remote_map (
+                  local_id TEXT PRIMARY KEY,
+                  table_key TEXT NOT NULL,
+                  remote_id TEXT,
+                  platform_no TEXT,
+                  pushed_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_remote_map_no ON remote_map(table_key, platform_no);
             """)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(records)")}
             if "remote_id" not in columns:
                 conn.execute("ALTER TABLE records ADD COLUMN remote_id TEXT")
+            queued = {row[1] for row in conn.execute("PRAGMA table_info(revisions)")}
+            if "local_id" not in queued:
+                conn.execute("ALTER TABLE revisions ADD COLUMN local_id TEXT")
+            self._ensure_identity(conn)
         except Exception:
             conn.close()
             raise
         return conn
+
+    @staticmethod
+    def _auto_field(app: dict[str, Any], table_key: str) -> str:
+        for field, kind in ((app.get("field_types") or {}).get(table_key) or {}).items():
+            if kind == "AutoNumber":
+                return field
+        return ""
+
+    def _remember_platform_no(self, conn: sqlite3.Connection, app: dict[str, Any],
+                              table_key: str, rid: str) -> None:
+        """Record local id -> platform record id and business number once a row exists remotely."""
+        field = self._auto_field(app, table_key)
+        if not field:
+            return
+        row = conn.execute("SELECT payload, remote_id FROM records WHERE rid=? AND table_key=?",
+                           (rid, table_key)).fetchone()
+        local = conn.execute("SELECT local_id FROM local_ids WHERE rid=?", (rid,)).fetchone()
+        if row is None or local is None:
+            return
+        try:
+            payload = json.loads(row["payload"] or "{}")
+        except (TypeError, ValueError):
+            return
+        number = value_text(payload.get(field)).strip()
+        local_id = str(local["local_id"])
+        if not number or number == local_id:
+            # The platform number arrives with the next pull; until then linking rows must stay deferred.
+            return
+        conn.execute(
+            "INSERT INTO remote_map(local_id, table_key, remote_id, platform_no, pushed_at) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(local_id) DO UPDATE SET remote_id=excluded.remote_id, "
+            "platform_no=excluded.platform_no, pushed_at=excluded.pushed_at",
+            (local["local_id"], table_key, str(row["remote_id"] or ""), number, _now()),
+        )
+
+    def platform_no_of(self, conn: sqlite3.Connection, table_key: str, local_id: str) -> str:
+        row = conn.execute("SELECT platform_no FROM remote_map WHERE local_id=? AND table_key=?",
+                           (local_id, table_key)).fetchone()
+        return str(row["platform_no"] or "") if row else ""
+
+    def local_id_of_platform(self, conn: sqlite3.Connection, table_key: str, platform_no: str) -> str:
+        row = conn.execute("SELECT local_id FROM remote_map WHERE table_key=? AND platform_no=?",
+                           (table_key, platform_no)).fetchone()
+        return str(row["local_id"]) if row else ""
+
+    def platform_no(self, table_key: str, local_id: str) -> str:
+        """Platform business number for a local id, or "" while the row has not been pushed."""
+        conn = self._readonly_connect(self.path)
+        if conn is None:
+            return ""
+        try:
+            return self.platform_no_of(conn, table_key, local_id)
+        finally:
+            conn.close()
+
+    def _ensure_ready(self) -> None:
+        """Read-only browsing still needs the identity layer seeded; one write connection, then memoized."""
+        if str(self.path) in _IDENTITY_READY:
+            return
+        conn = self._connect()
+        try:
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _ensure_identity(self, conn: sqlite3.Connection) -> None:
+        """Register every local component once and give rows created before the split a local id."""
+        key = str(self.path)
+        if key in _IDENTITY_READY:
+            return
+        try:
+            _, app = self._primary_app()
+        except BackendError:
+            _IDENTITY_READY.add(key)
+            return
+        stamp = _now()
+        platform_ids = app.get("table_ids") or {}
+        for code in (app.get("tables") or {}):
+            conn.execute(
+                "INSERT OR IGNORE INTO local_tables(code, name, platform_table_id, created_at) VALUES(?,?,?,?)",
+                (code, code.rsplit(".", 1)[-1], platform_ids.get(code), stamp),
+            )
+        base = int(conn.execute("SELECT COALESCE(MAX(seq),0) AS m FROM local_ids").fetchone()["m"])
+        conn.execute(
+            "INSERT INTO local_ids(local_id, table_id, seq, rid, created_at) "
+            "SELECT ? || printf('%06d', ? + rn), lt.id, ? + rn, r.rid, r.created_at FROM ("
+            "  SELECT rid, table_key, created_at, ROW_NUMBER() OVER (ORDER BY seq) AS rn FROM records"
+            "  WHERE rid NOT IN (SELECT rid FROM local_ids)) r "
+            "JOIN local_tables lt ON lt.code = r.table_key",
+            (self._id_prefix(), base, base),
+        )
+        top = int(conn.execute("SELECT COALESCE(MAX(seq),0) AS m FROM local_ids").fetchone()["m"])
+        if top > base:
+            self._bump_local_counter(conn, top)
+        conn.execute("UPDATE revisions SET local_id=(SELECT l.local_id FROM local_ids l WHERE l.rid=revisions.rid) "
+                     "WHERE local_id IS NULL")
+        for table_key in (app.get("tables") or {}):
+            for row in conn.execute(
+                    "SELECT r.rid FROM records r LEFT JOIN remote_map m ON m.local_id = "
+                    "(SELECT local_id FROM local_ids l WHERE l.rid = r.rid) "
+                    "WHERE r.table_key=? AND r.remote_id IS NOT NULL AND m.local_id IS NULL",
+                    (table_key,)).fetchall():
+                self._remember_platform_no(conn, app, table_key, str(row["rid"]))
+        _IDENTITY_READY.add(key)
+
+    def _id_prefix(self) -> str:
+        return str(self.sync.get("local_prefix") or LOCAL_ID_PREFIX)
+
+    def _bump_local_counter(self, conn: sqlite3.Connection, value: int) -> None:
+        row = conn.execute("SELECT value FROM counters WHERE name=?", (LOCAL_ID_COUNTER,)).fetchone()
+        if row is None or int(row["value"]) < value:
+            conn.execute(
+                "INSERT INTO counters(name, value) VALUES(?, ?) "
+                "ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+                (LOCAL_ID_COUNTER, value),
+            )
+
+    def _local_table_id(self, conn: sqlite3.Connection, table_key: str) -> int:
+        row = conn.execute("SELECT id FROM local_tables WHERE code=?", (table_key,)).fetchone()
+        if row is None:
+            conn.execute(
+                "INSERT OR IGNORE INTO local_tables(code, name, platform_table_id, created_at) VALUES(?,?,NULL,?)",
+                (table_key, table_key.rsplit(".", 1)[-1], _now()),
+            )
+            row = conn.execute("SELECT id FROM local_tables WHERE code=?", (table_key,)).fetchone()
+        return int(row["id"])
+
+    def _mint_local_id(self, conn: sqlite3.Connection, table_key: str, rid: str, stamp: str) -> str:
+        """One global sequence for every table: L-000001, L-000002, ..."""
+        row = conn.execute("SELECT value FROM counters WHERE name=?", (LOCAL_ID_COUNTER,)).fetchone()
+        stored = int(row["value"]) if row else 0
+        top = int(conn.execute("SELECT COALESCE(MAX(seq),0) AS m FROM local_ids").fetchone()["m"])
+        seq = max(stored, top) + 1
+        self._bump_local_counter(conn, seq)
+        local_id = self._id_prefix() + "%06d" % seq
+        conn.execute(
+            "INSERT INTO local_ids(local_id, table_id, seq, rid, created_at) VALUES(?,?,?,?,?)",
+            (local_id, self._local_table_id(conn, table_key), seq, rid, stamp),
+        )
+        return local_id
 
     def _run(self, work: Callable[[sqlite3.Connection], Any]) -> Any:
         conn = self._connect()
@@ -767,6 +921,8 @@ class SqliteBackend:
             return
         stamp = _now()
         body = json.dumps(payload or {}, ensure_ascii=False)
+        local = conn.execute("SELECT local_id FROM local_ids WHERE rid=?", (rid,)).fetchone()
+        local_id = str(local["local_id"]) if local else ""
         row = conn.execute(
             "SELECT revision_id, op FROM revisions WHERE table_key=? AND rid=? AND status='pending'",
             (table_key, rid),
@@ -777,27 +933,66 @@ class SqliteBackend:
                 conn.execute("DELETE FROM revisions WHERE revision_id=?", (row["revision_id"],))
                 return
             conn.execute(
-                "UPDATE revisions SET op=?, payload=?, remote_id=?, updated_at=?, next_at=? WHERE revision_id=?",
-                (merged, body, str(remote_id or ""), stamp, stamp, row["revision_id"]),
+                "UPDATE revisions SET op=?, payload=?, remote_id=?, local_id=?, updated_at=?, next_at=? "
+                "WHERE revision_id=?",
+                (merged, body, str(remote_id or ""), local_id, stamp, stamp, row["revision_id"]),
             )
             return
         conn.execute(
-            "INSERT INTO revisions(revision_id, table_key, rid, op, payload, remote_id, status, attempts,"
-            " next_at, error, created_at, updated_at) VALUES(?,?,?,?,?,?,'pending',0,?,NULL,?,?)",
-            (uuid.uuid4().hex, table_key, rid, op, body, str(remote_id or ""), stamp, stamp, stamp),
+            "INSERT INTO revisions(revision_id, table_key, rid, op, payload, remote_id, local_id, status,"
+            " attempts, next_at, error, created_at, updated_at) VALUES(?,?,?,?,?,?,?,'pending',0,?,NULL,?,?)",
+            (uuid.uuid4().hex, table_key, rid, op, body, str(remote_id or ""), local_id, stamp, stamp, stamp),
         )
 
     def queue_rows(self, limit: int = 20) -> dict[str, Any]:
+        try:
+            _, app = self._primary_app()
+        except BackendError:
+            app = {}
         conn = self._connect()
         try:
             counts = {str(row["status"]): int(row["n"]) for row in conn.execute(
                 "SELECT status, count(*) n FROM revisions GROUP BY status")}
             rows = [dict(row) for row in conn.execute(
-                "SELECT revision_id, table_key, rid, op, status, attempts, next_at, error, updated_at "
-                "FROM revisions WHERE status<>'done' ORDER BY updated_at DESC LIMIT ?", (int(limit),))]
+                "SELECT v.revision_id, v.table_key, v.rid, v.op, v.status, v.attempts, v.next_at, v.error, "
+                "v.updated_at, v.remote_id, v.payload, "
+                "COALESCE(v.local_id, l.local_id, m.local_id) AS local_id FROM revisions v "
+                "LEFT JOIN local_ids l ON l.rid = v.rid "
+                "LEFT JOIN remote_map m ON m.table_key = v.table_key AND m.remote_id = v.remote_id "
+                "AND v.remote_id<>'' WHERE v.status<>'done' "
+                "ORDER BY v.updated_at DESC LIMIT ?", (int(limit),))]
+            for row in rows:
+                try:
+                    payload = json.loads(row.pop("payload") or "{}")
+                except (TypeError, ValueError):
+                    payload = {}
+                row["title"] = self._revision_title(app, str(row["table_key"]), payload)
         finally:
             conn.close()
         return {"counts": counts, "rows": rows}
+
+    @staticmethod
+    def _revision_title(app: dict[str, Any], table_key: str, payload: dict[str, Any]) -> str:
+        """First filled text field of the queued row, so a card reads the record instead of sys.todo."""
+        types = (app.get("field_types") or {}).get(table_key) or {}
+        for field in (app.get("tables") or {}).get(table_key) or []:
+            if types.get(field) != "Text":
+                continue
+            text = value_text(payload.get(field)).strip()
+            if text:
+                return text[:40]
+        return ""
+
+    def delete_revision(self, revision_id: str) -> int:
+        """Drop one queued revision (a stuck or conflicting push) without touching the row."""
+        conn = self._connect()
+        try:
+            cursor = conn.execute("DELETE FROM revisions WHERE revision_id=? AND status<>'done'",
+                                  (str(revision_id),))
+            conn.commit()
+            return int(cursor.rowcount or 0)
+        finally:
+            conn.close()
 
     def pending_revisions(self, limit: int = 50, now: str | None = None) -> list[dict[str, Any]]:
         conn = self._connect()
@@ -925,43 +1120,15 @@ class SqliteBackend:
 
     # ---- auto serial
 
-    def _auto_serial(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str, field_key: str) -> str:
-        rows = self._load_rows(conn, table_key)
-        pattern = re.compile(r"^(.*?)(\d+)$")
-        # Local rows keep their own number segment so they never collide with remote sequences.
-        local_prefix = str(self.sync.get("local_prefix") or "") if self.sync.get("enabled") else ""
-        prefix, width, highest = local_prefix, 3, 0
-        for _, payload in rows:
-            text = value_text(payload.get(field_key)).strip()
-            match = pattern.match(text)
-            if not match:
-                continue
-            current_prefix, digits = match.group(1), match.group(2)
-            if not prefix:
-                prefix, width = current_prefix, len(digits)
-            if current_prefix == prefix:
-                highest = max(highest, int(digits))
-        if not prefix:
-            prefix = "ID-"
-        counter_name = table_key + ":" + field_key + ((":" + prefix) if local_prefix else "")
-        row = conn.execute("SELECT value FROM counters WHERE name=?", (counter_name,)).fetchone()
-        stored = int(row["value"]) if row else 0
-        number = max(highest, stored) + 1
-        conn.execute(
-            "INSERT INTO counters(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
-            (counter_name, number),
-        )
-        return "{}{:0{}d}".format(prefix, number, width)
-
     def _fill_auto_serials(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str,
-                           payload: dict[str, Any]) -> None:
+                           payload: dict[str, Any], local_id: str) -> None:
+        """A new row's business key is its local id; the platform overwrites it with its own number on push."""
         types = (app.get("field_types") or {}).get(table_key) or {}
         for field_key in (app.get("tables") or {}).get(table_key) or []:
             if types.get(field_key) != "AutoNumber":
                 continue
-            current = value_text(payload.get(field_key)).strip()
-            if not current:
-                payload[field_key] = self._auto_serial(conn, app, table_key, field_key)
+            if not value_text(payload.get(field_key)).strip():
+                payload[field_key] = local_id
 
     # ---- query helpers
 
@@ -1070,14 +1237,15 @@ class SqliteBackend:
         rid = uuid.uuid4().hex[:16]
 
         def work(conn: sqlite3.Connection) -> dict[str, Any]:
-            self._fill_auto_serials(conn, app, table_key, payload)
             stamp = _now()
+            local_id = self._mint_local_id(conn, table_key, rid, stamp)
+            self._fill_auto_serials(conn, app, table_key, payload, local_id)
             conn.execute(
                 "INSERT INTO records(rid, table_key, payload, created_at, updated_at) VALUES(?,?,?,?,?)",
                 (rid, table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
             )
             self._enqueue_revision(conn, table_key, rid, "add", payload)
-            return {"success": True, "data": {"id": rid, "recordId": rid}}
+            return {"success": True, "data": {"id": rid, "recordId": rid, "localId": local_id}}
 
         return self._run(work)
 
@@ -1143,6 +1311,7 @@ class SqliteBackend:
                     (table_key, rid),
                 )
             conn.execute("DELETE FROM records WHERE rid=? AND table_key=?", (rid, table_key))
+            conn.execute("DELETE FROM local_ids WHERE rid=?", (rid,))
             return {"success": True, "data": {"id": rid}}
 
         return self._run(work)
@@ -1197,38 +1366,25 @@ class SqliteBackend:
 
     # ---- seeding helper (xlsx import / remote data sync)
 
-    def _refresh_auto_counters(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str) -> None:
-        pattern = re.compile(r"^(.*?)(\d+)$")
-        for field_key in (app.get("tables") or {}).get(table_key) or []:
-            if ((app.get("field_types") or {}).get(table_key) or {}).get(field_key) != "AutoNumber":
-                continue
-            highest = 0
-            for _, payload in self._load_rows(conn, table_key):
-                match = pattern.match(value_text(payload.get(field_key)).strip())
-                if match:
-                    highest = max(highest, int(match.group(2)))
-            conn.execute(
-                "INSERT INTO counters(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
-                (table_key + ":" + field_key, highest),
-            )
-
     def _insert_table_rows(self, conn: sqlite3.Connection, app: dict[str, Any], table_key: str,
                            rows: list[dict[str, Any]], stamp: str) -> int:
         conn.execute("DELETE FROM records WHERE table_key=?", (table_key,))
         conn.execute("DELETE FROM sync_base WHERE table_key=?", (table_key,))
         conn.execute("DELETE FROM sync_tombstone WHERE table_key=?", (table_key,))
+        conn.execute("DELETE FROM local_ids WHERE table_id=?", (self._local_table_id(conn, table_key),))
         count = 0
         for row in rows:
             if not isinstance(row, dict):
                 continue
             payload = dict(row)
-            self._fill_auto_serials(conn, app, table_key, payload)
+            rid = uuid.uuid4().hex[:16]
+            local_id = self._mint_local_id(conn, table_key, rid, stamp)
+            self._fill_auto_serials(conn, app, table_key, payload, local_id)
             conn.execute(
                 "INSERT INTO records(rid, table_key, payload, created_at, updated_at) VALUES(?,?,?,?,?)",
-                (uuid.uuid4().hex[:16], table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
+                (rid, table_key, json.dumps(payload, ensure_ascii=False), stamp, stamp),
             )
             count += 1
-        self._refresh_auto_counters(conn, app, table_key)
         return count
 
     def replace_table(self, app_name: str, table_name: str, rows: list[dict[str, Any]]) -> int:
@@ -1238,58 +1394,6 @@ class SqliteBackend:
 
         def work(conn: sqlite3.Connection) -> int:
             return self._insert_table_rows(conn, app, table_key, rows, _now())
-
-        return self._run(work)
-
-    def replace_tables(self, app_name: str, tables: dict[str, list[dict[str, Any]]]) -> int:
-        """Atomically replace the rows of multiple tables (used by import)."""
-        _, app = self._app(app_name)
-        normalized: dict[str, list[dict[str, Any]]] = {}
-        for name, rows in tables.items():
-            table_key = self._table_key(app, name)
-            normalized[table_key] = list(rows or [])
-
-        def work(conn: sqlite3.Connection) -> int:
-            stamp = _now()
-            total = 0
-            for table_key, rows in normalized.items():
-                total += self._insert_table_rows(conn, app, table_key, rows, stamp)
-            return total
-
-        return self._run(work)
-
-    def pull_tables(self, app_name: str, tables: dict[str, list[tuple[str, dict[str, Any]]]]) -> int:
-        """Atomically replace local rows with remote records, storing remote IDs and baseline hashes."""
-        _, app = self._app(app_name)
-        normalized: dict[str, list[tuple[str, dict[str, Any]]]] = {}
-        for name, records in tables.items():
-            table_key = self._table_key(app, name)
-            normalized[table_key] = [(str(remote_id), dict(payload or {}))
-                                     for remote_id, payload in (records or []) if str(remote_id).strip()]
-
-        def work(conn: sqlite3.Connection) -> int:
-            stamp = _now()
-            total = 0
-            for table_key, records in normalized.items():
-                conn.execute("DELETE FROM records WHERE table_key=?", (table_key,))
-                conn.execute("DELETE FROM sync_base WHERE table_key=?", (table_key,))
-                conn.execute("DELETE FROM sync_tombstone WHERE table_key=?", (table_key,))
-                for remote_id, payload in records:
-                    self._fill_auto_serials(conn, app, table_key, payload)
-                    conn.execute(
-                        "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
-                        "VALUES(?,?,?,?,?,?)",
-                        (uuid.uuid4().hex[:16], table_key, remote_id,
-                         json.dumps(payload, ensure_ascii=False), stamp, stamp),
-                    )
-                    conn.execute(
-                        "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
-                        "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
-                        (table_key, remote_id, payload_hash(payload), stamp),
-                    )
-                    total += 1
-                self._refresh_auto_counters(conn, app, table_key)
-            return total
 
         return self._run(work)
 
@@ -1315,6 +1419,7 @@ class SqliteBackend:
                 if remote_id in remote or str(row["rid"]) in pending:
                     continue
                 conn.execute("DELETE FROM records WHERE rid=?", (row["rid"],))
+                conn.execute("DELETE FROM local_ids WHERE rid=?", (row["rid"],))
                 conn.execute("DELETE FROM sync_base WHERE table_key=? AND remote_id=?", (table_key, remote_id))
                 summary["removed"] += 1
             for remote_id, payload in remote.items():
@@ -1330,23 +1435,24 @@ class SqliteBackend:
                     if payload_hash(current) == payload_hash(payload):
                         continue
                     conn.execute("UPDATE records SET payload=?, updated_at=? WHERE rid=?", (body, stamp, row["rid"]))
+                    self._remember_platform_no(conn, app, table_key, str(row["rid"]))
                     summary["updated"] += 1
                 else:
                     rid = uuid.uuid4().hex[:16]
-                    self._fill_auto_serials(conn, app, table_key, payload)
+                    local_id = self._mint_local_id(conn, table_key, rid, stamp)
+                    self._fill_auto_serials(conn, app, table_key, payload, local_id)
                     conn.execute(
                         "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
                         "VALUES(?,?,?,?,?,?)",
                         (rid, table_key, remote_id, body, stamp, stamp),
                     )
+                    self._remember_platform_no(conn, app, table_key, rid)
                     summary["added"] += 1
                 conn.execute(
                     "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
                     "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
                     (table_key, remote_id, payload_hash(payload), stamp),
                 )
-            if summary["added"]:
-                self._refresh_auto_counters(conn, app, table_key)
             return summary
 
         return self._run(work)
@@ -1391,15 +1497,6 @@ class SqliteBackend:
 
         self._run(work)
 
-    def delete_base(self, app_name: str, table_name: str, remote_id: str) -> None:
-        _, app = self._app(app_name)
-        table_key = self._table_key(app, table_name)
-
-        def work(conn: sqlite3.Connection) -> None:
-            conn.execute("DELETE FROM sync_base WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
-
-        self._run(work)
-
     def clear_tombstone(self, app_name: str, table_name: str, remote_id: str) -> None:
         _, app = self._app(app_name)
         table_key = self._table_key(app, table_name)
@@ -1424,38 +1521,7 @@ class SqliteBackend:
                 (table_key, str(remote_id), str(hash_value), stamp),
             )
             conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
-
-        self._run(work)
-
-    def apply_remote_record(self, app_name: str, table_name: str, remote_id: str,
-                            payload: dict[str, Any]) -> None:
-        """Write a remote record into local storage (remote wins) and update its baseline."""
-        _, app = self._app(app_name)
-        table_key = self._table_key(app, table_name)
-        clean = dict(payload or {})
-
-        def work(conn: sqlite3.Connection) -> None:
-            stamp = _now()
-            encoded = json.dumps(clean, ensure_ascii=False)
-            existing = conn.execute(
-                "SELECT rid FROM records WHERE table_key=? AND remote_id=? ORDER BY seq LIMIT 1",
-                (table_key, str(remote_id)),
-            ).fetchone()
-            if existing:
-                conn.execute("UPDATE records SET payload=?, updated_at=? WHERE rid=?",
-                             (encoded, stamp, existing["rid"]))
-            else:
-                conn.execute(
-                    "INSERT INTO records(rid, table_key, remote_id, payload, created_at, updated_at) "
-                    "VALUES(?,?,?,?,?,?)",
-                    (uuid.uuid4().hex[:16], table_key, str(remote_id), encoded, stamp, stamp),
-                )
-            conn.execute(
-                "INSERT INTO sync_base(table_key, remote_id, hash, synced_at) VALUES(?,?,?,?) "
-                "ON CONFLICT(table_key, remote_id) DO UPDATE SET hash=excluded.hash, synced_at=excluded.synced_at",
-                (table_key, str(remote_id), payload_hash(clean), stamp),
-            )
-            conn.execute("DELETE FROM sync_tombstone WHERE table_key=? AND remote_id=?", (table_key, str(remote_id)))
+            self._remember_platform_no(conn, app, table_key, str(rid))
 
         self._run(work)
 
@@ -1473,15 +1539,6 @@ class SqliteBackend:
     def delete_remote_mapping(self, app_name: str, table_name: str, remote_id: str) -> None:
         """Forget a remote record's baseline and delete marker after a successful remote delete."""
         self.delete_local_by_remote(app_name, table_name, remote_id)
-
-    def refresh_auto_counters(self, app_name: str, table_name: str) -> None:
-        _, app = self._app(app_name)
-        table_key = self._table_key(app, table_name)
-
-        def work(conn: sqlite3.Connection) -> None:
-            self._refresh_auto_counters(conn, app, table_key)
-
-        self._run(work)
 
     # ---- read-only database browsing (config page Database tab)
 
@@ -1544,6 +1601,8 @@ class SqliteBackend:
         if page_size < 1 or page_size > 500:
             raise BackendError("pageSize must be between 1 and 500")
         field_keys = list((app.get("tables") or {}).get(table_key) or [])
+        if self.path.is_file():
+            self._ensure_ready()
         conn = self._readonly_connect(self.path)
         if conn is None:
             return {"table": table_key, "total": 0, "pageNum": page_num, "pageSize": page_size,
@@ -1557,10 +1616,13 @@ class SqliteBackend:
             total = len(raw_rows)
             start = (page_num - 1) * page_size
             chunk = raw_rows[start:start + page_size]
+            ids = {str(row["rid"]): str(row["local_id"]) for row in
+                   conn.execute("SELECT rid, local_id FROM local_ids")}
             rows = []
             for rid, _ in chunk:
                 view = resolver.view(table_key, rid)
-                rows.append({"id": rid, "fields": {field_key: view.get(field_key) for field_key in field_keys}})
+                rows.append({"id": rid, "local_id": ids.get(rid, ""),
+                             "fields": {field_key: view.get(field_key) for field_key in field_keys}})
             return {"table": table_key, "total": total, "pageNum": page_num, "pageSize": page_size,
                     "rows": rows}
         finally:

@@ -100,12 +100,6 @@ async function loadAll(silent){
       projectNames.set(id,name);
       projectList.push({id:id,name:name});
     });
-    const all=[...contracts.values()].flat();
-    const bids=new Set(all.map(r=>r.bid));
-    $("stats").innerHTML='<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18"/></svg>Signed projects <b>'+projectList.length+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9"/></svg>Priced <b>'+contracts.size+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Pricing details <b>'+all.length+'</b></span>'
-      +'<span class="badge"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6l10 10-6 6zM8 8h.01"/></svg>Billing item <b>'+bids.size+'</b></span>';
     render();setConn("Connected · ready to view and add","");
   }catch(e){showError("Failed to load: "+e.message);setConn("Connection error","err");}
   finally{$("skeleton").classList.add("hidden");}

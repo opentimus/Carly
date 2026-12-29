@@ -3,7 +3,6 @@ __DIRECTORY_JS__
 __API_JS__
 
 let activeUnitId = "";
-let memberQuery = "";
 let memberEditState = null;
 let memberEditSaving = false;
 let paramApplied = false;
@@ -31,6 +30,7 @@ function render(){
   const detail = !!activeUnitId;
   $("add").disabled = busy;
   $("orgsView").classList.toggle("hidden", detail);
+  $("pageHeader").classList.toggle("hidden", detail);
   $("membersView").classList.toggle("hidden", !detail);
   $("add").classList.toggle("hidden", detail);
   $("addMember").classList.toggle("hidden", !detail);
@@ -53,26 +53,12 @@ function render(){
   }).join("") || '<div class="empty">' + (q ? "No matching organization" : "No organizations yet; click \"New organization\" to start.") + '</div>';
 }
 function memberList(){ return members.filter(m => m.unit === activeUnitId); }
-function filterMembers(list){
-  const q = memberQuery.trim().toLowerCase();
-  if(!q) return list;
-  return list.filter(m => [displayName(m.person), m.id, m.role, m.type].join(" ").toLowerCase().includes(q));
-}
 function renderMembers(){
   const u = unitFor(activeUnitId) || {};
   const list = memberList();
-  const filtered = filterMembers(list);
+  const filtered = list;
   badges([["Member", new Set(list.map(m => m.person).filter(Boolean)).size],
     ...M.types.map(t => [t, list.filter(m => m.type === t).length])]);
-  $("unitDetail").innerHTML =
-    '<div class="unit-hero">' +
-      '<span class="avatar unit-avatar">' + esc(Array.from(u.name || "O")[0] || "O") + '</span>' +
-      '<div class="unit-hero-main"><h2>' + esc(u.name || "Untitled organization") + '</h2>' +
-        '<p class="unit-meta"><span translate="no">' + esc(u.id || "Generating ID") + '</span><span> · </span><span>Owner ' + esc(displayName(u.owner)) + '</span>' +
-        (u.note ? '<span> · </span><span>' + esc(u.note) + '</span>' : '') + '</p></div>' +
-      '<button type="button" class="edit-org" data-edit-org-detail="' + esc(u.rid) + '" title="Edit organization" aria-label="Edit organization">' +
-        '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.8l2 2L6 12H4v-2l7.2-7.2z"/></svg>Edit organization</button>' +
-    '</div>';
   $("rows").innerHTML = filtered.map(memberRowHtml).join("") || '<tr><td colspan="4" class="member-empty">' +
     (!list.length ? 'This organization has no members yet — click "+ New member" at top right' : 'No matching members') + '</td></tr>';
 }
@@ -122,18 +108,14 @@ function openUnitMembers(card){
   const unitId = card.dataset.unit || "";
   if(!unitId || !unitFor(unitId)) return;
   activeUnitId = unitId;
-  memberQuery = "";
   memberEditState = null;
-  if($("memberSearch")) $("memberSearch").value = "";
   syncOrgUrl();
   render();
   if(typeof window !== "undefined" && window.scrollTo) try{ window.scrollTo({top:0}); }catch(e){}
 }
 function backToOrganizations(){
   activeUnitId = "";
-  memberQuery = "";
   memberEditState = null;
-  if($("memberSearch")) $("memberSearch").value = "";
   syncOrgUrl();
   render();
 }
@@ -240,13 +222,6 @@ $("cards").onkeydown = e => {
 };
 if($("backOrg")) $("backOrg").onclick = backToOrganizations;
 if($("addMember")) $("addMember").onclick = () => { if(!busy) openAddMemberDialog(); };
-if($("memberSearch")) $("memberSearch").oninput = e => { memberQuery = e.target.value; renderMembers(); };
-if($("unitDetail")) $("unitDetail").onclick = e => {
-  const btn = e.target.closest ? e.target.closest("[data-edit-org-detail]") : null;
-  if(!btn) return;
-  const u = units.find(x => x.rid === btn.dataset.editOrgDetail);
-  if(u) openEditOrgPanel(u, btn);
-};
 if($("rows")){
   $("rows").onclick = e => {
     const btn = e.target.closest ? e.target.closest("[data-action]") : null;

@@ -33,7 +33,8 @@ test('Editing a member keeps the original organization while new members can cho
   assert.equal(result.check(),false);
   run('members[0].role="后端研发"');
   assert.equal(result.check(),true);
-  run('editMember(null)');
+  /* Saving an edit keeps the page scoped to that organization; unscoped, a new member picks one. */
+  run('activeUnit="";editMember(null)');
   assert.match(run('fieldsHtml'),/Organization<select id="org"/);
 });
 test('Batch submission runs one person at a time, stops on failure and avoids duplicate writes',async()=>{

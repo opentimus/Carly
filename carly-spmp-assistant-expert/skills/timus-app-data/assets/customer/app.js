@@ -100,10 +100,6 @@ function updateIndexesAndStats(){
   channelById = new Map(channels.map(c => [c.cid, c]));
   customersByChannel = groupBy(customers, c => c.channelId);
   projectsByCustomer = groupBy(projects, p => customerById.has(p.customerId) ? p.customerId : ORPHAN);
-  $("statChannels").textContent = channels.length;
-  $("statCustomers").textContent = customers.length;
-  $("statProjects").textContent = projects.length;
-  $("statActive").textContent = projects.filter(p => p.status === ACTIVE_PJ_STATUS).length;
 }
 
 /* Top-right primary action button: label and action follow current view */
@@ -731,21 +727,6 @@ function chanCardHtml(ch){
   '</article>';
 }
 
-let selectedStatus = "";
-const filters = $("statusFilters");
-function setStatus(status){
-  selectedStatus = status;
-  for(const item of filters.querySelectorAll("button")){
-    item.setAttribute("aria-pressed", String(item.dataset.status === status));
-  }
-}
-filters.addEventListener("click", ev => {
-  const button = ev.target.closest("button[data-status]");
-  if(!button) return;
-  setStatus(button.dataset.status);
-  filterCards();
-});
-
 function filterCards(){
   const channel = channelPage && !currentChannel();
   const field = $("filterCards");
@@ -758,8 +739,7 @@ function filterCards(){
     if(query && !card.searchTerms){
       card.searchTerms = Array.from(card.querySelectorAll("h3,p,.chip"), el => el.textContent.toLowerCase());
     }
-    const match = (!selectedStatus || card.dataset.status === selectedStatus) &&
-      (!query || card.searchTerms.some(term => term.includes(query)));
+    const match = !query || card.searchTerms.some(term => term.includes(query));
     card.classList.toggle("hidden", !match);
     if(match) found = true;
   }
@@ -790,25 +770,26 @@ function cardHtml(c, orphan){
       '</div>' +
     '</div>' +
     (c.note && !orphan ? '<p class="cust-names" title="' + esc(c.note) + '">' + esc(c.note) + '</p>' : '') +
-    '<div class="cust-foot">' +
-      (orphan ? '' :
+    (orphan || channelPage ? '' :
+      '<div class="cust-foot">' +
         '<span class="cust-ops">' +
           '<button class="icon-btn" data-act="edit-cust" data-cid="' + esc(cid) + '">' +
             '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8z"/></svg>Edit' +
           '</button>' +
-        '</span>') +
-    '</div>' +
+        '</span>' +
+      '</div>') +
   '</article>';
 }
 
 function renderCustomers(list){
-  setPrimary("+ New customer", "new-customer");
+  /* Customers are read-only on the channel page: no create action, no edit entry. */
+  if(channelPage) setPrimary("", "", false); else setPrimary("+ New customer", "new-customer");
   const grid = $("custGrid");
   if(channelPage){
     grid.classList?.toggle("swimlanes", false);
     const parts = list.map(c => cardHtml(c, false));
     if(projectsOf(ORPHAN).length) parts.push(cardHtml({name:"Unassigned customer"}, true));
-    grid.innerHTML = parts.length ? parts.join("") : '<p class="hint">No customers yet — click "+ New customer" at top right to start</p>';
+    grid.innerHTML = parts.length ? parts.join("") : '<p class="hint">No customers yet</p>';
     return;
   }
   grid.classList?.toggle("swimlanes", true);
@@ -880,17 +861,11 @@ function route(){
   $("viewProjects").classList.toggle("hidden", !showProjects);
   $("btnBack").textContent = channelPage ? "← Back to channels" : "← Back to customers";
   $("btnBack").classList.toggle("hidden", !showProjects && !ch);
-  $("badges").classList.toggle("hidden", showProjects || !!ch);
-  document.querySelectorAll("#badges .badge").forEach((badge, i) => {
-    badge.classList.toggle("hidden", channelPage ? i >= 2 : i === 0);
-  });
   $("tabs").classList.toggle("hidden", showProjects);
   $("noMatch").classList.add("hidden");
   const search = $("filterCards");
-  filters.classList.toggle("hidden", !showCustomers || !channelPage);
   if(search.dataset.tab !== tab){
     search.value = "";
-    setStatus("");
   }
   search.dataset.tab = tab;
 
@@ -1003,26 +978,6 @@ async function setCustomerStatus(cid, status){
       await reload();
     }else toast(err.message, true);
   }
-}
-
-async function saveCustomer(cid){
-  const c = customerOf(cid);
-  if(!c) return false;
-  const name = val("editCustName").trim();
-  if(!name){ toast("Customer name cannot be empty", true); return false; }
-  if(customers.some(x => x.name === name && x.cid !== cid)){ toast("A customer with this name already exists", true); return false; }
-  const contact = val("editCustContact").trim();
-  const channelId = channelPage ? c.channelId : val("editCustChannel");
-  const status = val("editCustStatus");
-  const note = CF.note ? val("editCustNote").trim() : "";
-  const patch = [];
-  if(name !== c.name) patch.push({name: CF.customer, value: textVal(name)});
-  if(CF.contact && contact !== c.contact) patch.push({name: CF.contact, value: textVal(contact)});
-  if(CF.channel_id && channelId !== c.channelId) patch.push({name: CF.channel_id, value: textVal(channelId)});
-  if(CF.status && status !== c.status) patch.push({name: CF.status, value: status});
-  if(CF.note && note !== c.note) patch.push({name: CF.note, value: textVal(note)});
-  if(!patch.length){ toast("Nothing changed"); return true; }
-  return submit(EDIT_PATH, CU, {id: c.rid, payloadFieldList: patch}, "Saved");
 }
 
 async function saveChannel(ch){
@@ -1245,7 +1200,7 @@ document.addEventListener("click", ev => {
     if(act === "new-channel") return toggleChanPop();
     if(act === "edit-channel" && channelById.has(cid)) return openChannel(channelById.get(cid));
     if(act === "new-customer") return toggleCustPop();
-    if(act === "edit-cust"){ return openEditCustomer(cid, btn); }
+    if(act === "edit-cust"){ if(channelPage) return; return openEditCustomer(cid, btn); }
     if(act === "sign-cust"){
       location.hash = "#customer=" + encodeURIComponent(cid);
       return openAddProject(cid);
@@ -1259,7 +1214,6 @@ document.addEventListener("click", ev => {
     return;
   }
   if(card && !ev.target.closest("button,input,select,select,.cust-edit-pop")){
-    if(channelPage && currentChannel()) return openEditCustomer(card.dataset.cid, card);
     if(card.classList.contains("chan-card")) location.hash = "#channel=" + encodeURIComponent(card.dataset.cid);
   }
 });

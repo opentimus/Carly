@@ -289,24 +289,6 @@ function cardHtml(project) {
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></div>' +
     '</article>';
 }
-function renderBadges() {
-  const projects = DATA.projects || [];
-  let withPlans = 0, totalPlans = 0, totalPoints = 0;
-  projects.forEach(function (project) {
-    const stats = statsFor(project.id);
-    if (stats.planCount) withPlans++;
-    totalPlans += stats.planCount;
-    totalPoints += stats.totalPoints;
-  });
-  const set = function (id, value) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
-  };
-  set("badgeProjects", String(projects.length));
-  set("badgeWithPlans", String(withPlans));
-  set("badgePlans", String(totalPlans));
-  set("badgePoints", String(Number(totalPoints.toFixed(2))));
-}
 function compareProjectNoDesc(a, b) {
   const no = function (p) {
     const parts = String((p && p.id) || "").match(/\d+/g);
@@ -319,7 +301,6 @@ function compareProjectNoDesc(a, b) {
 function renderCards() {
   const box = document.getElementById("projectCards");
   if (!box) return;
-  renderBadges();
   const projects = DATA.projects || [];
   const input = document.getElementById("projectSearch");
   const query = String((input && input.value) || "").trim().toLowerCase();
@@ -351,7 +332,6 @@ function showHome() {
   const sub = document.getElementById("pageSub");
   sub.textContent = "";
   sub.classList.add("hidden");
-  document.getElementById("planBadges").classList.remove("hidden");
   document.getElementById("homeTabs").classList.remove("hidden");
   document.getElementById("import").classList.add("hidden");
   document.getElementById("addMilestone").classList.add("hidden");
@@ -372,7 +352,6 @@ function showDetail(project) {
   const sub = document.getElementById("pageSub");
   sub.textContent = [project.id, project.status, project.unit].filter(Boolean).join(" · ");
   sub.classList.remove("hidden");
-  document.getElementById("planBadges").classList.add("hidden");
   document.getElementById("homeTabs").classList.add("hidden");
   document.getElementById("import").classList.remove("hidden");
   document.getElementById("addMilestone").classList.remove("hidden");

@@ -20,12 +20,6 @@ __STYLE_CSS__</style>
 <div id="warn" class="warn hidden"></div>
 
 <section id="homeView">
-  <div class="badges" id="homeBadges">
-    <div class="badge"><span class="badge-label">Signed projects</span><b id="badgeProjects" translate="no">—</b></div>
-    <div class="badge"><span class="badge-label">Projects with progress</span><b id="badgeWithTasks" translate="no">—</b></div>
-    <div class="badge"><span class="badge-label">Task count</span><b id="badgeTasks" translate="no">—</b></div>
-    <div class="badge"><span class="badge-label">Total points</span><b id="badgePoints" translate="no">—</b></div>
-  </div>
   <div class="tabs">
     <label class="search project-search">
       <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>

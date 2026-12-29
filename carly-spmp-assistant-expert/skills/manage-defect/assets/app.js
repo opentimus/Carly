@@ -22,7 +22,6 @@ const GRADS = [["#6e56cf", "#a06bff"], ["#2f6df6", "#4fa8ff"], ["#2c9d78", "#54c
 const records = new Map();
 let tasks = [];
 let contractProjects = [];
-let homeStatus = "";
 let currentProject = "";
 let currentProjectId = "";
 const tx = new Map();
@@ -843,30 +842,13 @@ function defectStatsOf(name){
   }
   return {count: count, open: open, severe: severe};
 }
-function computeBadges(){
-  const list = cardProjects();
-  let withDefects = 0, total = 0, openTotal = 0;
-  list.forEach(p => {
-    const s = defectStatsOf(p.name);
-    if(s.count > 0) withDefects++;
-    total += s.count;
-    openTotal += s.open;
-  });
-  const set = (id, v) => { const el = $(id); if(el) el.textContent = v; };
-  set("badgeProjects", String(list.length));
-  set("badgeWithDefects", String(withDefects));
-  set("badgeDefects", String(total));
-  set("badgeOpen", String(openTotal));
-}
 function renderCards(){
   const box = $("projectCards");
   if(!box || typeof document.createElement !== "function") return;
-  computeBadges();
   box.textContent = "";
   const input = $("projectSearch");
   const q = String((input && input.value) || "").trim().toLowerCase();
   const list = cardProjects().filter(p => {
-    if(homeStatus && String(p.status || "") !== homeStatus) return false;
     if(!q) return true;
     return [p.name, p.id, p.unit, p.status].some(v => String(v || "").toLowerCase().indexOf(q) >= 0);
   }).sort(compareProjectNoDesc);
@@ -1032,14 +1014,6 @@ function init(){
     location.hash = "project=" + encodeURIComponent(card.dataset.pid);
   });
   $("projectSearch").addEventListener("input", renderCards);
-  $("statusFilters").addEventListener("click", event => {
-    const btn = event.target.closest && event.target.closest("button[data-status]");
-    if(!btn) return;
-    homeStatus = btn.dataset.status || "";
-    document.querySelectorAll("#statusFilters button").forEach(b =>
-      b.setAttribute("aria-pressed", String(b === btn)));
-    renderCards();
-  });
   window.addEventListener("hashchange", route);
   $("btnCreateDefect").disabled = true;
   if(DATA.seed?.length || !READY) showDefects(DATA.seed || []);

@@ -66,7 +66,8 @@ class DataSourceConfigTests(unittest.TestCase):
     def test_default_and_validation(self):
         config = load_config(str(PACK))
         sync = config["init"]["sync"]
-        self.assertEqual(sync["enabled"], "false")
+        # The shipped pack is configured; defaults apply only when init.sync is absent.
+        self.assertFalse(data_backend.sync_settings({})["enabled"])
         self.assertEqual(sync["pull_interval"], "30")
         self.assertEqual(sync["local_prefix"], "L-")
         self.assertIn("sys.due.amount", config["metadata"]["apps"][APP]["formulas"])
@@ -100,6 +101,8 @@ class SqliteBackendTests(unittest.TestCase):
         self.db = Path(self.temp.name) / "test.sqlite"
         self.config = load_config(str(PACK))
         self.config["init"]["sqlite_path"] = str(self.db)
+        # Auto serials below assert the remote number segment, so local numbering must stay off.
+        self.config["init"]["sync"]["enabled"] = "false"
         self.backend = data_backend.sqlite_backend(self.config, self.db)
         self.backend.replace_table("SPMP", "sys.channel", [
             {"sys.channel.channel_id": "TQD-001", "sys.channel.channel": "Emoo"},
@@ -177,7 +180,9 @@ class SqliteBackendTests(unittest.TestCase):
         rows = self.backend.page("SPMP", "sys.org", {"payloadFieldList": [
             {"name": "sys.org.unit_id"}, {"name": "sys.org.unit"}]}, 1, 10)["data"]["rows"]
         ids = [next(f["value"] for f in r["payloadFieldList"] if f["name"] == "sys.org.unit_id") for r in rows]
-        self.assertIn("TJF-002", ids)
+        # A locally created row carries its own local id as the business key until the platform assigns one.
+        self.assertIn(org["data"]["localId"], ids)
+        self.assertTrue(org["data"]["localId"].startswith("L-"))
         due = self.request("add", "sys.due", {"payloadFieldList": [
             {"name": "sys.due.pricing_id", "value": "TDJ-001"},
             {"name": "sys.due.qty", "value": 6},
@@ -277,6 +282,7 @@ class ImportTests(unittest.TestCase):
                 ("未知表", [["S.x"], ["y"]]),
             ])
             config = load_config(str(PACK))
+            config["init"]["sync"]["enabled"] = "false"
             db = Path(temp) / "import.sqlite"
             result = import_sqlite.import_workbook(book, config, db)
             self.assertEqual(result["skipped_sheets"], ["未知表"])
@@ -290,15 +296,37 @@ class ImportTests(unittest.TestCase):
             values = {f["name"]: f["value"] for f in due[0]["payloadFieldList"]}
             self.assertEqual(values["sys.due.qty"], 6)
             self.assertEqual(values["sys.due.deadline"], "2026-12-29 12:00:00")
-            # Next auto serial continues after imported values
-            backend.add("SPMP", "sys.org", {"payloadFieldList": [{"name": "sys.org.unit", "value": "NEW"}]})
+            # A new row keeps the imported numbers untouched and uses its local id as its own key
+            created = backend.add("SPMP", "sys.org", {"payloadFieldList": [{"name": "sys.org.unit", "value": "NEW"}]})
             rows = backend.fetch_all("SPMP", "sys.org", [], ["sys.org.unit_id"])
-            self.assertIn("TJF-002", [f["value"] for r in rows for f in r["payloadFieldList"]])
+            values = [f["value"] for r in rows for f in r["payloadFieldList"]]
+            self.assertIn("TJF-001", values)
+            self.assertIn(created["data"]["localId"], values)
 
 
 class SqliteServerTests(unittest.TestCase):
+    def test_status_reports_a_pull_in_progress(self):
+        import config_page
+        import sync_engine
+        seen = {}
+
+        def fake_fetch(team, app, tables):
+            seen["pulling"] = sync_engine.status(config)["pulling"]
+            return {}, []
+
+        with tempfile.TemporaryDirectory() as temp:
+            config = load_config(str(PACK))
+            config["init"]["sqlite_path"] = str(Path(temp) / "pull.sqlite")
+            config["init"]["sync"] = dict(config["init"]["sync"], enabled="true")
+            with patch.object(config_page, "fetch_remote_data", side_effect=fake_fetch), \
+                    patch.object(sync_engine, "remote_ready", return_value=True):
+                sync_engine.pull(config, force=True)
+            self.assertTrue(seen["pulling"])
+            self.assertFalse(sync_engine.status(config)["pulling"])
+
     def test_http_requests_use_sqlite_backend(self):
         import server
+        import sync_engine
         from pages import Pages
         import threading
 
@@ -307,7 +335,9 @@ class SqliteServerTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "server.sqlite"
-            with patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)):
+            # Sync off: a write would otherwise spawn a background flush to the real gateway.
+            with patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)), \
+                    patch.object(sync_engine, "enabled", return_value=False):
                 service = server.LocalServer(("127.0.0.1", 0), server.Handler)
                 service.host = "127.0.0.1:" + str(service.server_port)
                 service.token = ""
@@ -550,6 +580,131 @@ class SqliteServerTests(unittest.TestCase):
         self.assertEqual(merged["relations"]["sys.customer.channel"], removed_relation)
         self.assertEqual(merged["formulas"]["sys.due.amount"], "sys.due.price*sys.due.qty")
         validate_config(config, allow_pending=True)
+
+
+class LocalIdentityTests(unittest.TestCase):
+    """Local ids live in their own components, one global L- sequence for every table."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "identity.sqlite"
+        self.config = load_config(str(PACK))
+        self.config["init"]["sqlite_path"] = str(self.db)
+        self.backend = data_backend.sqlite_backend(self.config, self.db)
+
+    def unit(self, name):
+        return self.backend.add("SPMP", "sys.org", {"payloadFieldList": [
+            {"name": "sys.org.unit", "value": [{"text": name, "type": "text"}]}]})
+
+    def test_global_sequence_spans_tables_and_reaches_the_browser(self):
+        first = self.unit("A")["data"]
+        second = self.backend.add("SPMP", "sys.todo", {"payloadFieldList": [
+            {"name": "sys.todo.task", "value": "t"}]})["data"]
+        self.assertEqual(first["localId"], "L-000001")
+        self.assertEqual(second["localId"], "L-000002")
+        rows = self.backend.database_rows("SPMP", "sys.todo", 1, 10)["rows"]
+        self.assertEqual([row["local_id"] for row in rows], ["L-000002"])
+
+    def test_platform_table_id_is_kept_apart_from_the_local_component(self):
+        self.unit("A")
+        conn = self.backend._connect()
+        try:
+            row = conn.execute("SELECT id, code, platform_table_id FROM local_tables WHERE code='sys.todo'").fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(row["code"], "sys.todo")
+        self.assertTrue(row["platform_table_id"].startswith("tbl"), row["platform_table_id"])
+        self.assertNotEqual(row["platform_table_id"], row["code"])
+
+    def test_rows_without_identity_are_backfilled_in_order(self):
+        self.backend.replace_table("SPMP", "sys.org", [
+            {"sys.org.unit_id": "TJF-001", "sys.org.unit": "A"},
+            {"sys.org.unit_id": "TJF-002", "sys.org.unit": "B"}])
+        conn = self.backend._connect()
+        try:
+            conn.execute("DELETE FROM local_ids")
+            conn.commit()
+        finally:
+            conn.close()
+        data_backend._IDENTITY_READY.discard(str(self.db))
+        rows = self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"]
+        self.assertEqual([row["local_id"] for row in rows], ["L-000001", "L-000002"])
+
+    def test_lookup_resolves_a_link_that_holds_the_local_id(self):
+        channel = self.backend.add("SPMP", "sys.channel", {"payloadFieldList": [
+            {"name": "sys.channel.channel", "value": "Emoo"}]})["data"]
+        self.backend.add("SPMP", "sys.customer", {"payloadFieldList": [
+            {"name": "sys.customer.customer", "value": "A"},
+            {"name": "sys.customer.channel_id", "value": [{"text": channel["localId"], "type": "text"}]}]})
+        rows = self.backend.page("SPMP", "sys.customer", {"payloadFieldList": [
+            {"name": "sys.customer.channel"}]}, 1, 10)["data"]["rows"]
+        self.assertEqual(rows[0]["payloadFieldList"][0]["value"][0]["text"], "Emoo")
+
+    def test_push_translates_the_local_link_and_defers_unknown_targets(self):
+        import sync_engine
+        app = self.config["metadata"]["apps"]["03.SPMP.TIMUS"]
+        channel = self.backend.add("SPMP", "sys.channel", {"payloadFieldList": [
+            {"name": "sys.channel.channel", "value": "Emoo"}]})["data"]
+        conn = self.backend._connect()
+        try:
+            conn.execute("INSERT INTO remote_map(local_id, table_key, remote_id, platform_no, pushed_at) "
+                         "VALUES(?,?,?,?,?)", (channel["localId"], "sys.channel", "rec-1", "TQD-001", "now"))
+            conn.commit()
+        finally:
+            conn.close()
+        payload = {"sys.customer.channel_id": [{"text": channel["localId"], "type": "text"}]}
+        translated, unresolved = sync_engine._translate_links(self.backend, app, "sys.customer", payload)
+        self.assertFalse(unresolved)
+        self.assertEqual(translated["sys.customer.channel_id"][0]["text"], "TQD-001")
+        unknown, unresolved = sync_engine._translate_links(
+            self.backend, app, "sys.customer", {"sys.customer.channel_id": [{"text": "L-000999"}]})
+        self.assertTrue(unresolved)
+        self.assertEqual(unknown["sys.customer.channel_id"][0]["text"], "L-000999")
+
+    def test_a_pushed_row_without_a_platform_number_maps_to_nothing(self):
+        created = self.unit("A")["data"]
+        self.backend.mark_local_remote_id("SPMP", "sys.org", created["id"], "rec-1", "hash")
+        self.assertEqual(self.backend.platform_no("sys.org", created["localId"]), "")
+
+    def test_drop_removes_one_stuck_revision(self):
+        import sync_engine
+        self.unit("A")
+        revision_id = self.backend.queue_rows()["rows"][0]["revision_id"]
+        self.assertEqual(sync_engine.drop(self.config, revision_id)["dropped"], 1)
+        self.assertEqual(self.backend.queue_rows()["rows"], [])
+        self.assertEqual(sync_engine.drop(self.config, revision_id)["dropped"], 0)
+        self.assertEqual(len(self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"]), 1)
+
+    def test_delete_revision_keeps_the_local_id_after_the_row_is_gone(self):
+        created = self.unit("A")["data"]
+        queued = self.backend.queue_rows()["rows"][0]
+        self.backend.finish_revision(queued["revision_id"], "rec-7")
+        self.backend.mark_local_remote_id("SPMP", "sys.org", created["id"], "rec-7", "hash")
+        self.backend.delete("SPMP", "sys.org", {"id": created["id"]})
+        row = self.backend.queue_rows()["rows"][0]
+        self.assertEqual(row["op"], "delete")
+        self.assertEqual(row["remote_id"], "rec-7")
+        self.assertEqual(row["local_id"], created["localId"])
+
+    def test_queue_rows_show_the_record_text_not_the_table_key(self):
+        self.backend.add("SPMP", "sys.todo", {"payloadFieldList": [
+            {"name": "sys.todo.task", "value": "把点数池配置同步给各组"}]})
+        row = self.backend.queue_rows()["rows"][0]
+        self.assertEqual(row["table_key"], "sys.todo")
+        self.assertEqual(row["title"], "把点数池配置同步给各组")
+
+    def test_queue_rows_carry_remote_and_local_ids(self):
+        created = self.unit("A")["data"]
+        row = self.backend.queue_rows()["rows"][0]
+        self.assertEqual(row["local_id"], created["localId"])
+        self.assertEqual(row["remote_id"], "")
+        self.assertEqual(row["rid"], created["id"])
+
+    def test_delete_drops_the_id_and_the_sequence_is_not_reused(self):
+        created = self.unit("A")["data"]
+        self.backend.delete("SPMP", "sys.org", {"id": created["id"]})
+        self.assertEqual(self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"], [])
+        self.assertEqual(self.unit("B")["data"]["localId"], "L-000002")
 
 
 if __name__ == "__main__":

@@ -219,7 +219,7 @@ class Pages:
         prefetch = not request.get("no_prefetch")
         if request.get("refresh"):
             self.queries.invalidate()
-        shared = "org" if key == "member" else "task" if key in ("task", "plan") else key
+        shared = "task" if key in ("task", "plan") else key
         signature = (shared, project, prefetch,
                      hashlib.sha256(raw.encode()).digest() if raw is not None else None)
         with self.lock:

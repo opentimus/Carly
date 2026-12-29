@@ -18,7 +18,6 @@ ASSETS = HERE.parent / "assets"
 DICT_PATH = ASSETS / "i18n" / "en-zh.json"
 LEGACY_DICT_PATH = ASSETS / "i18n" / "zh-en.json"
 SCRIPT_PATH = ASSETS / "i18n" / "i18n.js"
-LANGS = ("zh", "en")
 DEFAULT_LANG = "zh"
 FORM_KEY = "表单"
 HIDE_STYLE = "<style>html[data-i18n-pending] body{visibility:hidden}</style>"

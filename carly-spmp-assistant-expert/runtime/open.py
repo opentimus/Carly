@@ -15,7 +15,7 @@ from metrics import record
 from router import resolve, registry
 
 # Flags that only make sense for a subset of routes: flag name -> allowed route keys.
-SCOPED = {"unit": ("org", "member"), "create": ("todo",),
+SCOPED = {"unit": ("org",), "create": ("todo",),
           "project": ("task", "plan"), "no_prefetch": ("task", "plan"), "input": ("plan",)}
 
 

@@ -21,7 +21,6 @@ from errors import ToolError
 SCHEMA = "2"
 SECTIONS = ("team_code", "tables", "table_ids", "field_types", "i18n", "options", "option_i18n", "roles", "members")
 LANGUAGES = ("en", "ja", "ko")
-UI_LANGS = ("en",)
 LANGUAGE_OPTIONS = ("zh", "en")
 DEFAULT_LANGUAGE = "zh"
 THEME_OPTIONS = ("light", "dark")
@@ -36,7 +35,6 @@ RELATION_KEYS = ("table", "field", "local", "key")
 FORM_KEY = "表单"
 TABLE_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*$")
 FIELD_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
-PLACEHOLDER_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.unknown_[0-9a-f]{4}$")
 DEFAULT_HEADER = "# System field keys use sys.<domain>.<field>; source registers the platform Chinese table/column name (S.xxx) for boundary translation only."
 
 
@@ -850,23 +848,41 @@ def table_options(pack: dict[str, Any], app: str, table: str, field: str) -> lis
     return list(pack["apps"][app]["options"].get(field, []))
 
 
+# ---- platform value helpers (one rule for every page and validator) ----
+
+def number_text(number: float | int) -> str:
+    value = float(number)
+    if value.is_integer():
+        return str(int(value))
+    return ("%.6f" % value).rstrip("0").rstrip(".")
+
+
+def value_text(value: Any, first: bool = False) -> str:
+    """Flatten platform values (rich text list, user list, formula wrapper) into display text.
+
+    first=True keeps only the leading item of a list, which is what Lookup and User fields need.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return number_text(value)
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        parts = value[:1] if first else value
+        return "".join(value_text(part, first) for part in parts)
+    if isinstance(value, dict):
+        if "value" in value:
+            return value_text(value["value"], first)
+        for key in ("text", "name", "en_name", "id"):
+            if key in value and value[key] is not None:
+                return str(value[key])
+    return str(value)
+
+
 # ---- Chinese labels / platform-name translation helpers ----
-
-def zh_label(app: dict[str, Any], key: str) -> str:
-    """Chinese name for a sys key: the raw table source, or the field source without its S. prefix."""
-    source = str((app.get("sources") or {}).get(key) or "")
-    if key in (app.get("tables") or {}):
-        return source
-    return source[2:] if source.startswith("S.") else source
-
-
-def en_label(app: dict[str, Any], key: str) -> str:
-    i18n = app.get("i18n") or {}
-    if key in (app.get("tables") or {}):
-        return str(((i18n.get(key) or {}).get(FORM_KEY) or {}).get("en") or "")
-    table_key = key.rsplit(".", 1)[0]
-    return str(((i18n.get(table_key) or {}).get(key) or {}).get("en") or "")
-
 
 def source_of(app: dict[str, Any], key: str) -> str:
     return str((app.get("sources") or {}).get(key) or "")
@@ -880,8 +896,6 @@ def key_of_source(app: dict[str, Any], source: str, table_key: str = "") -> str:
         for field_key in tables.get(table_key, []):
             if sources.get(field_key) == source:
                 return field_key
-        return ""
-    if source in tables.values():
         return ""
     for key, value in sources.items():
         if key in tables and value == source:

@@ -75,9 +75,6 @@ if (CONF.taskTable) {
     {id:"b4",task_id:"TSK-2",project:"项目T",level:"B",title:"别的任务",status:"待启动"},
     {id:"b5",task_id:"TSK-1",project:"别的项目",level:"B",title:"别的项目缺陷",status:"待启动"}
   ];
-  assert.equal(bugCountOf({任务ID:"TSK-1"}),2);
-  assert.equal(bugCountOf({任务ID:"TSK-2"}),1);
-  assert.equal(bugCountOf({任务ID:""}),0);
   assert.equal(bugsOfTask("TSK-1").length,3);
   assert.equal(nextBugStatus("待启动"),"处理中");
   assert.equal(nextBugStatus("处理中"),"已完成");

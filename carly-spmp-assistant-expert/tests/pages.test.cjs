@@ -5,9 +5,9 @@ const render = require('./render_page.cjs');
 
 for (const [skill, port, count] of [
   ['manage-project-pricing',47832,2],
-  ['manage-receivable-payable',47833,3],
-  ['manage-cash-flow',47834,3],
-  ['analyze-business',47835,3],
+  ['manage-receivable-payable',47833,4],
+  ['manage-cash-flow',47834,4],
+  ['analyze-business',47835,4],
 ]) {
   test(skill+' same-origin first screen and pagination', async () => {
     const html = render(skill);
@@ -41,7 +41,7 @@ for (const [skill, port, count] of [
           'sys.project.project_id':'TEST-10', 'sys.project.project':'项目TEST',
           'sys.due.item':'产品开发-开发服务', 'sys.due.kind':kind, 'sys.cash.kind':kind,
           'sys.pricing.unit':'项目管理', 'sys.pricing.item':'产品开发-开发服务', 'sys.pricing.item_id':'B',
-          'sys.pricing.price_id':'R', 'sys.pricing.project_id':'TEST-10', 'sys.pricing.project':'TEST-10',
+          'sys.pricing.price_id':'D-01', 'sys.pricing.project_id':'TEST-10', 'sys.pricing.project':'TEST-10',
           'sys.due.ledger_id':'N1', 'sys.cash.cash_id':'N1', 'sys.cash.ledger':'N1',
           'sys.due.deadline':'2026-01-01',
           'sys.due.amount':{value:[20]}, 'sys.cash.amount':{value:[20]},
@@ -83,7 +83,7 @@ for (const [skill, port, count] of [
       element('fAmt').value='1,200.00';
       await vm.runInContext('fillRec={no:"A",amount:1200,paid:0,kind:"应收"};submitFill()',context);
       assert.equal(requests.filter(url=>url.endsWith('/record/add')).length,1);
-      assert.equal(requests.length,7);
+      assert.equal(requests.length,9);
       assert.doesNotMatch(element('fHint').textContent,/failed/i);
     }
     let i=0;

@@ -7,7 +7,7 @@
 __STYLE_CSS__</style>
 </head>
 <body><main>
-<header><div><h1>Organization management</h1><div id="counts" class="tags"></div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ New organization</button><button class="primary hidden" id="addMember" disabled aria-expanded="false">＋ New member</button></div></header>
+<header id="pageHeader"><div><h1>Organization management</h1><div id="counts" class="tags"></div></div><div class="buttons"><button class="primary" id="add" disabled aria-expanded="false" aria-controls="createPanel">＋ New organization</button></div></header>
 <section id="createPanel" class="inline-panel hidden" aria-label="New organization">
 <form id="createForm" novalidate>
 <div class="inline-head"><h2 id="orgPanelTitle">New organization</h2><span class="sub" id="orgPanelSub">Fill in the following; the name is required and unique.</span></div>
@@ -27,9 +27,10 @@ __STYLE_CSS__</style>
 <div id="cards"></div>
 </div>
 <section id="membersView" class="hidden">
+<div class="member-toolbar">
 <button type="button" id="backOrg" class="back-link">← Back to organizations</button>
-<div id="unitDetail" class="unit-detail"></div>
-<div class="bar"><input id="memberSearch" type="search" placeholder="Search member, ID, role or type" aria-label="Search members"></div>
+<button class="primary" id="addMember" disabled aria-expanded="false">＋ New member</button>
+</div>
 <div class="member-table-wrap"><table class="member-table"><thead><tr><th>Member</th><th>Role</th><th>Type</th><th class="col-actions">Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 </section>
