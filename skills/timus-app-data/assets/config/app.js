@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const DATA = __DATA_JSON__;
 const LOCAL = typeof window !== "undefined" && window.__TIMUS_LOCAL__ === true;
 const $ = id => document.getElementById(id);
@@ -34,6 +36,7 @@ let tableQuery = "";
 let dirty = false;
 let saving = false;
 let syncing = false;
+let initializing = false;
 let toastTimer = 0;
 let armedConfirm = "";
 let armedTimer = 0;
@@ -223,6 +226,7 @@ function setTab(tab){
   $("panel-members").classList.toggle("hidden", tab !== "members");
   showMetadataSubtab();
   closeMemberPop();
+  if(tokenVisible) hideToken();
   renderHeader();
   if(tab === "database") loadDatabase();
 }
@@ -266,6 +270,7 @@ function renderHeader(){
         ? "Add member"
         : (saving ? "Saving…" : "Save config");
   $("readonlyBar").classList.toggle("hidden", LOCAL);
+  renderDbToolbar();
 }
 function renderInit(){
   const billing = STATE.config.init.billing_item;
@@ -365,25 +370,54 @@ function renderTableDetail(){
     '<div class="enum-groups">' + enumHtml + '</div>';
   applyReadonly();
 }
-/* Access token field: the service only ever returns a masked token, so it is shown as the field value with an eye toggle */
-let tokenMask = "", tokenVisible = true;
+/* Access token field: hidden shows first 3 + last 4; the eye fetches the raw token on demand
+   from ./config/remote/token, so the plain value never sits in the page HTML. */
+let tokenMask = "", tokenFull = "", tokenVisible = false;
 function paintTokenEye(){
-  const eye = $("btnTokenEye"), input = $("remoteToken");
+  const eye = $("btnTokenEye");
   if(!eye) return;
-  if(input) input.type = tokenVisible ? "text" : "password";
   eye.classList.toggle("off", !tokenVisible);
   eye.setAttribute("aria-pressed", tokenVisible ? "true" : "false");
-  eye.setAttribute("aria-label", tokenVisible ? "Hide token" : "Show token");
-  eye.title = tokenVisible ? "Hide token" : "Show token";
+  const label = tokenVisible ? "Hide token" : "Show token";
+  eye.setAttribute("aria-label", label);
+  eye.title = label;
+}
+function hideToken(){
+  const input = $("remoteToken");
+  tokenVisible = false;
+  if(input) input.value = tokenMask;
+  paintTokenEye();
+}
+async function showToken(){
+  const input = $("remoteToken");
+  if(!input) return;
+  try{
+    if(!tokenFull){
+      const out = await api("./config/remote/token", {cache:"no-store"});
+      tokenFull = String((out || {}).token || "");
+    }
+    if(!tokenFull) return;
+    input.value = tokenFull;
+    tokenVisible = true;
+    paintTokenEye();
+    input.focus();
+    input.select();
+  }catch(err){
+    showMessage((err && err.message) || "Failed to read the saved token", true);
+  }
 }
 function bindTokenField(){
   const eye = $("btnTokenEye"), input = $("remoteToken");
   if(!eye || !input) return;
-  tokenVisible = true;
-  paintTokenEye();
-  eye.addEventListener("click", () => { tokenVisible = !tokenVisible; paintTokenEye(); input.focus(); });
+  hideToken();
+  /* Keep focus in the field while clicking the eye, otherwise the blur handler re-masks first. */
+  eye.addEventListener("mousedown", e => e.preventDefault());
+  eye.addEventListener("click", () => { if(tokenVisible) hideToken(); else showToken(); });
   input.addEventListener("focus", () => { if(tokenMask && input.value === tokenMask) input.select(); });
-  input.addEventListener("blur", () => { if(!input.value.trim()) input.value = tokenMask; });
+  input.addEventListener("keydown", e => { if(e.key === "Escape"){ hideToken(); input.blur(); } });
+  input.addEventListener("blur", () => {
+    if(!input.value.trim() || (tokenFull && input.value === tokenFull)) hideToken();
+  });
 }
 function renderRemote(){
   const info = STATE.remote || {};
@@ -391,22 +425,23 @@ function renderRemote(){
   const tokenInput = $("remoteToken");
   if(tokenInput){
     tokenMask = info.token || "";
-    tokenInput.value = tokenMask;
+    tokenFull = "";
     tokenInput.placeholder = tokenMask ? "leave blank to keep" : "paste the access token";
-    paintTokenEye();
+    hideToken();
   }
 }
 /* Connection lives in data/connection.json, so the header save button writes it together with the config */
 function remoteChanged(){
   const base = String(($("remoteBase") || {}).value || "").trim();
   const typed = String(($("remoteToken") || {}).value || "").trim();
-  return base !== String((STATE.remote || {}).base_url || "") || (typed !== "" && typed !== tokenMask);
+  const untouched = typed === "" || typed === tokenMask || (!!tokenFull && typed === tokenFull);
+  return base !== String((STATE.remote || {}).base_url || "") || !untouched;
 }
 async function saveRemote(){
   const base = String(($("remoteBase") || {}).value || "").trim();
   const typed = String(($("remoteToken") || {}).value || "").trim();
-  /* The field shows the saved masked token; sending that back would overwrite the real one */
-  const token = typed === tokenMask ? "" : typed;
+  /* The field shows either the mask or the revealed token; neither may be written back as a new token */
+  const token = (typed === tokenMask || (!!tokenFull && typed === tokenFull)) ? "" : typed;
   if(!base) throw new Error("请填写域名，例如 https://example.com");
   const data = await api("./config/remote", {
     method: "POST",
@@ -792,16 +827,75 @@ function dbTextOf(value){
   }
   return String(value);
 }
+/* The database tab shows tables only; load errors go to the page banner, not a status strip. */
 function renderDatabaseStatus(){
-  const el = $("dbStatus");
-  if(!el) return;
-  if(DB.error){ el.innerHTML = '<span class="db-error">' + esc(DB.error) + '</span>'; return; }
-  if(!DB.info){ el.innerHTML = '<span>Loading…</span>'; return; }
+  renderDbToolbar();
+  if(DB.error) showMessage(DB.error, true);
+}
+/* Re-init lives in the header next to Save: it only shows on the Database tab with a remote configured. */
+function renderDbToolbar(){
+  const btn = $("btnInit");
+  if(!btn) return;
   const sync = (STATE.config.init && STATE.config.init.sync) || {};
-  const syncLabel = sync.enabled === "true" ? "On" : "Off — local only";
-  const missing = DB.info.exists ? "" : ' <span class="db-missing">Not created</span>';
-  el.innerHTML = '<span>Remote sync</span>: <b>' + esc(syncLabel) + '</b>' +
-    ' · <span>SQLite file</span>: <code>' + esc(DB.info.path || "") + '</code>' + missing;
+  btn.classList.toggle("hidden", activeTab !== "database" || sync.enabled !== "true");
+  btn.disabled = !LOCAL || initializing || DB.loading;
+  btn.textContent = initializing ? "Initializing…" : "Initialize from remote";
+}
+function openInitPop(){
+  if(!LOCAL || initializing) return;
+  const info = DB.info || {};
+  const tables = info.tables || [];
+  $("initRows").textContent = Number(info.total || 0).toLocaleString();
+  $("initPending").textContent = Number(info.pending || 0).toLocaleString();
+  $("initTables").textContent = String(tables.length || 0);
+  const pending = Number(info.pending || 0);
+  $("initWarn").textContent = pending
+    ? pending + (pending === 1 ? " change has" : " changes have") + " not been pushed yet and will be dropped."
+    : "";
+  $("initErr").textContent = "";
+  $("initConfirm").disabled = false;
+  $("initPop").classList.remove("hidden");
+  $("initCancel").focus();
+}
+function closeInitPop(){
+  $("initPop").classList.add("hidden");
+  $("initErr").textContent = "";
+}
+async function runInitialize(){
+  if(!LOCAL || initializing) return;
+  initializing = true;
+  $("initConfirm").disabled = true;
+  $("initErr").textContent = "";
+  renderDbToolbar();
+  showMessage("Deleting local rows and reloading from the remote…");
+  try{
+    const out = await api("./config/init", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({version: STATE.version})
+    }, 300000);
+    const before = (out && out.before) || {};
+    const after = (out && out.after) || {};
+    closeInitPop();
+    DB.loaded = false;
+    DB.data = null;
+    await loadDatabase();
+    const text = "Local database re-initialized: removed " + Number(before.total || 0).toLocaleString()
+      + " rows, reloaded " + Number(after.total || 0).toLocaleString()
+      + " rows from the remote across " + (((out || {}).summary || {}).tables || 0) + " tables"
+      + ((out || {}).backup ? " — backup: " + out.backup : "");
+    showMessage(text);
+    toast("Re-initialized");
+  }catch(err){
+    const text = err && err.message ? err.message : "Initialization failed";
+    $("initErr").textContent = text;
+    showMessage(text, true);
+    if(!recoverExpiredSession(err)) toast(text, true);
+  }finally{
+    initializing = false;
+    $("initConfirm").disabled = false;
+    renderDbToolbar();
+  }
 }
 function renderDbTableList(){
   const el = $("dbTableList");
@@ -919,6 +1013,7 @@ async function loadDatabase(){
     renderDatabase();
   }finally{
     DB.loading = false;
+    renderDbToolbar();
   }
 }
 async function loadDatabaseRows(){
@@ -1288,6 +1383,12 @@ function bindEvents(){
     renderDbDetailHead();
     loadDatabaseRows();
   });
+  if($("btnInit")) $("btnInit").addEventListener("click", openInitPop);
+  if($("initCancel")) $("initCancel").addEventListener("click", closeInitPop);
+  if($("initConfirm")) $("initConfirm").addEventListener("click", runInitialize);
+  if($("initPop")) $("initPop").addEventListener("click", e => {
+    if(e.target === $("initPop")) closeInitPop();
+  });
   if($("dbPager")){
     $("dbPager").addEventListener("click", e => {
       if(!e.target.closest) return;
@@ -1321,7 +1422,7 @@ function bindEvents(){
     closeMemberPop();
   });
   document.addEventListener("keydown", e => {
-    if(e.key === "Escape") closeMemberPop();
+    if(e.key === "Escape"){ closeMemberPop(); closeInitPop(); }
   });
   window.addEventListener("resize", () => {
     positionMemberPop();

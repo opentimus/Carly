@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Config page: read and write the single entry point timus-team.yaml."""
 from __future__ import annotations
 
@@ -141,6 +143,15 @@ def remote_save(base: str, token: str) -> dict[str, Any]:
     except ValueError as error:
         raise PackError(str(error))
     return remote_config.state()
+
+
+def remote_token() -> dict[str, Any]:
+    """Raw token on demand for the eye toggle; the page never embeds it in the HTML."""
+    import remote_config
+    try:
+        return {"token": remote_config.reveal()}
+    except SystemExit as error:
+        raise RemoteError(str(error))
 
 
 def remote_test() -> dict[str, Any]:
@@ -657,6 +668,15 @@ def database_rows(table: str, page_num: Any = 1, page_size: Any = 50,
     if not str(table or "").strip():
         raise PackError("table is required")
     return data_backend.database_rows(config, str(table).strip(), page_num, page_size)
+
+
+def initialize(version: Any, path: Path | None = None) -> dict[str, Any]:
+    """Discard local business rows and rebuild them from the remote; metadata is untouched."""
+    source = Path(path) if path is not None else PACK
+    if not isinstance(version, str) or version != file_version(source):
+        raise ConflictError("configuration was changed by another operation; refresh the page before initializing")
+    import sync_engine
+    return sync_engine.reinitialize(load_config(str(source)))
 
 
 def main() -> int:

@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """One loopback server per Carly workspace and connector identity."""
 import json
 import selectors
@@ -275,6 +277,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, config_page.state())
             except (config_page.PackError, OSError) as error:
                 return self.reply(400, {"errorMessage": str(error)})
+        if page.view == "config" and suffix == "config/remote/token":
+            try:
+                return self.reply(200, config_page.remote_token())
+            except (config_page.PackError, config_page.RemoteError, OSError) as error:
+                return self.reply(400, {"errorMessage": str(error)})
         if page.view == "config" and suffix == "config/db/tables":
             try:
                 return self.reply(200, config_page.database_tables())
@@ -346,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, sync_engine.drop(self.server.pages.pack, revision_id))
         if page.view == "config":
             if suffix not in ("config/save", "config/sync", "config/push",
-                              "config/remote", "config/remote/test"):
+                              "config/remote", "config/remote/test", "config/init"):
                 return self.reply(404)
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -355,7 +362,16 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
                     return self.reply(400, {"errorMessage": "invalid request format"})
-                if suffix == "config/sync":
+                if suffix == "config/init":
+                    with self.server.write_lock:
+                        result = config_page.initialize(data.get("version"))
+                    if not result.get("ok"):
+                        message = str(result.get("error") or "initialization failed")
+                        if result.get("stage") == "remote":
+                            raise config_page.RemoteError(message)
+                        raise config_page.PackError(message)
+                    self.server.pages.queries.invalidate()
+                elif suffix == "config/sync":
                     result = config_page.sync(data.get("version"), str(data.get("app") or ""))
                 elif suffix == "config/push":
                     result = sync_engine.flush(self.server.pages.pack)

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Data backend: Timus Runtime gateway or a local SQLite database.
 
 Both backends serve the lowcode record protocol with sys.* keys so pages and scripts stay unchanged.
@@ -45,6 +47,14 @@ _CONFIG_CACHE: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
 _IDENTITY_READY: set[str] = set()
 LOCAL_ID_PREFIX = "L-"
 LOCAL_ID_COUNTER = "local_ids"
+# Wiped by a re-init: business rows, identity, sync bookkeeping and the id counter (metadata is not in here).
+LOCAL_RESET_TABLES = ("records", "local_ids", "sync_base", "sync_tombstone", "revisions",
+                      "local_tables", "remote_map", "counters")
+
+
+def forget_identity(path: str | Path) -> None:
+    """Drop the memoized identity seed of one database file after a reset or a restore."""
+    _IDENTITY_READY.discard(str(path))
 
 
 def load_config_cached(path: str | Path | None = None) -> dict[str, Any]:
@@ -1571,6 +1581,7 @@ class SqliteBackend:
         tables_meta = app.get("tables") or {}
         counts = {table_key: 0 for table_key in tables_meta}
         exists = self.path.is_file()
+        pending = 0
         conn = self._readonly_connect(self.path)
         if conn is not None:
             try:
@@ -1579,13 +1590,43 @@ class SqliteBackend:
                         table_key = str(row["table_key"])
                         if table_key in counts:
                             counts[table_key] = int(row["n"])
+                    try:
+                        pending = int(conn.execute(
+                            "SELECT COUNT(*) AS n FROM revisions WHERE status<>'done'").fetchone()["n"])
+                    except sqlite3.OperationalError:
+                        pending = 0
             finally:
                 conn.close()
         return {
             "exists": exists,
             "path": str(self.path),
+            "total": sum(counts.values()),
+            "pending": pending,
             "tables": [{"key": table_key, "rows": counts[table_key]} for table_key in tables_meta],
         }
+
+    def local_counts(self) -> dict[str, Any]:
+        """Business rows per table plus not-yet-pushed revisions; read-only, used before an init."""
+        def work(conn: sqlite3.Connection) -> dict[str, Any]:
+            tables = {str(row["table_key"]): int(row["n"]) for row in conn.execute(
+                "SELECT table_key, COUNT(*) AS n FROM records GROUP BY table_key")}
+            pending = int(conn.execute(
+                "SELECT COUNT(*) AS n FROM revisions WHERE status<>'done'").fetchone()["n"])
+            return {"tables": tables, "total": sum(tables.values()), "pending": pending}
+        if not self.path.is_file():
+            return {"tables": {}, "total": 0, "pending": 0}
+        return self._run(work)
+
+    def clear_local(self) -> int:
+        """Delete every local business row; metadata stays in timus-team.yaml and sync_status."""
+        def work(conn: sqlite3.Connection) -> int:
+            removed = int(conn.execute("SELECT COUNT(*) AS n FROM records").fetchone()["n"])
+            for name in LOCAL_RESET_TABLES:
+                conn.execute("DELETE FROM {}".format(name))
+            return removed
+        removed = self._run(work)
+        forget_identity(self.path)
+        return removed
 
     def database_rows(self, app_name: str, table_name: str, page_num: int = 1,
                       page_size: int = 50) -> dict[str, Any]:

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司) | SPDX-License-Identifier: Apache-2.0 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -17,6 +18,7 @@ __STYLE_CSS__</style>
       </div>
       <div class="head-actions">
         <button type="button" class="primary" id="btnSave">Save config</button>
+        <button type="button" class="primary hidden" id="btnInit">Initialize from remote</button>
       </div>
     </div>
     <nav class="tabs" id="tabs" role="tablist">
@@ -85,9 +87,9 @@ __STYLE_CSS__</style>
           </div>
           <div class="setting-control token-control">
             <input id="remoteToken" type="text" autocomplete="new-password" placeholder="leave blank to keep">
-            <button type="button" class="token-eye" id="btnTokenEye" aria-label="Hide token" aria-pressed="true" title="Hide token">
+            <button type="button" class="token-eye off" id="btnTokenEye" aria-label="Show token" aria-pressed="false" title="Show token">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.8 10S4.8 5 10 5s8.2 5 8.2 5-3 5-8.2 5S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.5"/></svg>
-              <svg class="slash" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 3.2l13.6 13.6"/></svg>
+              <svg class="slash" viewBox="0 0 20 20" aria-hidden="true"><path class="slash-cut" d="M2.6 2.6l14.8 14.8"/><path d="M2.6 2.6l14.8 14.8"/></svg>
             </button>
           </div>
         </div>
@@ -157,7 +159,6 @@ __STYLE_CSS__</style>
     </section>
 
     <section id="panel-database" class="panel hidden">
-      <p id="dbStatus" class="db-status"></p>
       <div class="table-layout db-layout">
         <aside class="table-side">
           <div class="group-head"><h2>Data tables</h2></div>
@@ -198,6 +199,23 @@ __STYLE_CSS__</style>
       <button type="submit" class="primary" id="memberSubmit">Save</button>
     </div>
   </form>
+</div>
+<div id="initPop" class="init-pop hidden" role="dialog" aria-modal="true" aria-labelledby="initTitle">
+  <div class="init-card">
+    <h2 id="initTitle">Initialize local database</h2>
+    <p class="init-lead">Deletes every local business row and reloads the current data from the remote. Metadata, table definitions and settings stay; the remote itself is not modified.</p>
+    <ul class="init-counts">
+      <li><span>Local rows to delete</span><b id="initRows">—</b></li>
+      <li><span>Unpushed changes to drop</span><b id="initPending">—</b></li>
+      <li><span>Tables to reload</span><b id="initTables">—</b></li>
+    </ul>
+    <p id="initWarn" class="init-warn"></p>
+    <p id="initErr" class="member-err" role="alert"></p>
+    <div class="member-pop-foot">
+      <button type="button" id="initCancel">Cancel</button>
+      <button type="button" class="danger" id="initConfirm">Delete and reload</button>
+    </div>
+  </div>
 </div>
 <div id="toast" class="toast"></div>
 <!-- directory-local -->

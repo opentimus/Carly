@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Offline tests for the shared runtime, without launching a real platform connection."""
 import json
 import os
@@ -419,6 +421,80 @@ class MockServiceTests(unittest.TestCase):
                     self.assertEqual(status, 502)
                     self.assertIn("HTTP 500", json.loads(body)["errorMessage"])
                     self.assertEqual(pack.read_text(encoding="utf-8"), changed)
+
+    def test_config_init_endpoint(self):
+        import config_page
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "timus-team.yaml"
+            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            db = Path(tmp) / "init.sqlite"
+            with patch.object(config_page, "PACK", pack), \
+                    patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)):
+                url = self.service.pages.launch({"route": "config"})[0]
+                version = config_page.state()["version"]
+                with patch.object(config_page, "initialize", return_value={
+                        "ok": True, "before": {"total": 3}, "after": {"total": 5},
+                        "summary": {"tables": 18}, "backup": str(db) + ".pre-init-1"}) as initialize:
+                    status, body = self._post(url + "config/init", {"version": version})
+                    self.assertEqual(status, 200, body)
+                    self.assertEqual(json.loads(body)["after"]["total"], 5)
+                    initialize.assert_called_once_with(version)
+                with patch.object(config_page, "initialize", return_value={
+                        "ok": False, "stage": "local", "error": "remote sync is off"}):
+                    status, body = self._post(url + "config/init", {"version": version})
+                    self.assertEqual(status, 400)
+                    self.assertIn("remote sync is off", json.loads(body)["errorMessage"])
+                with patch.object(config_page, "initialize", return_value={
+                        "ok": False, "stage": "remote", "error": "connector down"}):
+                    status, body = self._post(url + "config/init", {"version": version})
+                    self.assertEqual(status, 502)
+                    self.assertIn("connector down", json.loads(body)["errorMessage"])
+                status, _ = self._post(url + "config/init", {"version": version},
+                                       origin="https://example.invalid")
+                self.assertEqual(status, 403)
+                # A stale config version never reaches the wipe.
+                with patch.object(config_page, "initialize", wraps=config_page.initialize):
+                    status, _ = self._post(url + "config/init", {"version": "stale"})
+                    self.assertEqual(status, 409)
+                # The endpoint belongs to the config page only.
+                other = self.service.pages.launch({"route": "task"})[0]
+                status, _ = self._post(other + "config/init", {"version": version})
+                self.assertEqual(status, 404)
+
+    def test_config_token_mask_and_reveal(self):
+        import config_page
+        import remote_config
+        self.assertEqual(remote_config.mask("abcdefghijklmnop"), "abc****mnop")
+        self.assertEqual(remote_config.mask("short"), "****")
+        self.assertEqual(remote_config.mask(""), "")
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "timus-team.yaml"
+            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            conn = Path(tmp) / "connection.json"
+            conn.write_text(json.dumps({"base_url": "https://remote.invalid", "token": "abcdefghijklmnop"}),
+                            encoding="utf-8")
+            with patch.object(config_page, "PACK", pack), \
+                    patch.dict(os.environ, TIMUS_CONNECTION_FILE=str(conn)):
+                # The page state only ever carries the mask.
+                self.assertNotIn("abcdefghijklmnop", json.dumps(config_page.state()))
+                self.assertEqual(config_page.state()["remote"]["token"], "abc****mnop")
+                url = self.service.pages.launch({"route": "config"})[0]
+                status, body = self._get(url + "config/remote/token")
+                self.assertEqual(status, 200, body)
+                self.assertEqual(json.loads(body)["token"], "abcdefghijklmnop")
+                # The route belongs to the config page only.
+                other = self.service.pages.launch({"route": "task"})[0]
+                status, _ = self._get(other + "config/remote/token")
+                self.assertEqual(status, 404)
+
+    def _get(self, path):
+        conn = HTTPConnection(self.service.host, timeout=4)
+        try:
+            conn.request("GET", path)
+            response = conn.getresponse()
+            return response.status, response.read()
+        finally:
+            conn.close()
 
     def _post(self, path, body, origin=None, content_type="application/json"):
         conn = HTTPConnection(self.service.host, timeout=4)

@@ -242,6 +242,10 @@
         "Customer management": "客户管理",
         "Customer name": "客户名称",
         "Customer name cannot be empty": "客户名称不能为空",
+        "Delete and reload": "删除并重新拉取",
+        "Deletes every local business row and reloads the current data from the remote. Metadata, table definitions and settings stay; the remote itself is not modified.": "删除本地全部业务记录并从远端重新拉取当前数据。元数据、表结构与页面设置保留，远端数据不受影响。",
+        "Deleting local rows and reloading from the remote…": "正在删除本地记录并从远端重新拉取…",
+        "Failed to read the saved token": "读取已保存的令牌失败",
         "How customer source channels are managed": "对客户来源渠道的管理",
         "How customers introduced by source channels are managed": "对客源渠道引入客户的管理",
         "Customer requirement": "客户需求",
@@ -446,6 +450,9 @@
         "Income": "收入",
         "Inherited from the parent — no relation ID needed": "上级自动继承，无需填写关联 ID",
         "Inherited from the parent — no relation ID needed; fill in multiple rows at once; blank rows are ignored": "上级自动继承，无需填写关联 ID；可一次填写多行，空行自动忽略",
+        "Initialization failed": "初始化失败",
+        "Initialize from remote": "远端初始化",
+        "Initialize local database": "初始化本地数据库",
         "Initializing…": "初始化…",
         "Integer ≥ 1 or blank": "须为 ≥1 的整数或留空",
         "Integer ≥ 1, or blank for unscheduled": "须为 ≥1 的整数，留空表示未排期",
@@ -490,6 +497,7 @@
         "Loading requirements and product features…": "正在读取需求与产品特性…",
         "Loading tasks for \"": "正在读取「",
         "Loading…": "加载中…",
+        "Local rows to delete": "将删除的本地记录",
         "Low": "低",
         "A tailored pricing strategy for each linked project": "关联项目的个性化定价策略",
         "Maintain billing items, sub-items and unit prices per signed project": "按签约项目维护计费项、计费子项与单价",
@@ -801,6 +809,7 @@
         "Quality management": "质量管理",
         "Quantity": "数量",
         "Quantity must be greater than 0": "数量必须大于 0",
+        "Re-initialized": "已重新初始化",
         "Read-only mode — cannot create defects": "只读模式，无法创建缺陷",
         "Read-only mode — cannot save": "只读模式，无法保存",
         "Read-only · not connected to platform": "只读 · 未连接平台",
@@ -1018,6 +1027,7 @@
         "Tables": "数据表",
         "Data tables": "数据表",
         "Form fields": "表单字段",
+        "Tables to reload": "重新加载的表",
         "Task": "任务",
         "Task ID": "任务ID",
         "Task actions": "任务操作",
@@ -1119,6 +1129,7 @@
         "Unknown member": "未知成员",
         "Unnamed sub-item": "未命名子项",
         "Unpaid": "未付",
+        "Unpushed changes to drop": "将丢弃的待推送改动",
         "Unreceived": "未收",
         "Unrecognized status (": "未识别状态（",
         "Unsaved changes exist — review them before deleting": "有改动尚未保存，请先核对后再删除",
@@ -1190,6 +1201,7 @@
         "locally to save.": "在本机打开后保存配置。",
         "medium risk": "风险中",
         "normal risk": "风险正常",
+        "not been pushed yet and will be dropped.": "尚未推送，将被丢弃。",
         "number, up to 2 decimal places": "数字，保留两位小数",
         "open_id must start with ou_": "open_id 格式应为 ou_ 开头",
         "people": "人",
@@ -1208,6 +1220,7 @@
         "this requirement": "该需求",
         "timus-cred.js not found next to this file — read-only preview (editable and draggable; changes are not written to the platform).": "未加载同目录 timus-cred.js，当前为只读预览（可编辑、可拖动，改动不会写入平台）。",
         "timus-cred.js not found next to this file — read-only preview. Ask the assistant to regenerate the page when writing is needed.": "未加载同目录 timus-cred.js，当前为只读预览（可拖动、可编辑，但不会写入平台）。需要写入时让助手重新生成页面。",
+        "— backup:": "，备份：",
         "← Back": "← 返回",
         "← Back to Gantt": "← 返回甘特",
         "← Back to channels": "← 返回渠道",
@@ -2908,6 +2921,18 @@
         [
             "^saved (.+) — leave blank to keep$",
             "已保存 {1}，留空表示保留"
+        ],
+        [
+            "^Local database re-initialized: removed ([\\d,]+) rows, reloaded ([\\d,]+) rows from the remote across (\\d+) tables — backup: (.+)$",
+            "本地库已重新初始化：删除 {1} 条记录，从远端拉取 {2} 条（{3} 张表），备份：{4}"
+        ],
+        [
+            "^Local database re-initialized: removed ([\\d,]+) rows, reloaded ([\\d,]+) rows from the remote across (\\d+) tables$",
+            "本地库已重新初始化：删除 {1} 条记录，从远端拉取 {2} 条（{3} 张表）"
+        ],
+        [
+            "^(\\d+) changes? have not been pushed yet and will be dropped\\.$",
+            "{1} 条改动尚未推送，将一并丢弃。"
         ]
     ]
 }

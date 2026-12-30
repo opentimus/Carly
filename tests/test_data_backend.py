@@ -1,8 +1,11 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """SQLite backend, relations/formulas metadata and xlsx import tests."""
 from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -274,6 +277,113 @@ class SqliteBackendTests(unittest.TestCase):
         self.assertEqual(empty_rows["total"], 0)
         self.assertEqual(empty_rows["rows"], [])
         self.assertFalse(missing.exists())
+
+
+class ReinitializeTests(unittest.TestCase):
+    """Local rows are dropped and rebuilt from the remote; metadata and settings survive."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.db = Path(self.temp.name) / "reinit.sqlite"
+        self.config = load_config(str(PACK))
+        self.config["init"]["sqlite_path"] = str(self.db)
+        self.config["init"]["sync"] = dict(self.config["init"]["sync"], enabled="true")
+        self.backend = data_backend.sqlite_backend(self.config)
+        self.backend.add(APP, "sys.org", {"payloadFieldList": [
+            {"name": "sys.org.unit", "value": "OLD"},
+            {"name": "sys.org.unit_id", "value": "TJF-900"}]})
+        self.backend.add(APP, "sys.channel", {"payloadFieldList": [
+            {"name": "sys.channel.channel", "value": "Old channel"},
+            {"name": "sys.channel.channel_id", "value": "TQD-900"}]})
+        self.backend.set_sync_status("meta", "{}")
+
+    def remote_rows(self):
+        return {
+            "sys.org": [("recaaa", {"sys.org.unit": [{"text": "NEW", "type": "text"}],
+                                    "sys.org.unit_id": "TJF-001"})],
+            "sys.channel": [("recbbb", {"sys.channel.channel": [{"text": "New channel", "type": "text"}],
+                                        "sys.channel.channel_id": "TQD-001"})],
+        }
+
+    def units(self):
+        rows = data_backend.sqlite_backend(self.config).fetch_all(APP, "sys.org", [], ["sys.org.unit"])
+        values = []
+        for row in rows:
+            value = row["payloadFieldList"][0]["value"]
+            if isinstance(value, list):
+                value = "".join(str(item.get("text", "")) for item in value if isinstance(item, dict))
+            values.append(value)
+        return values
+
+    def test_rebuilds_from_remote_and_resets_ids(self):
+        import config_page
+        import sync_engine
+        with patch.object(config_page, "fetch_remote_data", return_value=(self.remote_rows(), 2)), \
+                patch.object(sync_engine, "remote_ready", return_value=True):
+            result = sync_engine.reinitialize(self.config)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["before"]["total"], 2)
+        self.assertEqual(result["removed"], 2)
+        self.assertEqual(result["after"]["total"], 2)
+        self.assertEqual(self.units(), ["NEW"])
+        self.assertTrue(Path(result["backup"]).is_file())
+        self.assertTrue(Path(result["backup"]).name.startswith("reinit.sqlite.pre-init-"))
+        # Local ids restart at L-000001 and the queue/bookkeeping tables are empty again.
+        conn = sqlite3.connect(str(self.db))
+        conn.row_factory = sqlite3.Row
+        try:
+            self.assertEqual(conn.execute("SELECT MIN(local_id) AS m FROM local_ids").fetchone()["m"], "L-000001")
+            self.assertEqual(conn.execute("SELECT COUNT(*) AS n FROM revisions").fetchone()["n"], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) AS n FROM sync_base").fetchone()["n"], 2)
+        finally:
+            conn.close()
+        state = self.backend.sync_status()
+        self.assertIn("meta", state)
+        self.assertIn("init", state)
+
+    def test_remote_failure_leaves_local_data_untouched(self):
+        import config_page
+        import sync_engine
+        with patch.object(config_page, "fetch_remote_data", side_effect=RuntimeError("connector down")), \
+                patch.object(sync_engine, "remote_ready", return_value=True):
+            result = sync_engine.reinitialize(self.config)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["stage"], "remote")
+        self.assertIn("connector down", result["error"])
+        self.assertEqual(self.units(), ["OLD"])
+        self.assertEqual(list(Path(self.temp.name).glob("reinit.sqlite.pre-init-*")), [])
+
+    def test_merge_failure_restores_the_backup(self):
+        import config_page
+        import sync_engine
+        calls = {"n": 0}
+        original = data_backend.SqliteBackend.pull_merge
+
+        def flaky(backend, team, table, records):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise RuntimeError("write failed")
+            return original(backend, team, table, records)
+
+        with patch.object(config_page, "fetch_remote_data", return_value=(self.remote_rows(), 2)), \
+                patch.object(sync_engine, "remote_ready", return_value=True), \
+                patch.object(data_backend.SqliteBackend, "pull_merge", flaky):
+            result = sync_engine.reinitialize(self.config)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["restored"], result)
+        self.assertIn("restored", result["error"])
+        self.assertEqual(self.units(), ["OLD"])
+        self.assertEqual(data_backend.database_overview(self.config)["total"], 2)
+
+    def test_requires_a_remote(self):
+        import sync_engine
+        self.config["init"]["sync"] = dict(self.config["init"]["sync"], enabled="false")
+        result = sync_engine.reinitialize(self.config)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["stage"], "local")
+        self.assertIn("remote sync is off", result["error"])
+        self.assertEqual(self.units(), ["OLD"])
 
 
 class ImportTests(unittest.TestCase):

@@ -1,3 +1,5 @@
+/* Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+ * SPDX-License-Identifier: Apache-2.0 */
 :root{
   color-scheme:light;
   --bg:#f7f7f8;
@@ -56,6 +58,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .head-actions{display:flex;align-items:center;gap:10px}
 button.primary{background:var(--accent);color:var(--on-accent);border:1px solid transparent;border-radius:999px;padding:9px 18px;font-weight:600;font-size:13px;transition:opacity var(--t)}
 button.primary:hover{opacity:.86}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
 button.ghost,.small-btn{border:1px solid var(--line-strong);border-radius:8px;background:transparent;padding:7px 13px;font-size:13px;font-weight:500;transition:background var(--t),border-color var(--t)}
 button.ghost:hover,.small-btn:hover{background:var(--surface-2)}
 .small-btn{padding:5px 11px;font-size:12.5px;color:var(--muted)}
@@ -88,8 +91,11 @@ button.danger{color:var(--err)}
   border:0;background:none;color:var(--hint);border-radius:8px;transition:color var(--t),background var(--t)}
 .token-eye:hover{color:var(--text);background:var(--surface-2)}
 .token-eye:focus-visible{outline:2px solid var(--text);outline-offset:1px}
-.token-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* Both icons share one grid cell so the slash crosses the eye instead of stacking below it. */
+.token-eye svg{grid-area:1/1;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .token-eye .slash{display:none}
+/* The wide background-coloured stroke under the slash cuts a gap in the eye, the classic eye-off look. */
+.token-eye .slash-cut{stroke:var(--surface);stroke-width:4}
 .token-eye.off .slash{display:block}
 input,select{width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:9px 12px;line-height:1.45;color:var(--text);font:inherit;font-size:13.5px;transition:border-color var(--t),box-shadow var(--t)}
 input[readonly]{opacity:.65;cursor:default}
@@ -276,9 +282,6 @@ input::placeholder{color:var(--hint);opacity:1}
 #metaSubtabs .subtab.active{color:var(--on-accent);background:var(--accent)}
 
 /* Database tab: read-only SQLite browser */
-.db-status{display:block;margin:16px 0 0;padding:10px 13px;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);font-size:12.5px;line-height:1.7;color:var(--muted)}
-.db-status code{color:var(--text);font-size:12px;overflow-wrap:anywhere}
-.db-status .db-missing{color:var(--warn)}
 .db-error{color:var(--err)}
 .db-layout{margin-top:6px}
 .db-table-count{margin-left:auto;font-size:11.5px;color:var(--hint);font-variant-numeric:tabular-nums}
@@ -305,3 +308,19 @@ input::placeholder{color:var(--hint);opacity:1}
 #tableDetail .member-table td{padding-left:8px;padding-right:8px}
 #tableDetail .member-table td.readonly-cell{padding:8px 16px !important}
 #tableDetail .member-table :is(th,td):nth-child(2){padding-left:32px !important}
+
+/* Database tab: re-init from the remote */
+.init-pop{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45)}
+.init-pop.hidden{display:none}
+.init-card{width:min(460px,100%);padding:20px 20px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:var(--shadow)}
+.init-card h2{margin:0 0 8px;font-size:15px;font-weight:600}
+.init-lead{margin:0 0 14px;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.init-counts{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden}
+.init-counts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;font-size:12.5px;color:var(--muted)}
+.init-counts li+li{border-top:1px solid var(--line-soft)}
+.init-counts b{color:var(--text);font-variant-numeric:tabular-nums}
+.init-warn{margin:0 0 6px;font-size:12px;color:var(--warn)}
+.init-warn:empty{display:none}
+.member-pop-foot button.danger{background:var(--err);color:#fff;border-color:transparent;border-radius:8px;padding:0 18px;font-weight:600}
+.member-pop-foot button.danger:hover{opacity:.86}
+.member-pop-foot button.danger:disabled{opacity:.5;cursor:not-allowed}
