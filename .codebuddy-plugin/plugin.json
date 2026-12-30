@@ -1,9 +1,9 @@
 {
   "name": "carly-expert",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Personal assistant for channel and customer management, contracted projects, project pricing, payment tracking, financial analytics, requirements breakdown, project planning, task tracking, todo boards, defect management, organization and membership management and Feishu direct messaging.",
   "author": {
-    "name": "timus",
+    "name": "Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)",
     "email": "info@timus.chat"
   },
   "license": "Apache-2.0",

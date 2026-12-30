@@ -1,0 +1,41 @@
+Carly（carly-expert）SPMP 事务助理专家包
+Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+
+本项目全部内容（包括 Agent 定义、Skill 文档与脚本、页面模板与运行时、插件配置和
+头像资源）依据 Apache License 2.0 授权，许可证全文见项目根目录的 LICENSE 文件。
+
+SPDX-License-Identifier: Apache-2.0
+
+署名 / Attribution
+------------------
+版权归属与署名为：武汉海辞科技有限公司（Wuhan Haici Technology Co., Ltd.）。
+
+你可以自由使用、修改和再分发本项目（原作或衍生作品），包括商业用途，但须遵守
+Apache-2.0：随附 LICENSE 全文、保留本版权与署名声明、在修改过的文件中标注已修改、
+分发本作品时一并携带本 NOTICE。本项目按"现状"提供，不含任何担保；所授予的专利
+许可在你对作品发起专利诉讼时终止（见 LICENSE 第 3 节）。
+
+名称与标识 / Trademarks
+-----------------------
+"Carly"、"Timus" 名称、头像与标识不在本许可范围内：Apache-2.0 第 6 节仅授予版权
+与专利许可，不授予商标许可。为说明作品来源的合理引用不受此限。
+
+carly-expert (Carly), SPMP functional agent package
+Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this project except in compliance with the License. You may obtain a copy
+of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+You may use, modify and redistribute this project, including commercially,
+provided that you include a copy of the License, retain this copyright and
+attribution notice, state changes in modified files, and carry this NOTICE
+when redistributing the Work or Derivative Works. The project is provided on
+an "AS IS" BASIS, without warranties or conditions of any kind; patent
+licenses granted herein terminate if you institute patent litigation alleging
+that the Work constitutes patent infringement (Section 3).
+
+The names "Carly" and "Timus", the avatar and the logos are not licensed under
+Apache-2.0, which grants copyright and patent rights only (Section 6).

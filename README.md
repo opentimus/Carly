@@ -54,8 +54,20 @@ node --test tests/*.test.js tests/*.test.cjs
 python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict
 ```
 
-Packaging ships the description, plugin manifest, routes, skills and runtime:
+Packaging ships the description, plugin manifest, routes, skills and runtime, plus the licence files:
 
 ```sh
-zip -r carly-expert.zip AGENTS.md README.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
+zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
 ```
+
+## License / 开源协议
+
+Apache License 2.0 (SPDX: `Apache-2.0`). The full text is in [LICENSE](LICENSE); copyright and attribution are in [NOTICE](NOTICE).
+
+- **Copyright** 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+- Use, modification and redistribution — including commercially — are permitted provided you ship the licence, keep the copyright and attribution notices, mark changed files and carry the [NOTICE](NOTICE) with any redistribution.
+- Provided "AS IS", without warranties of any kind. Patent licences granted under Section 3 terminate if you sue over the Work.
+- The names "Carly" and "Timus", the avatar and the logos are **not** licensed (Section 6). Refer to the project by name when describing its origin.
+- Contributions are accepted under the same licence; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities per [SECURITY.md](SECURITY.md).
+
+本项目采用 **Apache License 2.0** 开源协议，许可证全文见 [`LICENSE`](LICENSE)，版权与署名说明见 [`NOTICE`](NOTICE)。版权所有：武汉海辞科技有限公司。可自由使用、修改和再分发（含商业用途），但须随附许可证、保留版权与署名声明、标注修改过的文件，并在分发时携带 `NOTICE`。按"现状"提供，不含任何担保。"Carly"、"Timus" 名称与头像标识不在许可范围内。
