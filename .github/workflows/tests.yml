@@ -31,6 +31,10 @@ jobs:
       - name: Report the failing check
         if: failure()
         run: |
-          tail -n 40 "$RUNNER_TEMP/gate.log" | while IFS= read -r line; do
+          {
+            grep -n -A 24 '^not ok' "$RUNNER_TEMP/gate.log"
+            grep -n -A 18 '^FAIL:\|^ERROR:' "$RUNNER_TEMP/gate.log"
+            grep -n 'failed:' "$RUNNER_TEMP/gate.log"
+          } | head -n 40 | while IFS= read -r line; do
             printf '::error::%s\n' "$line"
           done
