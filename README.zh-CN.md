@@ -1,73 +1,143 @@
-# Carly
+<p align="center">
+  <img src="avatars/expert.png" width="120" alt="Carly">
+</p>
 
-[English](README.md) · 简体中文
+<h1 align="center">Carly · 卡利</h1>
 
-面向 SPMP 的本地页面服务，需要 Python 3.9+。每条命令只打印一个回环地址 —— 在内置浏览器中打开并复用同一个标签页。
+<p align="center"><b>把项目管理软件拆成 skills，让它跑在你自己的 Agent 里。</b></p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab.svg" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9-4caf50.svg" alt="零第三方依赖">
+  <img src="https://img.shields.io/badge/%E6%95%B0%E6%8D%AE-%E6%9C%AC%E5%9C%B0%20SQLite-ff9800.svg" alt="本地 SQLite">
+  <img src="https://img.shields.io/badge/skills-16-8e7cc3.svg" alt="16 skills">
+  <a href="https://github.com/opentimus/timus-functional-agent-spmp-carly/actions/workflows/tests.yml"><img src="https://github.com/opentimus/timus-functional-agent-spmp-carly/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · 简体中文
+</p>
+
+<p align="center">Build on <img src="docs/timus-logo.png" height="22" alt="Timus"></p>
+
+---
+
+没有新 App，没有会员，没有云端账号。
+
+Carly 是一套 **16 个 skills 加一个本地页面服务**：你在 Claude Code、Codex、WorkBuddy、CodeBuddy 或 OpenClaw 里说一句话，它按 `SKILL.md` 里的约定操作你自己机器上的 SQLite，然后把结果开成一个本地页面给你核对。要连远端就用 `timus-runtime` 同步，不连就是纯本地。
+
+<!-- 演示位：docs/demo.gif（约 20 秒，说一句话 → 页面打开）。录制请用脱敏演示数据；
+     本机 data/timus.sqlite 含真实客户与项目名，截图前先换一份示例库。
+![说一句话，开一个页面](docs/demo.gif)
+-->
+
+## 它和传统项目管理软件的区别
+
+| | 传统项目管理软件 | Carly |
+| --- | --- | --- |
+| 形态 | 一个要注册、要登录的网站 | 一堆 `SKILL.md`，住在你已经开着的 Agent 里 |
+| 入口 | 菜单、表单、看板，靠点 | 自然语言对话；它回你一个回环地址 |
+| 数据 | 厂商云端的库，导出要走申请 | 你机器上的 `data/timus.sqlite`，一个文件 |
+| 部署 | 装服务端、配账号、配权限 | `python3 -S runtime/open.py task` |
+| AI | 事后加一个「AI 助手」按钮 | 对话本身就是操作方式，页面只是结果视图 |
+| 断网 | 基本停止工作 | 照常读写，远端只是镜像 |
+| 扩展 | 提需求，等排期 | 加一个 `SKILL.md` 和一行路由 |
+| 依赖 | Node/Java 运行时、数据库、缓存 | Python 3.9+ 标准库，零第三方包 |
+
+## 它是怎么跑的
+
+```
+你 ──对话──> Claude Code / Codex / WorkBuddy / CodeBuddy / OpenClaw
+                     │ 读 AGENTS.md 和 skills/*/SKILL.md，按约定调用
+                     ▼
+          python3 -S runtime/open.py <route>     只打印一个回环地址
+                     ▼
+             本地服务 runtime/server.py         页面、缓存、身份、凭据
+                     ▼
+        data/timus.sqlite  ←→  timus-runtime 连接器（可选）  ←→  远端
+```
+
+1. **对话即操作**：新增、修改、流转都靠说，Skill 决定调哪个页面、写哪张表。
+2. **页面即结果**：每次操作开一个 loopback 页面，看得见卡片、泳道、台账，改完再回话里确认。
+3. **数据即本地**：所有读写落在 SQLite，远端同步是可选项，不开也能把 SPMP 闭环跑完。
+
+## 60 秒跑起来
 
 ```sh
-python3 -S runtime/open.py --list
-python3 -S runtime/open.py task
+git clone https://github.com/opentimus/timus-functional-agent-spmp-carly.git
+cd timus-functional-agent-spmp-carly
+
+python3 -S runtime/open.py --list          # 有哪些页面
+python3 -S runtime/open.py task            # 任务进度，打印回环地址
 python3 -S runtime/open.py task --project TPJ-053
 ```
 
-## 页面
+不需要 `pip install`，不需要 Docker，不需要数据库服务。把打印出来的地址在内置浏览器打开即可，同一个服务复用同一个标签页。
 
-路由键与对应 Skill 见 [AGENTS.md](AGENTS.md)；`master` 指向组织管理，旧的 `open_page.py` 参数仍然可用。
+## 16 个 skills，覆盖 SPMP 六段
 
-| 路由键 | 使用边界 |
+| 阶段 | skills | 你看到什么 |
+| --- | --- | --- |
+| 渠道与客户 | `manage-channel` `manage-customer-project` | 合作渠道、客户关系，签约项目从客户详情加 |
+| 签约与定价 | `manage-project` `manage-project-pricing` | 签约项目、计费项与子项单价、基准报价 |
+| 需求拆解 | `decompose-requirement` | 需求 → 业务域 → 分包 → 模块 → 步骤项 → 工作包 |
+| 计划与排期 | `manage-project-plan` | 里程碑、角色、点数、起止天数；未下达才能导入进度 |
+| 交付与质量 | `manage-task-progress` `manage-defect` `manage-todo` | 产品→设计→开发→测试→发布、缺陷关联任务、泳道看板 |
+| 财务与运营 | `manage-receivable-payable` `manage-cash-flow` `analyze-business` | 应收应付、实收实付含核销冲销、回款率/账龄/逾期/预测 |
+| 底座 | `timus-app-data` `manage-organization` `manage-organization-member` `send-feishu-message` | 全局配置与语义包、组织与成员、飞书消息 |
+
+路由键与页面的对应关系见 [AGENTS.md](AGENTS.md)；`config` 页是 `skills/timus-app-data/references/timus-team.yaml` 的图形编辑器。
+
+## 数据在你手里
+
+- 单文件 `data/timus.sqlite`，`data/` 已被 `.gitignore` 排除，不会误提交。
+- 远端在 `config` 页配置（base URL + token），以 600 权限写入 `data/connection.json` —— 从不进入语义包，也从不回传给页面。
+- 解析顺序：环境变量 `API_BASE_URL` / `CLIENT_TOKEN` → `connection.json` → 已安装的 Timus 连接器（只读兜底）。三者都没有时服务照常启动，页面照常工作，不排队推送。
+- 页面只监听回环地址；打开的标签页每 4 分钟心跳，连续一天无请求自动退出。
+
+## 接进你的 Agent
+
+| 宿主 | 用法 |
 | --- | --- |
-| org | `--unit <ID 或名称>` 打开单个单位并内联展示其成员。组织与成员在同一页面管理；有成员的单位不能删除。 |
-| project, pricing | 已签约项目及其定价标准明细；定价行按定价 ID 关联。 |
-| channel, customer | 客户归属某个渠道；签约项目从客户详情中添加。 |
-| requirement, plan, task, defect | 需求拆解、项目计划、任务进度与质量看板。只有仍标记为「未下达」的计划才能导入任务进度。 |
-| todo | 泳道看板；`todo --create manual` 打开创建页。 |
-| ar, cash, analysis | 应收应付、实收实付与经营分析；明细按台账 ID 与方向匹配，财务页面从不删除数据。 |
-| config | `skills/timus-app-data/references/timus-team.yaml` 的全局配置编辑器。 |
+| Claude Code | 在仓库目录开一个会话，读 `AGENTS.md` 即可 |
+| Codex | 同上，把仓库当工作区 |
+| WorkBuddy | 作为 `carly-expert` 插件安装，技能与头像随包提供 |
+| CodeBuddy | 同上，`.codebuddy-plugin/plugin.json` 已声明 16 个 skills |
+| OpenClaw | 读取相同的 `AGENTS.md` 与 `skills/` 目录 |
 
-## 业务概览
+判断标准只有一条：宿主能读 `SKILL.md` 并执行本地命令，它就能跑 Carly。换宿主不换数据，也不换技能。
 
-SPMP 闭环从获客走到财务，共六个阶段：**渠道与客户**（合作渠道、客户关系 → 可签约客户）→ **签约与定价**（签约项目、定价标准：计费项、子项、单价 → 基准报价）→ **需求拆解**（客户需求 → 业务域 → 分包 → 系统模块 → 模块结构 → 步骤项 → 可估算工作包）→ **计划与排期**（里程碑与项目计划：任务、角色、点数、起止天数）→ **交付与质量**（任务进度的 产品 → 设计 → 开发 → 测试 → 发布，缺陷关联任务，待办用于内部派发）→ **财务与运营**（依据定价与到期日生成应收应付，实收实付含核销与冲销，经营分析：回款率、账龄、逾期、预测）。
-
-每个工作区与连接器身份对应一个本地服务，页面与凭据都由它提供；打开的标签页每 4 分钟心跳一次，连续一天无请求则服务停止。查询按表缓存 5–300 秒，写入时清空；`--refresh` 会提前清空缓存，所以请先保存草稿。所有页面读写本地 SQLite 库（`data/timus.sqlite`）；连接器只是同步镜像。
-
-远程访问在 `config` 页面配置（base URL + token），以 600 权限存入 `data/connection.json` —— 从不写入语义包，也从不返回给页面。解析顺序：环境变量（`API_BASE_URL` / `CLIENT_TOKEN`）→ 该文件 → Timus 连接器安装（遗留的只读兜底）。三者都缺失时服务仍可启动，所有页面仅靠 SQLite 正常工作，不会排队推送，修订组件显示「远端未配置 · 仅本地」。因此连接器是可选的：它只是提供同样这两个值的方式之一。
-
-## 维护
-
-- `config/routes.yaml` 是唯一的路由表：修改后运行 `python3 runtime/router.py --write` 刷新 AGENTS.md 中的区块。Skill 目录名与其 `SKILL.md` 中的名称一致，并在 `.codebuddy-plugin/plugin.json` 中注册。
-- `skills/timus-app-data/references/timus-team.yaml` 保存 `metadata` 与 `init`；在 `config` 页面保存会重新加载语义包并清空缓存。`init.sync` 包含 `enabled`（推送排队的变更并在进入页面时拉取）、`pull_interval`（秒）、`batch`、`local_prefix`（本地行 ID 前缀，`L-000001`）与 `conflict`；`init.sqlite_path` 可覆盖数据库文件路径；`metadata.apps.<app>.relations` 与 `formulas` 描述 SQLite 存储使用的 Lookup 目标与 Formula 表达式。用 `python3 -S skills/timus-app-data/scripts/import_sqlite.py --file <book.xlsx>` 导入工作簿。
-- 身份与平台分离：`local_tables` 注册每个本地组件，并在自己的列中保存其平台表 ID；`local_ids` 是全局唯一的 `L-000001` 序列；`remote_map` 在行被推送后把本地 ID 映射到平台记录 ID 与业务编号。平台分配编号之前，新行以本地 ID 作为业务键；Lookup 关联无论存的是本地 ID 还是平台编号都能解析。
-- 一个页面由 `assets/index.html.tpl` 内联 `style.css` 与 `app.js` 生成；改动资源或元数据后需重新打开页面。Python 与连接配置的改动在下次启动服务时生效。
-- `python3 runtime/doctor.py` 检查注册、页面构建、连接配置、缓存与耗时，不查询任何记录。
-- `python3 skills/decompose-requirement/scripts/build.py --check` 校验拆解看板配置。
-- `build_page.py --serve` 返回服务地址且不统计记录。独立导出需要 `--cred` 和一个仓库之外的目录；计划与进度导出会把凭据写入其中 —— 永不提交、永不外传。
-
-一条命令跑完所有检查 —— Python 测试、页面测试与 i18n 覆盖 —— 遇到第一个失败即以非零退出：
+## 加一个自己的 skill
 
 ```sh
+# 1. config/routes.yaml 加一行路由，刷新 AGENTS.md
+python3 runtime/router.py --write
+# 2. 新目录 skills/<name>/，目录名与 SKILL.md 里的 name 一致
+# 3. 在 .codebuddy-plugin/plugin.json 的 skills 里注册
+# 4. 跑全量检查
 python3 tests/gate.py
 ```
 
-`python3 tests/gate.py --install-hook` 会把它安装为仓库的 pre-commit 钩子；仅当本目录有暂存文件时运行，`git commit --no-verify` 可跳过。各套测试只依赖 Python 标准库与 Node.js 18+：
+<details>
+<summary>实现细节（缓存、身份映射、导出、打包）</summary>
 
-```sh
-python3 -m unittest discover -s tests
-node --test tests/*.test.js tests/*.test.cjs
-python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict
-```
+- 查询按表缓存 5–300 秒，写入即失效；`--refresh` 提前清空，所以先存草稿。
+- 身份与平台分离：`local_tables` 存各组件自己的平台表 ID，`local_ids` 是全局唯一的 `L-000001` 序列，`remote_map` 在行推送后把本地 ID 映射到平台记录 ID 与业务编号。平台分配编号前，新行以本地 ID 作业务键。
+- `python3 runtime/doctor.py` 检查注册、页面构建、连接配置、缓存与耗时，不查任何记录。
+- 页面由 `assets/index.html.tpl` 内联 `style.css` 与 `app.js` 生成，改资源后需重新打开；Python 与连接配置改动在下次启动生效。
+- 独立导出需要 `--cred` 和仓库之外的目录，计划与进度导出会把凭据写进去 —— 永不提交、永不外传。
+- `python3 tests/gate.py --install-hook` 装成 pre-commit 钩子；分项跑：`python3 -m unittest discover -s tests`、`node --test tests/*.test.js tests/*.test.cjs`、`python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict`。
+- 打包：`zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md README.zh-CN.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'`
 
-打包内容包含说明、插件清单、路由、Skill 与运行时，以及许可文件：
-
-```sh
-zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md README.zh-CN.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
-```
+</details>
 
 ## 开源协议
 
-本项目采用 **Apache License 2.0**（SPDX：`Apache-2.0`）。许可证全文见 [LICENSE](LICENSE)，版权与署名说明见 [NOTICE](NOTICE)。
+Apache License 2.0（SPDX：`Apache-2.0`）。全文见 [LICENSE](LICENSE)，版权与署名见 [NOTICE](NOTICE)。
 
 - **版权所有** 2027 Wuhan Haici Technology Co., Ltd.（武汉海辞科技有限公司）
-- 允许使用、修改与再分发（含商业用途），前提是随附许可证、保留版权与署名声明、标注修改过的文件，并在分发时携带 [NOTICE](NOTICE)。
-- 按「现状」提供，不附带任何担保。依据第 3 节授予的专利许可，在你就本作品发起专利诉讼时终止。
-- "Carly"、"Timus" 名称、头像与标识**不在**许可范围内（第 6 节）。说明作品来源时可正常提及项目名称。
-- 贡献按同一协议接受，详见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 上报。
+- 允许使用、修改与再分发（含商业用途），须随附许可证、保留版权与署名声明、标注修改过的文件，并在分发时携带 [NOTICE](NOTICE)。
+- 按「现状」提供，不附带任何担保；依第 3 节授予的专利许可，在你就本作品发起专利诉讼时终止。
+- "Carly"、"Timus" 名称、头像与标识**不在**许可范围内（第 6 节），说明来源时可正常提及项目名称。
+- 贡献按同一协议接受（DCO 签名，无 CLA），见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题按 [SECURITY.md](SECURITY.md) 上报。

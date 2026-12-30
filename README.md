@@ -1,75 +1,144 @@
-# Carly
+<p align="center">
+  <img src="avatars/expert.png" width="120" alt="Carly">
+</p>
 
-English · [简体中文](README.zh-CN.md)
+<h1 align="center">Carly</h1>
 
-A local page service for SPMP. Requires Python 3.9+. Every command prints a loopback URL only — open it in the built-in browser and reuse the tab.
+<p align="center"><b>Project management software, broken into skills that run inside the agent you already use.</b></p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab.svg" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/dependencies-none-4caf50.svg" alt="No third-party dependencies">
+  <img src="https://img.shields.io/badge/data-local%20SQLite-ff9800.svg" alt="Local SQLite">
+  <img src="https://img.shields.io/badge/skills-16-8e7cc3.svg" alt="16 skills">
+  <a href="https://github.com/opentimus/timus-functional-agent-spmp-carly/actions/workflows/tests.yml"><img src="https://github.com/opentimus/timus-functional-agent-spmp-carly/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+</p>
+
+<p align="center">
+  English · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">Build on <img src="docs/timus-logo.png" height="22" alt="Timus"></p>
+
+---
+
+No new app, no subscription, no cloud account.
+
+Carly is **16 skills plus a local page service**. You talk to it inside Claude Code, Codex, WorkBuddy, CodeBuddy or OpenClaw; it follows the contract in each `SKILL.md`, writes to the SQLite database on your machine, and opens the result as a local page for you to check. Connect `timus-runtime` to mirror it to a server, or never connect at all.
+
+<!-- Demo slot: docs/demo.gif (~20s, one sentence in → a page opens). Record it against
+     sanitized demo data; the local data/timus.sqlite here holds real customer and project
+     names, so swap in a sample store before capturing screenshots.
+![One sentence in, one page out](docs/demo.gif)
+-->
+
+## How it differs from traditional project management software
+
+| | Traditional PM software | Carly |
+| --- | --- | --- |
+| Shape | A website you sign up for and log into | A set of `SKILL.md` files living in the agent you already have open |
+| Entry point | Menus, forms, boards — driven by clicking | Natural language; it hands back a loopback URL |
+| Data | The vendor's cloud, exports on request | `data/timus.sqlite` on your machine — one file |
+| Deploy | Install a server, provision accounts and roles | `python3 -S runtime/open.py task` |
+| AI | An "AI assistant" button bolted on afterwards | The conversation *is* the interface; pages are the result view |
+| Offline | Mostly stops working | Reads and writes as usual; remote is only a mirror |
+| Extending | File a request, wait for a release | Add a `SKILL.md` and one route line |
+| Runtime | Node/Java, a database, a cache tier | Python 3.9+ standard library, zero third-party packages |
+
+## How it runs
+
+```
+you ──talk──> Claude Code / Codex / WorkBuddy / CodeBuddy / OpenClaw
+                    │ reads AGENTS.md and skills/*/SKILL.md
+                    ▼
+          python3 -S runtime/open.py <route>     prints one loopback URL
+                    ▼
+             local service runtime/server.py     pages, cache, identity, credentials
+                    ▼
+        data/timus.sqlite  ←→  timus-runtime connector (optional)  ←→  remote
+```
+
+1. **Talking is the operation.** Creating, editing and moving records all happen in conversation; the skill decides which page to open and which table to write.
+2. **The page is the receipt.** Every action opens a loopback page showing the cards, lanes or ledger it touched, so you confirm with your eyes, not with trust.
+3. **The data stays local.** All reads and writes land in SQLite. Remote sync is optional — the whole SPMP loop runs without it.
+
+## Run it in 60 seconds
 
 ```sh
-python3 -S runtime/open.py --list
-python3 -S runtime/open.py task
+git clone https://github.com/opentimus/timus-functional-agent-spmp-carly.git
+cd timus-functional-agent-spmp-carly
+
+python3 -S runtime/open.py --list          # what pages exist
+python3 -S runtime/open.py task            # task progress, prints a loopback URL
 python3 -S runtime/open.py task --project TPJ-053
 ```
 
-## Pages
+No `pip install`, no Docker, no database server. Open the printed URL in your built-in browser and reuse the same tab.
 
-Route keys and skills are in [AGENTS.md](AGENTS.md); `master` points to Organization and the old `open_page.py` arguments still work.
+## 16 skills across the SPMP loop
 
-| Route key | Operating boundary |
+| Stage | Skills | What you see |
+| --- | --- | --- |
+| Channels & customers | `manage-channel` `manage-customer-project` | Partner channels and customer relations; signed projects added from the customer detail |
+| Signing & pricing | `manage-project` `manage-project-pricing` | Contracted projects, billing items and sub-item unit prices, baseline quote |
+| Requirement breakdown | `decompose-requirement` | Requirement → business domain → subcontract → module → step item → work package |
+| Planning & scheduling | `manage-project-plan` | Milestones, roles, points, start/end days; only "Not issued" plans import into progress |
+| Delivery & quality | `manage-task-progress` `manage-defect` `manage-todo` | Product → Design → Development → Test → Release, defects linked to tasks, swimlane board |
+| Finance & operations | `manage-receivable-payable` `manage-cash-flow` `analyze-business` | Receivables/payables, cash in/out with reconciliation and reversal, collection rate, aging, overdue, forecast |
+| Foundation | `timus-app-data` `manage-organization` `manage-organization-member` `send-feishu-message` | Global config and semantic pack, organizations and members, Feishu messages |
+
+Route keys and their pages are listed in [AGENTS.md](AGENTS.md); the `config` page is a visual editor for `skills/timus-app-data/references/timus-team.yaml`.
+
+## Your data stays yours
+
+- One file, `data/timus.sqlite`. `data/` is git-ignored, so it never lands in a commit by accident.
+- Remote access is configured on the `config` page (base URL + token) and stored in `data/connection.json` with mode 600 — never in the semantic pack, never returned to a page.
+- Resolution order: environment (`API_BASE_URL` / `CLIENT_TOKEN`) → that file → an installed Timus connector (read-only fallback). With none of them the service still starts, every page works, and nothing is queued for push.
+- Pages bind to loopback only. Open tabs ping every 4 minutes and the service exits after a day without requests.
+
+## Plug it into your agent
+
+| Host | How |
 | --- | --- |
-| org | `--unit <ID or name>` opens one unit and its members inline. Organizations and their members are managed on one page; a unit with members cannot be deleted. |
-| project, pricing | Contracted projects plus their pricing standard details; pricing rows link by pricing ID. |
-| channel, customer | A customer belongs to a channel; signed projects are added from the customer detail. |
-| requirement, plan, task, defect | Requirement breakdown, project plans, task progress and the quality board. Only plans still marked "Not issued" can be imported into task progress. |
-| todo | Swimlane board; `todo --create manual` opens the creation page. |
-| ar, cash, analysis | Receivables/payables, actual cash in/out and business analysis; entries match by ledger ID and direction, and financial pages never delete. |
-| config | The global config editor for `skills/timus-app-data/references/timus-team.yaml`. |
+| Claude Code | Open a session in the repository; it reads `AGENTS.md` |
+| Codex | Same — use the repository as the workspace |
+| WorkBuddy | Install as the `carly-expert` plugin; skills and avatar ship in the package |
+| CodeBuddy | Same; `.codebuddy-plugin/plugin.json` already declares all 16 skills |
+| OpenClaw | Reads the same `AGENTS.md` and `skills/` tree |
 
-## Business overview
+The only requirement is that the host can read a `SKILL.md` and run local commands. Switch hosts without migrating data or rewriting skills.
 
-The SPMP loop runs from channel acquisition to finance in six stages: **Channels & Customers** (partner channels, customer relations → signable customers) → **Signing & Pricing** (signed project, pricing standard: billing items, sub-items, unit prices → baseline quote) → **Requirement Breakdown** (customer requirement → business domain → subcontract → system module → module structure → step item → estimable work packages) → **Planning & Scheduling** (milestones and project plans: tasks, roles, points, start/end days) → **Delivery & Quality** (task progress Product → Design → Development → Test → Release, defects linked to tasks, todos for internal dispatch) → **Finance & Operations** (receivables/payables from pricing and due dates, cash in/out with reconciliation and reversal, business analysis: collection rate, aging, overdue, forecast).
-
-One local service per workspace and connector identity serves the pages and the credentials; open tabs ping it every 4 minutes and it stops after a day without requests. Queries are cached per table for 5–300 seconds and cleared on write; `--refresh` clears them up front, so save drafts first. Every page reads and writes the local SQLite store (`data/timus.sqlite`); the connector is only a sync mirror.
-
-Remote access is configured on the `config` page (base URL + token) and stored in `data/connection.json` with mode 600 — never in the semantic pack and never returned to a page. Resolution order: environment (`API_BASE_URL` / `CLIENT_TOKEN`) → that file → a Timus connector install (legacy, read-only fallback). With none of them the service still starts, every page works against SQLite alone, nothing is queued for push, and the revision widget reports "remote not configured · local only". The connector is therefore optional: it is only one of the ways to supply the same two values.
-
-## Maintenance
-
-- `config/routes.yaml` is the only route table: after editing, run `python3 runtime/router.py --write` to refresh the AGENTS.md block. Skill directories match their `SKILL.md` name and are registered in `.codebuddy-plugin/plugin.json`.
-- `skills/timus-app-data/references/timus-team.yaml` holds `metadata` and `init`; a save from the `config` page reloads the semantic pack and clears caches. `init.sync` holds `enabled` (push queued changes and pull on page entry), `pull_interval` (seconds), `batch`, `local_prefix` (prefix of the local row id, `L-000001`) and `conflict`; `init.sqlite_path` overrides the database file; `metadata.apps.<app>.relations` and `formulas` describe Lookup targets and Formula expressions used by the SQLite store. Import a workbook with `python3 -S skills/timus-app-data/scripts/import_sqlite.py --file <book.xlsx>`.
-- Identity is split from the platform: `local_tables` registers each local component and keeps its platform table id in its own column, `local_ids` is the single global `L-000001` sequence, and `remote_map` maps a local id to the platform record id and business number once the row is pushed. A new row uses its local id as the business key until the platform assigns one; Lookup links resolve whether they hold a local id or a platform number.
-- A page is `assets/index.html.tpl` with `style.css` and `app.js` inlined; reopen it after touching assets or metadata. Python and connection changes apply at the next service start.
-- `python3 runtime/doctor.py` checks registration, page builds, connection config, caches and timings without querying records.
-- `python3 skills/decompose-requirement/scripts/build.py --check` validates the breakdown board config.
-- `build_page.py --serve` returns the service URL without counting records. A standalone export needs `--cred` and a directory outside the repository; the plan and progress exports write credentials there — never commit or share them.
-
-One command runs every check — Python tests, page tests and i18n coverage — and exits non-zero on the first failure:
+## Add a skill of your own
 
 ```sh
+# 1. add a route to config/routes.yaml and refresh AGENTS.md
+python3 runtime/router.py --write
+# 2. create skills/<name>/ whose directory name matches the name in SKILL.md
+# 3. register it in .codebuddy-plugin/plugin.json
+# 4. run every check
 python3 tests/gate.py
 ```
 
-`python3 tests/gate.py --install-hook` installs it as the repository pre-commit hook; it only runs when this directory has staged files, and `git commit --no-verify` skips it. The individual suites use the Python standard library and Node.js 18+:
+<details>
+<summary>Implementation notes (cache, identity, exports, packaging)</summary>
 
-```sh
-python3 -m unittest discover -s tests
-node --test tests/*.test.js tests/*.test.cjs
-python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict
-```
+- Queries are cached per table for 5–300 seconds and invalidated on write; `--refresh` clears them up front, so save drafts first.
+- Identity is split from the platform: `local_tables` keeps each component's own platform table id, `local_ids` is the single global `L-000001` sequence, and `remote_map` maps a local id to the platform record id and business number once the row is pushed. Until the platform assigns one, a new row uses its local id as the business key.
+- `python3 runtime/doctor.py` checks registration, page builds, connection config, caches and timings without querying records.
+- A page is `assets/index.html.tpl` with `style.css` and `app.js` inlined; reopen it after touching assets. Python and connection changes apply at the next service start.
+- A standalone export needs `--cred` and a directory outside the repository; the plan and progress exports write credentials there — never commit or share them.
+- `python3 tests/gate.py --install-hook` installs the pre-commit hook. Individual suites: `python3 -m unittest discover -s tests`, `node --test tests/*.test.js tests/*.test.cjs`, `python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict`.
+- Package with `zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md README.zh-CN.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'`.
 
-Packaging ships the description, plugin manifest, routes, skills and runtime, plus the licence files:
+</details>
 
-```sh
-zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md README.zh-CN.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
-```
+## License
 
-## License / 开源协议
-
-Apache License 2.0 (SPDX: `Apache-2.0`). The full text is in [LICENSE](LICENSE); copyright and attribution are in [NOTICE](NOTICE).
+Apache License 2.0 (SPDX: `Apache-2.0`). Full text in [LICENSE](LICENSE); copyright and attribution in [NOTICE](NOTICE).
 
 - **Copyright** 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
-- Use, modification and redistribution — including commercially — are permitted provided you ship the licence, keep the copyright and attribution notices, mark changed files and carry the [NOTICE](NOTICE) with any redistribution.
+- Use, modification and redistribution — including commercially — are permitted provided you ship the licence, keep the copyright and attribution notices, mark changed files, and carry the [NOTICE](NOTICE) with any redistribution.
 - Provided "AS IS", without warranties of any kind. Patent licences granted under Section 3 terminate if you sue over the Work.
 - The names "Carly" and "Timus", the avatar and the logos are **not** licensed (Section 6). Refer to the project by name when describing its origin.
-- Contributions are accepted under the same licence; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities per [SECURITY.md](SECURITY.md).
-
-本项目采用 **Apache License 2.0** 开源协议，许可证全文见 [`LICENSE`](LICENSE)，版权与署名说明见 [`NOTICE`](NOTICE)。版权所有：武汉海辞科技有限公司。可自由使用、修改和再分发（含商业用途），但须随附许可证、保留版权与署名声明、标注修改过的文件，并在分发时携带 `NOTICE`。按"现状"提供，不含任何担保。"Carly"、"Timus" 名称与头像标识不在许可范围内。
+- Contributions are accepted under the same licence (DCO sign-off, no CLA) — see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities per [SECURITY.md](SECURITY.md).
