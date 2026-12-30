@@ -7,11 +7,15 @@ on:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        include:
+          - python: "3.9"
+            os: ubuntu-22.04
+          - python: "3.12"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,4 +25,12 @@ jobs:
         with:
           node-version: "20"
       - name: Run every check
-        run: python3 tests/gate.py
+        run: |
+          set -o pipefail
+          python3 tests/gate.py 2>&1 | tee "$RUNNER_TEMP/gate.log"
+      - name: Report the failing check
+        if: failure()
+        run: |
+          tail -n 40 "$RUNNER_TEMP/gate.log" | while IFS= read -r line; do
+            printf '::error::%s\n' "$line"
+          done
