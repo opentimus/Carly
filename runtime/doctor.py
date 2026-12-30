@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Offline health and latency summary. Does not launch a service or query business records."""
 import json
 from pathlib import Path

@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Offline regression tests for project plans and progress."""
 import json
 from pathlib import Path

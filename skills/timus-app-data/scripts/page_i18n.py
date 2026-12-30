@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """UI i18n: inject the language setting and the message dictionary into pages. Standard library only.
 
 English is the source language of all UI copy, so pages always receive a dictionary script:

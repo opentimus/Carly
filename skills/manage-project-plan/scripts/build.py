@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Render normalized project-plan JSON into a self-contained Gantt HTML page (stdlib only).
 
 The project card home page opens the plan detail view; the detail page reads and writes the sys.plan table directly.

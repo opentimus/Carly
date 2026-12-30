@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 let apiBase = LOCAL_PAGE ? "./api" : CRED?.relay || CRED?.apiBase;
 
 /* In non-local mode (static export page connecting directly to gateway), injected mapping translates sys.* system keys to platform Chinese names, and responses back. */

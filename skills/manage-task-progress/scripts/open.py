@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Legacy --serve entry for task progress; previews are hosted by the Carly local service."""
 import argparse
 import json

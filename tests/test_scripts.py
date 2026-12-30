@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Regression tests: python3 -m unittest discover -s tests -v"""
 from __future__ import annotations
 

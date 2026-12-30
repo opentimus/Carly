@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Prepare task-progress page input. Lists every contract project by default; the page reads tasks and plans on demand."""
 from __future__ import annotations
 

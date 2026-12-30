@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const M = DATA.master, U = M.unit, MB = M.member, UF = U.fields, MF = MB.fields;
 const LOCAL_PAGE = window.__TIMUS_LOCAL__ === true, CRED = null;
 const BASE = "/internal/lowcode/normal/app/table/record/", PAGE_PATH = BASE+"page";

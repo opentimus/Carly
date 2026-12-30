@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const D = __DATA_JSON__;
 const R = D.ledger, K = D.cash, KF = K.fields;
 const ADD_PATH  = "/internal/lowcode/normal/app/table/record/add";

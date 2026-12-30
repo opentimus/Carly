@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Org and member pages share read access; writes are whitelisted per page, operation and field."""
 from __future__ import annotations
 

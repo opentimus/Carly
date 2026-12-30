@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Single gate for this repo: Python tests, page tests and i18n coverage.
 
   python3 tests/gate.py                # run everything

@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const directory = require('./directory_helpers.cjs');

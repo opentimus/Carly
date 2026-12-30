@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Import an Excel workbook (one sheet per table, header row = platform field names) into the SQLite store.
 
 Uses only the standard library. Each known sheet replaces the rows of the matching table;

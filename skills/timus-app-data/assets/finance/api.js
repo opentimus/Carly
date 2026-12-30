@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 function textOf(value) {
   if (value == null) return "";
   if (Array.isArray(value)) return value.map(textOf).join("");

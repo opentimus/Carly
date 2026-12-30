@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');

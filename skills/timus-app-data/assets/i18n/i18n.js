@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 /* UI multi-language: translate rendered DOM text with the injected window.__I18N__ dictionary.
    English is the source copy; zh pages inject en-zh, en pages inject zh-en (for Chinese data labels). */
 (function () {

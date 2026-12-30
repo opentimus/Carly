@@ -2,7 +2,7 @@
   <img src="avatars/expert.png" width="120" alt="Carly">
 </p>
 
-<h1 align="center">Carly · 卡利</h1>
+<h1 align="center">卡利：老板的专属智能体</h1>
 
 <p align="center"><b>把项目管理软件拆成 skills，让它跑在你自己的 Agent 里。</b></p>
 
@@ -19,7 +19,7 @@
   <a href="README.md">English</a> · 简体中文
 </p>
 
-<p align="center">Build on <img src="docs/timus-logo.png" height="22" alt="Timus"></p>
+<p align="center">Build on <img src="docs/timus-logo-on-white.png" height="24" alt="Timus"></p>
 
 ---
 

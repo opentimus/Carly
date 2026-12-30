@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Inject the shared left navigation into every page: index + page name, links go through local /go.
 
 Indexes follow config/routes.yaml order (router.registry) and only include routes with a view,

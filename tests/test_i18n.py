@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """UI copy i18n: config value, injection and dictionary consistency."""
 from __future__ import annotations
 

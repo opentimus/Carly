@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 const DATA = __DATA_JSON__;
 const CRED = (typeof window !== "undefined" && window.__TIMUS_CRED__) || null;
 const LOCAL_PAGE = typeof window !== "undefined" && window.__TIMUS_LOCAL__ === true;

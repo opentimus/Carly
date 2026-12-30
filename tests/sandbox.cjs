@@ -1,3 +1,5 @@
+// Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+// SPDX-License-Identifier: Apache-2.0
 /* Shared fake DOM for page tests. Pages wire handlers at load time ($("x").onclick = f),
    so evaluating a page's script needs every element to exist and tolerate any property write. */
 function element() {

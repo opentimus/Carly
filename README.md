@@ -2,7 +2,7 @@
   <img src="avatars/expert.png" width="120" alt="Carly">
 </p>
 
-<h1 align="center">Carly</h1>
+<h1 align="center">Carly: The Boss's Own Agent</h1>
 
 <p align="center"><b>Project management software, broken into skills that run inside the agent you already use.</b></p>
 
@@ -19,7 +19,7 @@
   English · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center">Build on <img src="docs/timus-logo.png" height="22" alt="Timus"></p>
+<p align="center">Build on <img src="docs/timus-logo-on-white.png" height="24" alt="Timus"></p>
 
 ---
 

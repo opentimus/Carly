@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Render the SPMP five-column cascade board page (stdlib only; reads no data, writes no platform state).
 
 Reads references/config.yaml -> normalizes column definitions -> fills assets/index.html.tpl placeholders

@@ -42,6 +42,9 @@ load, or touch licence files deserve a sentence of justification.
   reopen it after touching assets or metadata.
 - User-visible strings go through the existing i18n path, in both `en` and `zh`;
   `python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict` enforces it.
+- New source files (`.py`, `.js`, `.cjs`, `.css`, `.html.tpl`) start with the
+  two-line copyright and SPDX header; `tests/test_license.py` enforces it.
+  Do not add headers to `SKILL.md`, YAML/JSON config or Markdown.
 - Match the surrounding style. No formatter is enforced; keep diffs small.
 
 ## Never commit
@@ -58,5 +61,6 @@ a public issue.
 接受外部 PR，采用 Apache-2.0「进同出」：你的贡献以同一协议授权，版权仍归你，
 无需签 CLA。每个提交必须用 `git commit -s` 附 `Signed-off-by`（DCO 1.1）。
 提交前跑 `python3 tests/gate.py`；一个 PR 只做一件事；不要提交 `data/` 目录和
-`data/connection.json`；用户可见文案需同时提供中英文。安全问题请发邮件到
-info@timus.chat。
+`data/connection.json`；用户可见文案需同时提供中英文；新增源码文件（`.py` `.js`
+`.cjs` `.css` `.html.tpl`）需带版权与 SPDX 两行文件头，`SKILL.md`、YAML/JSON 与
+Markdown 不加文件头。安全问题请发邮件到 info@timus.chat。

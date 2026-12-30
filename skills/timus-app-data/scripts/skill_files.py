@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Shared page asset assembly and per-skill builders loaded by path."""
 from functools import lru_cache
 from importlib.util import module_from_spec, spec_from_file_location

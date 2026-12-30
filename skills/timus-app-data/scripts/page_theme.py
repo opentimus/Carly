@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Theme injection: set data-theme on the root element from init.theme and enforce color-scheme. Stdlib only.
 
 Theme values live in pack_lib.THEME_OPTIONS; every page (Chinese pages and the config page included) gets it.

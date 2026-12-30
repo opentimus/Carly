@@ -1,3 +1,5 @@
+# Copyright 2027 Wuhan Haici Technology Co., Ltd. (武汉海辞科技有限公司)
+# SPDX-License-Identifier: Apache-2.0
 """Small exact-match router. routes.yaml uses the JSON subset of YAML.
 
 Each route carries a Chinese title/aliases and an English title/aliases; both are indexed so
