@@ -31,10 +31,11 @@ jobs:
       - name: Report the failing check
         if: failure()
         run: |
+          set +e
+          log="$RUNNER_TEMP/gate.log"
+          echo "gate log: $(wc -l < "$log") lines"
           {
-            grep -n -A 24 '^not ok' "$RUNNER_TEMP/gate.log"
-            grep -n -A 18 '^FAIL:\|^ERROR:' "$RUNNER_TEMP/gate.log"
-            grep -n 'failed:' "$RUNNER_TEMP/gate.log"
-          } | head -n 40 | while IFS= read -r line; do
-            printf '::error::%s\n' "$line"
-          done
+            awk '/^not ok|^FAIL:|^ERROR:|^failed:/{keep=16} keep>0{print; keep--}' "$log"
+            echo '--- last 12 lines ---'
+            tail -n 12 "$log"
+          } | head -n 45 | sed 's/^/::error::/'
