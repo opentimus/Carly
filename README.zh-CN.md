@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="avatars/expert.png" width="120" alt="Carly">
+  <img src="avatars/expert.png" width="150" alt="Carly">
 </p>
 
 <h1 align="center">卡利：老板的专属智能体</h1>
@@ -18,8 +18,6 @@
 <p align="center">
   <a href="README.md">English</a> · 简体中文
 </p>
-
-<p align="center">Build on <img src="docs/timus-logo-on-white.png" height="24" alt="Timus"></p>
 
 ---
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="avatars/expert.png" width="120" alt="Carly">
+  <img src="avatars/expert.png" width="150" alt="Carly">
 </p>
 
 <h1 align="center">Timus Carly: The Boss's Personal Agent</h1>
@@ -18,8 +18,6 @@
 <p align="center">
   English · <a href="README.zh-CN.md">简体中文</a>
 </p>
-
-<p align="center">Build on <img src="docs/timus-logo-on-white.png" height="24" alt="Timus"></p>
 
 ---
 
