@@ -1,5 +1,7 @@
 # Carly
 
+English · [简体中文](README.zh-CN.md)
+
 A local page service for SPMP. Requires Python 3.9+. Every command prints a loopback URL only — open it in the built-in browser and reuse the tab.
 
 ```sh
@@ -57,7 +59,7 @@ python3 -S skills/timus-app-data/scripts/i18n_lint.py --strict
 Packaging ships the description, plugin manifest, routes, skills and runtime, plus the licence files:
 
 ```sh
-zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
+zip -r carly-expert.zip LICENSE NOTICE AGENTS.md README.md README.zh-CN.md .codebuddy-plugin agents avatars config runtime skills -x '*.DS_Store' '*/__pycache__/*' '*/timus-cred.js'
 ```
 
 ## License / 开源协议
