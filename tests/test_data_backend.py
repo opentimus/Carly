@@ -22,6 +22,11 @@ from pack_lib import PackError, dump_config, load_config, parse_config_text, val
 
 APP = "03.SPMP.TIMUS"
 
+# A queued revision only exists when a remote is configured: in local-only mode the
+# backend writes the row and queues nothing, so the queue assertions below would read
+# an empty list on a machine with no settings file or connector install.
+REMOTE_ENV = {"API_BASE_URL": "https://example.invalid", "CLIENT_TOKEN": "test-token"}
+
 
 def make_xlsx(path: Path, sheets: list[tuple[str, list[list[str]]]]) -> None:
     """Write a minimal xlsx workbook with inline strings."""
@@ -500,6 +505,7 @@ class SqliteServerTests(unittest.TestCase):
                     config_page.sync(config_page.file_version(pack), APP, path=pack)
             self.assertEqual(pack.read_text(encoding="utf-8"), before)
 
+    @patch.dict(os.environ, REMOTE_ENV)
     def test_revision_queue_merges_and_flushes(self):
         import config_page
         import sync_engine
@@ -593,6 +599,9 @@ class LocalIdentityTests(unittest.TestCase):
         self.db = Path(self.temp.name) / "identity.sqlite"
         self.config = load_config(str(PACK))
         self.config["init"]["sqlite_path"] = str(self.db)
+        # Queue assertions need sync on; the shipped pack leaves it off because no remote
+        # is configured, so the tests that read the queue turn it on themselves.
+        self.config["init"].setdefault("sync", {})["enabled"] = "true"
         self.backend = data_backend.sqlite_backend(self.config, self.db)
 
     def unit(self, name):
@@ -669,6 +678,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.backend.mark_local_remote_id("SPMP", "sys.org", created["id"], "rec-1", "hash")
         self.assertEqual(self.backend.platform_no("sys.org", created["localId"]), "")
 
+    @patch.dict(os.environ, REMOTE_ENV)
     def test_drop_removes_one_stuck_revision(self):
         import sync_engine
         self.unit("A")
@@ -678,6 +688,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(sync_engine.drop(self.config, revision_id)["dropped"], 0)
         self.assertEqual(len(self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"]), 1)
 
+    @patch.dict(os.environ, REMOTE_ENV)
     def test_delete_revision_keeps_the_local_id_after_the_row_is_gone(self):
         created = self.unit("A")["data"]
         queued = self.backend.queue_rows()["rows"][0]
@@ -689,6 +700,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(row["remote_id"], "rec-7")
         self.assertEqual(row["local_id"], created["localId"])
 
+    @patch.dict(os.environ, REMOTE_ENV)
     def test_queue_rows_show_the_record_text_not_the_table_key(self):
         self.backend.add("SPMP", "sys.todo", {"payloadFieldList": [
             {"name": "sys.todo.task", "value": "把点数池配置同步给各组"}]})
@@ -696,6 +708,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(row["table_key"], "sys.todo")
         self.assertEqual(row["title"], "把点数池配置同步给各组")
 
+    @patch.dict(os.environ, REMOTE_ENV)
     def test_queue_rows_carry_remote_and_local_ids(self):
         created = self.unit("A")["data"]
         row = self.backend.queue_rows()["rows"][0]
