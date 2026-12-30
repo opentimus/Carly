@@ -222,7 +222,10 @@ class SqliteBackendTests(unittest.TestCase):
         self.assertEqual(old[0]["payloadFieldList"][1]["value"]["value"][0]["text"], "高风险")
 
     def test_formula_evaluator(self):
-        values = {"a": "2026-12-29 08:00:00", "n": 3, "s": "已完成"}
+        import datetime
+        today = datetime.date.today()
+        tomorrow = (today + datetime.timedelta(days=1)).isoformat() + " 08:00:00"
+        values = {"a": tomorrow, "n": 3, "s": "已完成"}
         resolve = values.get
         self.assertTrue(data_backend.evaluate_formula("a >= TODAY()", resolve))
         self.assertFalse(data_backend.evaluate_formula("a < TODAY()", resolve))
@@ -230,7 +233,7 @@ class SqliteBackendTests(unittest.TestCase):
         self.assertEqual(data_backend.evaluate_formula("n * 2 + 1", resolve), 7.0)
         self.assertEqual(data_backend.evaluate_formula("AND(n > 1, s = \"已完成\")", resolve), True)
         self.assertEqual(data_backend.evaluate_formula("TODAY() + 2", resolve),
-                         __import__("datetime").date.today() + __import__("datetime").timedelta(days=2))
+                         today + datetime.timedelta(days=2))
 
     def test_database_readonly_browser(self):
         overview = data_backend.database_overview(self.config, self.db)
