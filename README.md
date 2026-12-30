@@ -27,11 +27,7 @@ No new app, no subscription, no cloud account.
 
 Carly is **16 skills plus a local page service**. You talk to it inside Claude Code, Codex, WorkBuddy, CodeBuddy or OpenClaw; it follows the contract in each `SKILL.md`, writes to the SQLite database on your machine, and opens the result as a local page for you to check. Connect `timus-runtime` to mirror it to a server, or never connect at all.
 
-<!-- Demo slot: docs/demo.gif (~20s, one sentence in → a page opens). Record it against
-     sanitized demo data; the local data/timus.sqlite here holds real customer and project
-     names, so swap in a sample store before capturing screenshots.
-![One sentence in, one page out](docs/demo.gif)
--->
+![The local pages: task progress, todo board, analytics, quality](docs/demo.gif)
 
 ## How it differs from traditional project management software
 

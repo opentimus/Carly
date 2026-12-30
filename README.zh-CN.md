@@ -27,10 +27,7 @@
 
 Carly 是一套 **16 个 skills 加一个本地页面服务**：你在 Claude Code、Codex、WorkBuddy、CodeBuddy 或 OpenClaw 里说一句话，它按 `SKILL.md` 里的约定操作你自己机器上的 SQLite，然后把结果开成一个本地页面给你核对。要连远端就用 `timus-runtime` 同步，不连就是纯本地。
 
-<!-- 演示位：docs/demo.gif（约 20 秒，说一句话 → 页面打开）。录制请用脱敏演示数据；
-     本机 data/timus.sqlite 含真实客户与项目名，截图前先换一份示例库。
-![说一句话，开一个页面](docs/demo.gif)
--->
+![本地页面：任务进度、待办看板、经营分析、质量管理](docs/demo.gif)
 
 ## 它和传统项目管理软件的区别
 
