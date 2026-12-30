@@ -2,7 +2,7 @@
   <img src="avatars/expert.png" width="120" alt="Carly">
 </p>
 
-<h1 align="center">Carly: The Boss's Own Agent</h1>
+<h1 align="center">Timus Carly: The Boss's Personal Agent</h1>
 
 <p align="center"><b>Project management software, broken into skills that run inside the agent you already use.</b></p>
 
