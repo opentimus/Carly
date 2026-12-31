@@ -2,7 +2,7 @@
   <img src="avatars/expert.png" width="150" alt="Carly">
 </p>
 
-<h1 align="center">卡利：项目总监的专属智能体</h1>
+<h1 align="center">卡利：超级个体的专属智能体</h1>
 
 <p align="center"><b>把项目管理软件拆成 skills，让它跑在你自己的 Agent 里。</b></p>
 

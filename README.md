@@ -2,7 +2,7 @@
   <img src="avatars/expert.png" width="150" alt="Carly">
 </p>
 
-<h1 align="center">Timus Carly: The PMO's Personal Agent</h1>
+<h1 align="center">Timus Carly: The OPC's Personal Agent</h1>
 
 <p align="center"><b>Project management software, broken into skills that run inside the agent you already use.</b></p>
 
