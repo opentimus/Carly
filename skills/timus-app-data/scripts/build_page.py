@@ -14,7 +14,6 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 SKILLS = HERE.parents[1]
-PACK = HERE.parent / "references" / "timus-team.yaml"
 TMP = Path(tempfile.gettempdir()) / "timus-board"
 PAGE_SKILLS = {
     "board": "manage-todo",
@@ -50,7 +49,9 @@ except ImportError:
     pass
 from build_cred import write_cred  # noqa: E402
 from build_html import BuildError, render  # noqa: E402
-from pack_lib import PackError, billing_item, load_pack, role_field, table_options  # noqa: E402
+from pack_lib import PackError, billing_item, default_pack_path, load_pack, role_field, table_options  # noqa: E402
+
+PACK = default_pack_path()
 
 
 def _fields(pack: dict[str, Any], table: str, roles: tuple[str, ...],

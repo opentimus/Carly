@@ -25,10 +25,10 @@ try:  # modules this tree keeps out of git; see runtime/ext.py
 except ImportError:
     pass
 
-from pack_lib import DEFAULT_SQLITE_PATH, key_of_source, load_config, number_text, value_text
+from pack_lib import DEFAULT_SQLITE_PATH, default_pack_path, key_of_source, load_config, number_text, value_text
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE.parent / "references" / "timus-team.yaml"
+PACK = default_pack_path()
 ROOT = HERE.parents[2]
 APP = "03.SPMP.TIMUS"
 DEFAULT_PAGE_SIZE = 20

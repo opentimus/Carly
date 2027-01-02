@@ -20,6 +20,7 @@ if str(SCRIPTS) not in sys.path:
 
 import overlay  # noqa: E402,F401  -- puts the overlay directories on sys.path
 from ext import search_path  # noqa: E402
+from pack_lib import DEMO_PACK, default_pack_path  # noqa: E402
 
 
 def is_fallback(name: str) -> bool:
@@ -28,6 +29,14 @@ def is_fallback(name: str) -> bool:
         if (folder / (name + ".py")).is_file():
             return folder == FALLBACK
     return False
+
+
+def has_real_pack() -> bool:
+    """False in a public checkout, which only ships the anonymised demo pack."""
+    try:
+        return default_pack_path() != DEMO_PACK
+    except Exception:
+        return False
 
 
 def requires(name: str):
@@ -40,3 +49,25 @@ def requires(name: str):
             return func(self, *args, **kwargs)
         return run
     return wrap
+
+
+def requires_real_pack(target):
+    """Skip a test method or a whole TestCase when the checkout only has the demo pack."""
+    if isinstance(target, type):
+        inherited = getattr(target, "setUp", None)
+
+        def setUp(self, *args, **kwargs):
+            if not has_real_pack():
+                self.skipTest("this checkout only has the demo pack; install the real one in data/")
+            if inherited:
+                inherited(self, *args, **kwargs)
+
+        target.setUp = setUp
+        return target
+
+    @functools.wraps(target)
+    def run(self, *args, **kwargs):
+        if not has_real_pack():
+            self.skipTest("this checkout only has the demo pack; install the real one in data/")
+        return target(self, *args, **kwargs)
+    return run

@@ -4,6 +4,8 @@
 import json
 import sys
 import unittest
+
+from support import requires_real_pack  # noqa: E402
 from argparse import Namespace
 from pathlib import Path
 from unittest.mock import patch
@@ -30,6 +32,7 @@ def fields(table_key, **kwargs):
             for key, value in kwargs.items()]
 
 
+@requires_real_pack
 class DirectoryTests(unittest.TestCase):
     def setUp(self):
         pack = build_page.load_pack(str(build_page.PACK))

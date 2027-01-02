@@ -38,10 +38,41 @@ FORM_KEY = "表单"
 TABLE_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*$")
 FIELD_KEY_RE = re.compile(r"^sys\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 DEFAULT_HEADER = "# System field keys use sys.<domain>.<field>; source registers the platform Chinese table/column name (S.xxx) for boundary translation only."
+HERE = Path(__file__).resolve().parent
+WORKSPACE = HERE.parents[2]
+PACK_ENV = "CARLY_PACK"
+DEMO_PACK = HERE.parent / "references" / "demo-team.yaml"
 
 
 class PackError(ToolError):
     """Invalid semantic pack format."""
+
+
+def pack_candidates() -> list[Path]:
+    """Where the semantic pack may live, highest priority first.
+
+    The pack describes one customer workspace (tables, platform names, business options), so the
+    public tree only ships an anonymised demo: an install keeps its pack in data/, a commercial
+    build ships one in the overlay, and CARLY_PACK overrides both.
+    """
+    found = []
+    override = os.environ.get(PACK_ENV, "").strip()
+    if override:
+        found.append(Path(override).expanduser())
+    for folder in (WORKSPACE / "private" / "packs", Path.home() / ".carly" / "packs"):
+        if folder.is_dir():
+            found.extend(sorted(folder.glob("*.yaml")) + sorted(folder.glob("*.yml")))
+    found.append(WORKSPACE / "data" / "timus-team.yaml")
+    found.append(DEMO_PACK)
+    return found
+
+
+def default_pack_path() -> Path:
+    """First existing pack from pack_candidates(); raises PackError when the checkout has none."""
+    for path in pack_candidates():
+        if path.is_file():
+            return path
+    raise PackError("semantic pack not found; set {} or place it at data/timus-team.yaml".format(PACK_ENV))
 
 
 def unquote(value: str) -> str:

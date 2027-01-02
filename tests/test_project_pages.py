@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+
+from support import requires_real_pack  # noqa: E402
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +81,7 @@ class ProjectPageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 normalize([{**valid, key: value}])
 
+    @requires_real_pack
     @patch("timus_api.fetch_all", side_effect=fetch)
     def test_project_selection(self, mock):
         _, data, counts, _ = prepare(DEFAULT_APP, "", prefetch=True)
@@ -111,6 +114,7 @@ class ProjectPageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no signed projects"):
             preview("progress", "", {}, False)
 
+    @requires_real_pack
     @patch("timus_api.fetch_all", side_effect=fetch)
     def test_plan_bootstrap(self, mock):
         team, payload = bootstrap("plan", "", {}, False)
@@ -170,6 +174,7 @@ class ProjectPageTests(unittest.TestCase):
             self.assertFalse(check("plan", "edit", table, "sys.need.description", [{"text": "x", "type": "text"}]))
             self.assertFalse(check("plan", "add", table, "sys.need.description", [{"text": "x", "type": "text"}]))
 
+    @requires_real_pack
     @patch("timus_api.fetch_all", side_effect=fetch)
     def test_template_behaviour(self, mock):
         for kind in ["plan", "progress"]:

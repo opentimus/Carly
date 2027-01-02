@@ -13,9 +13,9 @@ sys.path.insert(0, str(SCRIPTS))
 
 import page_i18n  # noqa: E402
 import page_theme  # noqa: E402
-from pack_lib import PackError, _normalize_init, load_config, validate_config  # noqa: E402
+from pack_lib import default_pack_path, PackError, _normalize_init, load_config, validate_config  # noqa: E402
 
-PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
+PACK = default_pack_path()
 
 
 def pack_with(theme: str | None) -> dict:

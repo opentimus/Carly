@@ -19,11 +19,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "timus-app-data" / "scripts"))
 from project_pages import export_html, render_template
-from pack_lib import load_pack, resolve_app  # noqa: E402
+from pack_lib import default_pack_path, load_pack, resolve_app  # noqa: E402
 
 SKILL = Path(__file__).resolve().parents[1]
 TPL = SKILL / "assets" / "index.html.tpl"
-PACK = Path(__file__).resolve().parents[2] / "timus-app-data" / "references" / "timus-team.yaml"
+PACK = default_pack_path()
 ADD_PATH = "/internal/lowcode/normal/app/table/record/add"
 EDIT_PATH = "/internal/lowcode/normal/app/table/record/edit"
 REMOVE_PATH = "/internal/lowcode/normal/app/table/record/delete"

@@ -22,10 +22,10 @@ DEFAULT_TEMPLATE = HERE.parent / "assets" / "app.html.tpl"
 
 def source_map_script() -> str:
     """Inject the sys.* <-> platform name map for client-side translation in exported (non-local) pages."""
-    path = HERE.parent / "references" / "timus-team.yaml"
     try:
-        return _source_map(path.stat().st_mtime_ns)
-    except OSError:
+        from pack_lib import default_pack_path
+        return _source_map(default_pack_path().stat().st_mtime_ns)
+    except Exception:
         return ""
 
 
@@ -33,8 +33,8 @@ def source_map_script() -> str:
 def _source_map(_stamp: int) -> str:
     # Keyed by pack mtime so a config save re-reads, while a page render does not reparse the yaml.
     try:
-        from pack_lib import load_pack
-        pack = load_pack(str(HERE.parent / "references" / "timus-team.yaml"))
+        from pack_lib import default_pack_path, load_pack
+        pack = load_pack(str(default_pack_path()))
         app = pack["apps"].get("03.SPMP.TIMUS", {})
         mapping = app.get("sources") or {}
     except Exception:

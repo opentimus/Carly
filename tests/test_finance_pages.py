@@ -4,6 +4,8 @@
 import json
 import sys
 import unittest
+
+from support import requires_real_pack  # noqa: E402
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +13,7 @@ sys.path.insert(0, str(ROOT / "skills/timus-app-data/scripts"))
 import finance_pages as finance
 
 
+@requires_real_pack
 class FinancePageTests(unittest.TestCase):
     def setUp(self):
         self.pack = finance.load_pack(str(finance.PACK))

@@ -15,15 +15,18 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
-PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "runtime"))
 
-from support import requires  # noqa: E402
+from support import requires, requires_real_pack  # noqa: E402
 
 import data_backend  # noqa: E402
 import import_sqlite  # noqa: E402
-from pack_lib import PackError, dump_config, load_config, parse_config_text, validate_config  # noqa: E402
+from pack_lib import (  # noqa: E402
+    PackError, default_pack_path, dump_config, load_config, parse_config_text, validate_config,
+)
+
+PACK = default_pack_path()
 
 APP = "03.SPMP.TIMUS"
 
@@ -73,6 +76,7 @@ def make_xlsx(path: Path, sheets: list[tuple[str, list[list[str]]]]) -> None:
 
 
 class DataSourceConfigTests(unittest.TestCase):
+    @requires_real_pack
     def test_default_and_validation(self):
         config = load_config(str(PACK))
         sync = config["init"]["sync"]
@@ -139,6 +143,7 @@ class SqliteBackendTests(unittest.TestCase):
             "appName": "SPMP", "tableName": table, "record": record or {},
         }, query)
 
+    @requires_real_pack
     def test_crud_filter_sort_pagination(self):
         added = self.request("add", "sys.customer", {"payloadFieldList": [
             {"name": "sys.customer.customer_id", "value": "TCLI-001"},
@@ -183,6 +188,7 @@ class SqliteBackendTests(unittest.TestCase):
         with self.assertRaises(data_backend.BackendError):
             self.request("add", "sys.customer", {"payloadFieldList": [{"name": "sys.customer.nope", "value": "x"}]})
 
+    @requires_real_pack
     def test_auto_serial_lookup_formula(self):
         org = self.request("add", "sys.org", {"payloadFieldList": [
             {"name": "sys.org.unit", "value": [{"text": "RUNTIME", "type": "text"}]}]})
@@ -245,6 +251,7 @@ class SqliteBackendTests(unittest.TestCase):
         self.assertEqual(data_backend.evaluate_formula("TODAY() + 2", resolve),
                          today + datetime.timedelta(days=2))
 
+    @requires_real_pack
     def test_database_readonly_browser(self):
         overview = data_backend.database_overview(self.config, self.db)
         self.assertTrue(overview["exists"])
@@ -392,6 +399,7 @@ class ReinitializeTests(unittest.TestCase):
         self.assertEqual(self.units(), ["OLD"])
 
 
+@requires_real_pack
 class ImportTests(unittest.TestCase):
     def test_import_xlsx_end_to_end(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -449,6 +457,7 @@ class SqliteServerTests(unittest.TestCase):
             self.assertTrue(seen["pulling"])
             self.assertFalse(sync_engine.status(config)["pulling"])
 
+    @requires_real_pack
     def test_http_requests_use_sqlite_backend(self):
         import server
         import sync_engine
@@ -564,6 +573,7 @@ class SqliteServerTests(unittest.TestCase):
                     thread.join()
                     service.server_close()
 
+    @requires_real_pack
     def test_metadata_sync_leaves_data_rows_alone(self):
         import config_page
         from pack_lib import write_config
@@ -679,6 +689,7 @@ class SqliteServerTests(unittest.TestCase):
             rows = backend.queue_rows()["rows"]
             self.assertTrue(any(row["status"] == "pending" and row["attempts"] == 1 for row in rows))
 
+    @requires_real_pack
     def test_config_sync_derives_relations_and_formulas(self):
         import config_page
         config = load_config(str(PACK))
@@ -735,6 +746,7 @@ class LocalIdentityTests(unittest.TestCase):
         rows = self.backend.database_rows("SPMP", "sys.todo", 1, 10)["rows"]
         self.assertEqual([row["local_id"] for row in rows], ["L-000002"])
 
+    @requires_real_pack
     def test_platform_table_id_is_kept_apart_from_the_local_component(self):
         self.unit("A")
         conn = self.backend._connect()
@@ -760,6 +772,7 @@ class LocalIdentityTests(unittest.TestCase):
         rows = self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"]
         self.assertEqual([row["local_id"] for row in rows], ["L-000001", "L-000002"])
 
+    @requires_real_pack
     def test_lookup_resolves_a_link_that_holds_the_local_id(self):
         channel = self.backend.add("SPMP", "sys.channel", {"payloadFieldList": [
             {"name": "sys.channel.channel", "value": "Emoo"}]})["data"]
@@ -770,6 +783,7 @@ class LocalIdentityTests(unittest.TestCase):
             {"name": "sys.customer.channel"}]}, 1, 10)["data"]["rows"]
         self.assertEqual(rows[0]["payloadFieldList"][0]["value"][0]["text"], "Emoo")
 
+    @requires_real_pack
     @requires("sync_engine")
     def test_push_translates_the_local_link_and_defers_unknown_targets(self):
         import sync_engine

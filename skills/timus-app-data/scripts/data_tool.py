@@ -11,11 +11,11 @@ from pathlib import Path
 
 from errors import ToolError, emit_error
 from pack_lib import (
-    PackError, is_placeholder, load_pack, resolve_app, resolve_field,
+    PackError, default_pack_path, is_placeholder, load_pack, resolve_app, resolve_field,
     resolve_table, source_of, table_fields,
 )
 
-DEFAULT_PACK = Path(__file__).resolve().parents[1] / "references" / "timus-team.yaml"
+DEFAULT_PACK = default_pack_path()
 
 
 def resolve(pack_path: str, app: str, table: str, name: str, kind: str) -> dict:

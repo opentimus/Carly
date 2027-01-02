@@ -1,0 +1,864 @@
+# Public demo pack: anonymised. Platform table ids, Chinese names, options, roles and formulas are deliberately absent; the real pack lives outside this repository.
+schema: 2
+metadata:
+  chatbot: "demo"
+  connector: "demo"
+  apps:
+    03.SPMP.TIMUS:
+      team_code: "SPMP"
+      tables:
+        sys.org:
+          source: "Org"
+          fields:
+            sys.org.unit_id:
+              source: "S.Unit Id"
+              type: "AutoNumber"
+              en: "Unit Id"
+            sys.org.unit:
+              source: "S.Unit"
+              type: "Text"
+              en: "Unit"
+            sys.org.owner:
+              source: "S.Owner"
+              type: "User"
+              en: "Owner"
+            sys.org.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.member:
+          source: "Member"
+          fields:
+            sys.member.member_id:
+              source: "S.Member Id"
+              type: "AutoNumber"
+              en: "Member Id"
+            sys.member.unit_id:
+              source: "S.Unit Id"
+              type: "Text"
+              en: "Unit Id"
+            sys.member.unit:
+              source: "S.Unit"
+              type: "Lookup"
+              en: "Unit"
+            sys.member.role:
+              source: "S.Role"
+              type: "Text"
+              en: "Role"
+            sys.member.member:
+              source: "S.Member"
+              type: "User"
+              en: "Member"
+            sys.member.type:
+              source: "S.Type"
+              type: "SingleSelect"
+              en: "Type"
+              options: Option 1|Option 2|Option 3
+        sys.todo:
+          source: "Todo"
+          fields:
+            sys.todo.task_id:
+              source: "S.Task Id"
+              type: "AutoNumber"
+              en: "Task Id"
+            sys.todo.created:
+              source: "S.Created"
+              type: "DateTime"
+              en: "Created"
+            sys.todo.unit:
+              source: "S.Unit"
+              type: "Text"
+              en: "Unit"
+            sys.todo.role:
+              source: "S.Role"
+              type: "Lookup"
+              en: "Role"
+            sys.todo.assignee:
+              source: "S.Assignee"
+              type: "User"
+              en: "Assignee"
+            sys.todo.task:
+              source: "S.Task"
+              type: "Text"
+              en: "Task"
+            sys.todo.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+            sys.todo.priority:
+              source: "S.Priority"
+              type: "SingleSelect"
+              en: "Priority"
+              options: Option 1|Option 2|Option 3
+        sys.channel:
+          source: "Channel"
+          fields:
+            sys.channel.channel_id:
+              source: "S.Channel Id"
+              type: "AutoNumber"
+              en: "Channel Id"
+            sys.channel.channel:
+              source: "S.Channel"
+              type: "Text"
+              en: "Channel"
+            sys.channel.contact:
+              source: "S.Contact"
+              type: "Text"
+              en: "Contact"
+            sys.channel.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.customer:
+          source: "Customer"
+          fields:
+            sys.customer.customer_id:
+              source: "S.Customer Id"
+              type: "AutoNumber"
+              en: "Customer Id"
+            sys.customer.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+            sys.customer.channel_id:
+              source: "S.Channel Id"
+              type: "Text"
+              en: "Channel Id"
+            sys.customer.channel:
+              source: "S.Channel"
+              type: "Lookup"
+              en: "Channel"
+            sys.customer.customer:
+              source: "S.Customer"
+              type: "Text"
+              en: "Customer"
+            sys.customer.contact:
+              source: "S.Contact"
+              type: "Text"
+              en: "Contact"
+            sys.customer.business_owner:
+              source: "S.Business Owner"
+              type: "User"
+              en: "Business Owner"
+            sys.customer.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.project:
+          source: "Project"
+          fields:
+            sys.project.project_id:
+              source: "S.Project Id"
+              type: "AutoNumber"
+              en: "Project Id"
+            sys.project.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+            sys.project.customer_id:
+              source: "S.Customer Id"
+              type: "Text"
+              en: "Customer Id"
+            sys.project.customer:
+              source: "S.Customer"
+              type: "Lookup"
+              en: "Customer"
+            sys.project.unit_id:
+              source: "S.Unit Id"
+              type: "Text"
+              en: "Unit Id"
+            sys.project.unit:
+              source: "S.Unit"
+              type: "Lookup"
+              en: "Unit"
+            sys.project.delivery_owner:
+              source: "S.Delivery Owner"
+              type: "Lookup"
+              en: "Delivery Owner"
+            sys.project.business_owner:
+              source: "S.Business Owner"
+              type: "Lookup"
+              en: "Business Owner"
+            sys.project.project:
+              source: "S.Project"
+              type: "Text"
+              en: "Project"
+            sys.project.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.pricing:
+          source: "Pricing"
+          fields:
+            sys.pricing.price_id:
+              source: "S.Price Id"
+              type: "AutoNumber"
+              en: "Price Id"
+            sys.pricing.item_id:
+              source: "S.Item Id"
+              type: "Text"
+              en: "Item Id"
+            sys.pricing.item:
+              source: "S.Item"
+              type: "Text"
+              en: "Item"
+            sys.pricing.project_id:
+              source: "S.Project Id"
+              type: "Text"
+              en: "Project Id"
+            sys.pricing.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.pricing.unit:
+              source: "S.Unit"
+              type: "Text"
+              en: "Unit"
+            sys.pricing.price:
+              source: "S.Price"
+              type: "Number"
+              en: "Price"
+        sys.need:
+          source: "Need"
+          fields:
+            sys.need.need_id:
+              source: "S.Need Id"
+              type: "AutoNumber"
+              en: "Need Id"
+            sys.need.requester:
+              source: "S.Requester"
+              type: "User"
+              en: "Requester"
+            sys.need.project_id:
+              source: "S.Project Id"
+              type: "Text"
+              en: "Project Id"
+            sys.need.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.need.requirement:
+              source: "S.Requirement"
+              type: "Text"
+              en: "Requirement"
+            sys.need.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+        sys.domain:
+          source: "Domain"
+          fields:
+            sys.domain.domain_id:
+              source: "S.Domain Id"
+              type: "AutoNumber"
+              en: "Domain Id"
+            sys.domain.project_id:
+              source: "S.Project Id"
+              type: "Text"
+              en: "Project Id"
+            sys.domain.project:
+              source: "S.Project"
+              type: "Text"
+              en: "Project"
+            sys.domain.name:
+              source: "S.Name"
+              type: "Text"
+              en: "Name"
+            sys.domain.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+        sys.subcontract:
+          source: "Subcontract"
+          fields:
+            sys.subcontract.subcontract_id:
+              source: "S.Subcontract Id"
+              type: "AutoNumber"
+              en: "Subcontract Id"
+            sys.subcontract.domain_id:
+              source: "S.Domain Id"
+              type: "Text"
+              en: "Domain Id"
+            sys.subcontract.domain:
+              source: "S.Domain"
+              type: "Lookup"
+              en: "Domain"
+            sys.subcontract.role:
+              source: "S.Role"
+              type: "Text"
+              en: "Role"
+            sys.subcontract.subcontract:
+              source: "S.Subcontract"
+              type: "Text"
+              en: "Subcontract"
+            sys.subcontract.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+        sys.module:
+          source: "Module"
+          fields:
+            sys.module.module_id:
+              source: "S.Module Id"
+              type: "AutoNumber"
+              en: "Module Id"
+            sys.module.subcontract_id:
+              source: "S.Subcontract Id"
+              type: "Text"
+              en: "Subcontract Id"
+            sys.module.subcontract:
+              source: "S.Subcontract"
+              type: "Lookup"
+              en: "Subcontract"
+            sys.module.module:
+              source: "S.Module"
+              type: "Text"
+              en: "Module"
+            sys.module.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+        sys.structure:
+          source: "Structure"
+          fields:
+            sys.structure.structure_id:
+              source: "S.Structure Id"
+              type: "AutoNumber"
+              en: "Structure Id"
+            sys.structure.module_id:
+              source: "S.Module Id"
+              type: "Text"
+              en: "Module Id"
+            sys.structure.module:
+              source: "S.Module"
+              type: "Lookup"
+              en: "Module"
+            sys.structure.structure:
+              source: "S.Structure"
+              type: "Text"
+              en: "Structure"
+            sys.structure.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+        sys.step:
+          source: "Step"
+          fields:
+            sys.step.step_id:
+              source: "S.Step Id"
+              type: "AutoNumber"
+              en: "Step Id"
+            sys.step.need_id:
+              source: "S.Need Id"
+              type: "Text"
+              en: "Need Id"
+            sys.step.requirement:
+              source: "S.Requirement"
+              type: "Lookup"
+              en: "Requirement"
+            sys.step.structure_id:
+              source: "S.Structure Id"
+              type: "Text"
+              en: "Structure Id"
+            sys.step.structure:
+              source: "S.Structure"
+              type: "Lookup"
+              en: "Structure"
+            sys.step.step:
+              source: "S.Step"
+              type: "Text"
+              en: "Step"
+            sys.step.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+            sys.step.points:
+              source: "S.Points"
+              type: "Number"
+              en: "Points"
+            sys.step.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+        sys.plan:
+          source: "Plan"
+          fields:
+            sys.plan.plan_id:
+              source: "S.Plan Id"
+              type: "AutoNumber"
+              en: "Plan Id"
+            sys.plan.project_id:
+              source: "S.Project Id"
+              type: "Text"
+              en: "Project Id"
+            sys.plan.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.plan.milestone:
+              source: "S.Milestone"
+              type: "Text"
+              en: "Milestone"
+            sys.plan.task:
+              source: "S.Task"
+              type: "Text"
+              en: "Task"
+            sys.plan.points:
+              source: "S.Points"
+              type: "Number"
+              en: "Points"
+            sys.plan.role:
+              source: "S.Role"
+              type: "Text"
+              en: "Role"
+            sys.plan.start_day:
+              source: "S.Start Day"
+              type: "Number"
+              en: "Start Day"
+            sys.plan.end_day:
+              source: "S.End Day"
+              type: "Number"
+              en: "End Day"
+            sys.plan.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+            sys.plan.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.task:
+          source: "Task"
+          fields:
+            sys.task.task_id:
+              source: "S.Task Id"
+              type: "AutoNumber"
+              en: "Task Id"
+            sys.task.project_id:
+              source: "S.Project Id"
+              type: "Text"
+              en: "Project Id"
+            sys.task.unit_id:
+              source: "S.Unit Id"
+              type: "Lookup"
+              en: "Unit Id"
+            sys.task.unit:
+              source: "S.Unit"
+              type: "Lookup"
+              en: "Unit"
+            sys.task.customer:
+              source: "S.Customer"
+              type: "Lookup"
+              en: "Customer"
+            sys.task.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.task.milestone:
+              source: "S.Milestone"
+              type: "Text"
+              en: "Milestone"
+            sys.task.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+            sys.task.task:
+              source: "S.Task"
+              type: "Text"
+              en: "Task"
+            sys.task.role:
+              source: "S.Role"
+              type: "Text"
+              en: "Role"
+            sys.task.assignee:
+              source: "S.Assignee"
+              type: "User"
+              en: "Assignee"
+            sys.task.points:
+              source: "S.Points"
+              type: "Number"
+              en: "Points"
+            sys.task.created:
+              source: "S.Created"
+              type: "DateTime"
+              en: "Created"
+            sys.task.end:
+              source: "S.End"
+              type: "DateTime"
+              en: "End"
+            sys.task.risk:
+              source: "S.Risk"
+              type: "Formula"
+              en: "Risk"
+            sys.task.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+        sys.defect:
+          source: "Defect"
+          fields:
+            sys.defect.bug_id:
+              source: "S.Bug Id"
+              type: "AutoNumber"
+              en: "Bug Id"
+            sys.defect.task_id:
+              source: "S.Task Id"
+              type: "Text"
+              en: "Task Id"
+            sys.defect.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.defect.task:
+              source: "S.Task"
+              type: "Lookup"
+              en: "Task"
+            sys.defect.role:
+              source: "S.Role"
+              type: "Lookup"
+              en: "Role"
+            sys.defect.assignee:
+              source: "S.Assignee"
+              type: "Lookup"
+              en: "Assignee"
+            sys.defect.level:
+              source: "S.Level"
+              type: "SingleSelect"
+              en: "Level"
+              options: Option 1|Option 2|Option 3
+            sys.defect.bug:
+              source: "S.Bug"
+              type: "Text"
+              en: "Bug"
+            sys.defect.description:
+              source: "S.Description"
+              type: "Text"
+              en: "Description"
+            sys.defect.status:
+              source: "S.Status"
+              type: "SingleSelect"
+              en: "Status"
+              options: Option 1|Option 2|Option 3
+        sys.due:
+          source: "Due"
+          fields:
+            sys.due.ledger_id:
+              source: "S.Ledger Id"
+              type: "AutoNumber"
+              en: "Ledger Id"
+            sys.due.pricing_id:
+              source: "S.Pricing Id"
+              type: "Text"
+              en: "Pricing Id"
+            sys.due.contract_id:
+              source: "S.Contract Id"
+              type: "Lookup"
+              en: "Contract Id"
+            sys.due.item_id:
+              source: "S.Item Id"
+              type: "Lookup"
+              en: "Item Id"
+            sys.due.item:
+              source: "S.Item"
+              type: "Lookup"
+              en: "Item"
+            sys.due.project:
+              source: "S.Project"
+              type: "Lookup"
+              en: "Project"
+            sys.due.kind:
+              source: "S.Kind"
+              type: "SingleSelect"
+              en: "Kind"
+              options: Option 1|Option 2|Option 3
+            sys.due.price:
+              source: "S.Price"
+              type: "Lookup"
+              en: "Price"
+            sys.due.qty:
+              source: "S.Qty"
+              type: "Number"
+              en: "Qty"
+            sys.due.amount:
+              source: "S.Amount"
+              type: "Formula"
+              en: "Amount"
+            sys.due.deadline:
+              source: "S.Deadline"
+              type: "DateTime"
+              en: "Deadline"
+        sys.cash:
+          source: "Cash"
+          fields:
+            sys.cash.cash_id:
+              source: "S.Cash Id"
+              type: "AutoNumber"
+              en: "Cash Id"
+            sys.cash.ledger:
+              source: "S.Ledger"
+              type: "Text"
+              en: "Ledger"
+            sys.cash.kind:
+              source: "S.Kind"
+              type: "SingleSelect"
+              en: "Kind"
+              options: Option 1|Option 2|Option 3
+            sys.cash.amount:
+              source: "S.Amount"
+              type: "Number"
+              en: "Amount"
+            sys.cash.note:
+              source: "S.Note"
+              type: "Text"
+              en: "Note"
+      roles:
+        sys.pricing:
+          id: "sys.pricing.price_id"
+          project: "sys.pricing.project_id"
+          project_name: "sys.pricing.project"
+          item_id: "sys.pricing.item_id"
+          item: "sys.pricing.item"
+          unit: "sys.pricing.unit"
+          price: "sys.pricing.price"
+        sys.due:
+          id: "sys.due.ledger_id"
+          pricing: "sys.due.pricing_id"
+          contract: "sys.due.contract_id"
+          item_id: "sys.due.item_id"
+          item: "sys.due.item"
+          kind: "sys.due.kind"
+          price: "sys.due.price"
+          qty: "sys.due.qty"
+          amount: "sys.due.amount"
+          deadline: "sys.due.deadline"
+        sys.cash:
+          id: "sys.cash.cash_id"
+          ledger: "sys.cash.ledger"
+          kind: "sys.cash.kind"
+          amount: "sys.cash.amount"
+          note: "sys.cash.note"
+        sys.channel:
+          channel_id: "sys.channel.channel_id"
+          channel: "sys.channel.channel"
+          contact: "sys.channel.contact"
+          note: "sys.channel.note"
+        sys.customer:
+          customer_id: "sys.customer.customer_id"
+          customer: "sys.customer.customer"
+          contact: "sys.customer.contact"
+          channel_id: "sys.customer.channel_id"
+          channel: "sys.customer.channel"
+          status: "sys.customer.status"
+          note: "sys.customer.note"
+        sys.project:
+          project_id: "sys.project.project_id"
+          project: "sys.project.project"
+          status: "sys.project.status"
+          customer_id: "sys.project.customer_id"
+          customer: "sys.project.customer"
+          unit_id: "sys.project.unit_id"
+          unit: "sys.project.unit"
+          note: "sys.project.note"
+        sys.defect:
+          bug: "sys.defect.bug"
+          bug_id: "sys.defect.bug_id"
+          task_id: "sys.defect.task_id"
+          assignee: "sys.defect.assignee"
+          level: "sys.defect.level"
+          status: "sys.defect.status"
+          description: "sys.defect.description"
+          project: "sys.defect.project"
+        sys.task:
+          task: "sys.task.task"
+          status: "sys.task.status"
+          assignee: "sys.task.assignee"
+          task_id: "sys.task.task_id"
+          unit: "sys.task.unit"
+          points: "sys.task.points"
+          created: "sys.task.created"
+          end: "sys.task.end"
+          project: "sys.task.project"
+          project_id: "sys.task.project_id"
+          milestone: "sys.task.milestone"
+          customer: "sys.task.customer"
+          note: "sys.task.note"
+          risk: "sys.task.risk"
+        sys.todo:
+          task: "sys.todo.task"
+          status: "sys.todo.status"
+          assignee: "sys.todo.assignee"
+          task_id: "sys.todo.task_id"
+          unit: "sys.todo.unit"
+          created: "sys.todo.created"
+          priority: "sys.todo.priority"
+        sys.org:
+          unit_id: "sys.org.unit_id"
+          unit: "sys.org.unit"
+          owner: "sys.org.owner"
+          note: "sys.org.note"
+        sys.member:
+          member_id: "sys.member.member_id"
+          member: "sys.member.member"
+          unit_id: "sys.member.unit_id"
+          role: "sys.member.role"
+          type: "sys.member.type"
+      members:
+        User 1: "on_demo0001"
+        User 2: "on_demo0002"
+        User 3: "on_demo0003"
+        User 4: "on_demo0004"
+        User 5: "on_demo0005"
+        User 6: "on_demo0006"
+      relations:
+        sys.member.unit:
+          table: "sys.org"
+          field: "sys.org.unit"
+          local: "sys.member.unit_id"
+          key: "sys.org.unit_id"
+        sys.todo.role:
+          table: "sys.member"
+          field: "sys.member.role"
+        sys.customer.channel:
+          table: "sys.channel"
+          field: "sys.channel.channel"
+          local: "sys.customer.channel_id"
+          key: "sys.channel.channel_id"
+        sys.project.customer:
+          table: "sys.customer"
+          field: "sys.customer.customer"
+          local: "sys.project.customer_id"
+          key: "sys.customer.customer_id"
+        sys.project.unit:
+          table: "sys.org"
+          field: "sys.org.unit"
+          local: "sys.project.unit_id"
+          key: "sys.org.unit_id"
+        sys.project.delivery_owner:
+          table: "sys.org"
+          field: "sys.org.owner"
+        sys.project.business_owner:
+          table: "sys.customer"
+          field: "sys.customer.business_owner"
+        sys.pricing.project:
+          table: "sys.project"
+          field: "sys.project.project"
+          local: "sys.pricing.project_id"
+          key: "sys.project.project_id"
+        sys.need.project:
+          table: "sys.project"
+          field: "sys.project.project"
+          local: "sys.need.project_id"
+          key: "sys.project.project_id"
+        sys.subcontract.domain:
+          table: "sys.domain"
+          field: "sys.domain.name"
+          local: "sys.subcontract.domain_id"
+          key: "sys.domain.domain_id"
+        sys.module.subcontract:
+          table: "sys.subcontract"
+          field: "sys.subcontract.subcontract"
+          local: "sys.module.subcontract_id"
+          key: "sys.subcontract.subcontract_id"
+        sys.structure.module:
+          table: "sys.module"
+          field: "sys.module.module"
+          local: "sys.structure.module_id"
+          key: "sys.module.module_id"
+        sys.step.requirement:
+          table: "sys.need"
+          field: "sys.need.requirement"
+          local: "sys.step.need_id"
+          key: "sys.need.need_id"
+        sys.step.structure:
+          table: "sys.structure"
+          field: "sys.structure.structure"
+          local: "sys.step.structure_id"
+          key: "sys.structure.structure_id"
+        sys.plan.project:
+          table: "sys.project"
+          field: "sys.project.project"
+          local: "sys.plan.project_id"
+          key: "sys.project.project_id"
+        sys.task.project:
+          table: "sys.project"
+          field: "sys.project.project"
+          local: "sys.task.project_id"
+          key: "sys.project.project_id"
+        sys.task.customer:
+          table: "sys.project"
+          field: "sys.project.customer"
+          local: "sys.task.project_id"
+          key: "sys.project.project_id"
+        sys.task.unit:
+          table: "sys.org"
+          field: "sys.org.unit"
+          local: "sys.task.unit_id"
+          key: "sys.org.unit_id"
+        sys.task.unit_id:
+          table: "sys.org"
+          field: "sys.org.unit"
+          local: "sys.task.unit_id"
+          key: "sys.org.unit_id"
+        sys.defect.task:
+          table: "sys.task"
+          field: "sys.task.task"
+          local: "sys.defect.task_id"
+          key: "sys.task.task_id"
+        sys.defect.project:
+          table: "sys.task"
+          field: "sys.task.project"
+          local: "sys.defect.task_id"
+          key: "sys.task.task_id"
+        sys.defect.role:
+          table: "sys.task"
+          field: "sys.task.role"
+          local: "sys.defect.task_id"
+          key: "sys.task.task_id"
+        sys.defect.assignee:
+          table: "sys.task"
+          field: "sys.task.assignee"
+          local: "sys.defect.task_id"
+          key: "sys.task.task_id"
+        sys.due.contract_id:
+          table: "sys.project"
+          field: "sys.project.project"
+          local: "sys.due.contract_id"
+          key: "sys.project.project_id"
+        sys.due.item_id:
+          table: "sys.pricing"
+          field: "sys.pricing.item_id"
+          local: "sys.due.pricing_id"
+          key: "sys.pricing.price_id"
+        sys.due.item:
+          table: "sys.pricing"
+          field: "sys.pricing.item"
+          local: "sys.due.pricing_id"
+          key: "sys.pricing.price_id"
+        sys.due.project:
+          table: "sys.pricing"
+          field: "sys.pricing.project"
+          local: "sys.due.pricing_id"
+          key: "sys.pricing.price_id"
+        sys.due.price:
+          table: "sys.pricing"
+          field: "sys.pricing.price"
+          local: "sys.due.pricing_id"
+          key: "sys.pricing.price_id"
+init:
+  billing_item:
+    id: "DEMO-1"
+    name: "Demo item"
+  language: "en"
+  theme: "dark"
+  sync:
+    enabled: "true"
+    pull_interval: "30"
+    batch: "50"
+    local_prefix: "L-"
+    conflict: "field-lww"

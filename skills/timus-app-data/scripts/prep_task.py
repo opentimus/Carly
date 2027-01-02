@@ -21,12 +21,13 @@ from typing import Any
 
 from errors import ToolError, emit_error
 from pack_lib import (  # pyright: ignore[reportMissingImports]
-    Bridge, PackError, is_placeholder, load_pack, resolve_app, resolve_table, role_field, source_of,
+    Bridge, PackError, default_pack_path, is_placeholder, load_pack, resolve_app, resolve_table,
+    role_field, source_of,
 )
 from point_util import PointError, normalize
 
 SKILL = Path(__file__).resolve().parents[1]
-DEFAULT_PACK = SKILL / "references" / "timus-team.yaml"
+DEFAULT_PACK = default_pack_path()
 APP = "03.SPMP.TIMUS"
 TABLE = "sys.todo"
 

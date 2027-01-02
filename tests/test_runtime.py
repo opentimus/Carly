@@ -20,7 +20,8 @@ from pages import Pages
 from cache import QueryCache
 from metrics import summarize, record
 import build_page
-from support import requires  # noqa: E402
+from pack_lib import default_pack_path  # noqa: E402
+from support import requires, requires_real_pack  # noqa: E402
 
 with patch.dict(os.environ, API_BASE_URL="https://example.invalid", CLIENT_TOKEN="mock-token"):
     import server
@@ -50,6 +51,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             index({"a":{"title":"A","aliases":[],"skill":"x"},"b":{"title":"B","aliases":["A"],"skill":"x"}})
 
+    @requires_real_pack
     def test_metadata_and_html(self):
         pages = Pages()
         with patch("pages.build.load_pack", wraps=build_page.load_pack) as load:
@@ -69,6 +71,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertFalse(pages.page("org")[1])
             self.assertEqual(load.call_count,2)
 
+    @requires_real_pack
     def test_asset_invalidation(self):
         pages = Pages()
         pages.page("org")
@@ -79,6 +82,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertFalse(pages.page("todo")[1])
             self.assertTrue(pages.page("org")[1])
 
+    @requires_real_pack
     def test_data_requests_skip_static_file_scans(self):
         pages = Pages()
         path, _ = pages.launch({"route": "todo"})
@@ -86,6 +90,7 @@ class RuntimeTests(unittest.TestCase):
             page, _, _ = pages.locate(path + server.API_PREFIX + "page")
             self.assertTrue(page.allowed("page", {"appName":"SPMP", "tableName":"sys.member", "record":{}}))
 
+    @requires_real_pack
     def test_legacy_parameters_and_isolation(self):
         pages = Pages()
         url,_ = pages.launch({"route":"org","unit":"A +"})
@@ -247,6 +252,7 @@ class MockServiceTests(unittest.TestCase):
         finally:
             conn.close()
 
+    @requires_real_pack
     def test_nav_redirect(self):
         status,location=self.get("/go?route=org")
         self.assertEqual(status,302)
@@ -257,6 +263,7 @@ class MockServiceTests(unittest.TestCase):
         self.assertEqual(self.get("/go?route=notify")[0],404)
         self.assertEqual(self.get("/go")[0],404)
 
+    @requires_real_pack
     @patch("server.upstream_post", return_value=(200,b'{"data":{"rows":[]}}',{}))
     def test_policy_and_cache(self,upstream):
         self.assertEqual(self.request("todo","sys.todo",origin="https://example.invalid"),403)
@@ -299,11 +306,12 @@ class MockServiceTests(unittest.TestCase):
             self.assertIn("internal service error", body["errorMessage"])
             self.assertIn("KeyError", (Path(tmp) / "server.log").read_text(encoding="utf-8"))
 
+    @requires_real_pack
     def test_config_page_read_write(self):
         import config_page
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "timus-team.yaml"
-            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            pack.write_bytes(default_pack_path().read_bytes())
             with patch.object(config_page, "PACK", pack):
                 url = self.service.pages.launch({"route": "config"})[0]
                 conn = HTTPConnection(self.service.host, timeout=4)
@@ -347,11 +355,12 @@ class MockServiceTests(unittest.TestCase):
                 finally:
                     conn.close()
 
+    @requires_real_pack
     def test_config_page_sync(self):
         import config_page
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "timus-team.yaml"
-            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            pack.write_bytes(default_pack_path().read_bytes())
             db = Path(tmp) / "sync.sqlite"
             with patch.object(config_page, "PACK", pack), \
                     patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)):
@@ -427,7 +436,7 @@ class MockServiceTests(unittest.TestCase):
         import config_page
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "timus-team.yaml"
-            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            pack.write_bytes(default_pack_path().read_bytes())
             db = Path(tmp) / "init.sqlite"
             with patch.object(config_page, "PACK", pack), \
                     patch.dict(os.environ, TIMUS_SQLITE_PATH=str(db)):
@@ -471,7 +480,7 @@ class MockServiceTests(unittest.TestCase):
         self.assertEqual(remote_config.mask(""), "")
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "timus-team.yaml"
-            pack.write_bytes((ROOT / "skills/timus-app-data/references/timus-team.yaml").read_bytes())
+            pack.write_bytes(default_pack_path().read_bytes())
             conn = Path(tmp) / "connection.json"
             conn.write_text(json.dumps({"base_url": "https://remote.invalid", "token": "abcdefghijklmnop"}),
                             encoding="utf-8")
@@ -509,6 +518,7 @@ class MockServiceTests(unittest.TestCase):
             conn.close()
 
 
+@requires_real_pack
 class LaunchTests(unittest.TestCase):
     def test_concurrent_start_reuse_legacy_and_recovery(self):
         import concurrent.futures

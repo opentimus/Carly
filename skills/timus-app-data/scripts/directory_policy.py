@@ -10,7 +10,7 @@ try:  # modules this tree keeps out of git; see runtime/ext.py
 except ImportError:
     pass
 import timus_api
-from pack_lib import value_text
+from pack_lib import default_pack_path, value_text
 
 PATH = Path(__file__).resolve()
 APP = "03.SPMP.TIMUS"
@@ -75,7 +75,7 @@ def authorize(view, operation, data, config):
         seen.add(name)
 
 
-PACK_PATH = PATH.parent.parent / "references" / "timus-team.yaml"
+PACK_PATH = default_pack_path()
 
 
 def snapshot(config, source):

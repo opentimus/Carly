@@ -10,11 +10,11 @@ import sys
 from pathlib import Path
 
 from build_html import render_html
-from pack_lib import load_pack
+from pack_lib import default_pack_path, load_pack
 
 HERE = Path(__file__).resolve().parent
 SKILLS = HERE.parents[1]
-PACK = HERE.parent / "references/timus-team.yaml"
+PACK = default_pack_path()
 ASSETS = HERE.parent / "assets/finance"
 APP = "03.SPMP.TIMUS"
 PAGES = {

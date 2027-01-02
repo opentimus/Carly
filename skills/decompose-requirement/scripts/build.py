@@ -282,8 +282,8 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
 def load_board(path: Path = DEFAULT_CONFIG, pack=None):
     """Validate SPMP read/write fields and build the server-side write whitelist."""
     if pack is None:
-        from pack_lib import load_pack
-        pack = load_pack(str(DATA_SCRIPTS.parent / "references/timus-team.yaml"))
+        from pack_lib import default_pack_path, load_pack
+        pack = load_pack(str(default_pack_path()))
     app = pack["apps"]["03.SPMP.TIMUS"]
     cfg = normalize(parse_yaml(path.read_text(encoding="utf-8")))
     project, req = cfg["project"], cfg["requirements"]

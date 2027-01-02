@@ -10,11 +10,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+from support import requires_real_pack  # noqa: E402
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
-PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
 PAGE = SCRIPTS / "build_page.py"
 APP = "03.SPMP.TIMUS"
 TABLE = "sys.todo"
@@ -22,8 +23,12 @@ BARRY_ID = "on_9586d8c62af05dd143b0b1719fce0b35"
 sys.path.insert(0, str(SCRIPTS))
 
 import point_util  # noqa: E402
-from pack_lib import (PackError, billing_item, dump_config, is_placeholder, load_config,
-                      load_pack, parse_config_text, write_config)  # noqa: E402
+from pack_lib import (  # noqa: E402
+    PackError, billing_item, default_pack_path, dump_config, is_placeholder, load_config, load_pack,
+    parse_config_text, write_config,
+)
+
+PACK = default_pack_path()
 
 
 def run(script: str, *args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
@@ -47,12 +52,14 @@ class PackTests(unittest.TestCase):
         with self.assertRaises(PackError):
             load_pack(str(self.pack))
 
+    @requires_real_pack
     def test_roles_members_options(self) -> None:
         pack = load_pack(str(self.pack))["apps"][APP]
         self.assertEqual(pack["roles"][TABLE]["task"], "sys.todo.task")
         self.assertEqual(pack["members"]["Barry"], BARRY_ID)
         self.assertEqual(pack["options"]["sys.member.type"], ["试用期", "正式", "外包"])
 
+    @requires_real_pack
     def test_table_metadata(self) -> None:
         app = load_pack(str(self.pack))["apps"][APP]
         self.assertEqual(len(app["tables"]), 18)
@@ -62,6 +69,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(app["field_types"]["sys.domain"]["sys.domain.project"], "Text")
         self.assertEqual(app["field_types"]["sys.need"]["sys.need.project"], "Lookup")
 
+    @requires_real_pack
     def test_missing_field_type(self) -> None:
         raw = self.pack.read_text(encoding="utf-8")
         needle = '            sys.plan.status:\n              source: "S.状态"\n              type: "SingleSelect"\n'
@@ -71,6 +79,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "missing type"):
             load_pack(str(self.pack))
 
+    @requires_real_pack
     def test_role_field_must_exist(self) -> None:
         text = self.pack.read_text(encoding="utf-8").replace('task: "sys.todo.task"', 'task: "sys.todo.missing"', 1)
         self.pack.write_text(text, encoding="utf-8")
@@ -82,6 +91,7 @@ class PackTests(unittest.TestCase):
         self.assertTrue(is_placeholder("tblDemoTask"))
         self.assertFalse(is_placeholder("S.待办"))
 
+    @requires_real_pack
     def test_init_billing_item(self) -> None:
         pack = load_pack(str(self.pack))
         self.assertEqual(pack["init"]["billing_item"], {"id": "TJF-400", "name": "产品开发-开发服务"})
@@ -92,6 +102,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "billing_item"):
             write_config(str(self.pack), config)
 
+    @requires_real_pack
     def test_config_round_trip_keeps_header(self) -> None:
         config = load_config(str(self.pack))
         text = dump_config(config)
@@ -126,6 +137,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "i18n"):
             write_config(str(self.pack), bad)
 
+    @requires_real_pack
     def test_option_i18n_round_trip_and_validation(self) -> None:
         config = load_config(str(self.pack))
         app = config["metadata"]["apps"][APP]
@@ -156,6 +168,7 @@ class PackTests(unittest.TestCase):
             load_pack(str(self.pack))
 
 
+@requires_real_pack
 class PageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
@@ -243,6 +256,7 @@ class PageTests(unittest.TestCase):
 
 
 
+@requires_real_pack
 class PrepTaskTests(unittest.TestCase):
     def _run(self, payload: dict) -> subprocess.CompletedProcess[str]:
         return run("prep_task.py", "--input", "-", stdin=json.dumps(payload, ensure_ascii=False))
@@ -295,6 +309,7 @@ class UtilTests(unittest.TestCase):
         item = json.loads(proc.stdout)["items"][0]
         self.assertEqual((item["start_date"], item["end_date"]), ("2026-01-01", "2026-01-02"))
 
+    @requires_real_pack
     def test_resolve(self) -> None:
         proc = run("data_tool.py", "resolve", "table", "--app", APP, "--table", "组织单元")
         self.assertEqual(proc.returncode, 0, proc.stderr)

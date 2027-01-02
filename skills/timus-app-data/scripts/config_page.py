@@ -20,15 +20,17 @@ except ImportError:
 from build_cred import read_connector
 from build_html import BuildError, render_html
 import data_backend
-from pack_lib import FORM_KEY, LANGUAGES, PackError, load_config, validate_config, write_config
+from pack_lib import (
+    FORM_KEY, LANGUAGES, WORKSPACE, PackError, default_pack_path, load_config, validate_config,
+    write_config,
+)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PACK = HERE.parent / "references" / "timus-team.yaml"
+PACK = default_pack_path()
 ASSETS = HERE.parent / "assets" / "config"
 TEMPLATE = ASSETS / "index.html.tpl"
 TITLE = "Config"
-DISPLAY_PATH = "skills/timus-app-data/references/timus-team.yaml"
 REMOTE_SYNC_PATH = "/internal/lowcode/normal/app/remoteSync/systemName"
 REMOTE_INFO_PATH = "/internal/lowcode/normal/app/info"
 REMOTE_PAGE_PATH = "/internal/lowcode/normal/app/table/record/page"
@@ -56,6 +58,15 @@ def file_version(path: Path | None = None) -> str:
     return "{}:{}".format(info.st_mtime_ns, info.st_size)
 
 
+def display_path(path: Path | None = None) -> str:
+    """How the pack path appears on the page: relative to the checkout when it lives inside it."""
+    source = Path(path) if path is not None else PACK
+    try:
+        return str(source.resolve().relative_to(WORKSPACE))
+    except ValueError:
+        return str(source)
+
+
 def state(path: Path | None = None) -> dict[str, Any]:
     source = Path(path) if path is not None else PACK
     if not source.is_file():
@@ -63,7 +74,7 @@ def state(path: Path | None = None) -> dict[str, Any]:
     return {
         "config": load_config(str(source)),
         "version": file_version(source),
-        "file": DISPLAY_PATH,
+        "file": display_path(source),
         "remote": remote_state(),
     }
 
@@ -73,7 +84,7 @@ def render(data: dict[str, Any]) -> str:
         "title": TITLE,
         "config": data["config"],
         "version": data["version"],
-        "file": data.get("file", DISPLAY_PATH),
+        "file": data.get("file") or display_path(),
         "remote": data.get("remote") or remote_state(),
     }
     return render_html(payload, str(TEMPLATE))
@@ -690,7 +701,7 @@ def main() -> int:
             target = Path(sys.argv[2]).expanduser().resolve()
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(render(data), encoding="utf-8")
-            print(json.dumps({"output": str(target), "file": DISPLAY_PATH}, ensure_ascii=False))
+            print(json.dumps({"output": str(target), "file": display_path()}, ensure_ascii=False))
         else:
             print(json.dumps(data, ensure_ascii=False, indent=2))
     except (BuildError, PackError, OSError) as err:

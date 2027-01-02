@@ -7,6 +7,8 @@ import json
 import re
 import sys
 import unittest
+
+from support import requires_real_pack  # noqa: E402
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,9 +16,9 @@ SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 import page_i18n  # noqa: E402
-from pack_lib import PackError, _normalize_init, load_config, validate_config  # noqa: E402
+from pack_lib import default_pack_path, PackError, _normalize_init, load_config, validate_config  # noqa: E402
 
-PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
+PACK = default_pack_path()
 
 
 def pack_with(language: str | None) -> dict:
@@ -75,6 +77,7 @@ class InjectTest(unittest.TestCase):
         self.assertEqual(payload["text"]["负责人"], "Owner")
         self.assertEqual(payload["text"]["进行中"], "In progress")
 
+    @requires_real_pack
     def test_option_values_ship_as_enums(self):
         # Enum values translate anywhere, so short status words reach board headers and lane titles.
         enums = page_i18n.enums(pack_with("en"))
