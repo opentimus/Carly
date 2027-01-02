@@ -58,3 +58,21 @@ def activate() -> list[Path]:
             sys.path.remove(entry)
         sys.path.insert(0, entry)
     return paths
+
+
+def capabilities() -> frozenset:
+    """What this build may show: the overlay declares its own list, a plain checkout gets the demo set."""
+    try:
+        import capabilities as declared
+        return frozenset(getattr(declared, "CAPABILITIES", ()))
+    except ImportError:
+        return frozenset({"settings", "members"})
+
+
+def asset(name: str) -> str:
+    """A page fragment shipped by the overlay (panels/<name>.html); empty when the build has none."""
+    for folder in overlays():
+        path = folder / "panels" / (name + ".html")
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+    return ""

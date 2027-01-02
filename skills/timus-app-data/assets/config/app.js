@@ -213,6 +213,13 @@ function recoverExpiredSession(err){
   setTimeout(() => { window.location.replace("/go?route=config"); }, 600);
   return true;
 }
+function hasCap(name){
+  return (STATE.capabilities || ["settings", "members"]).includes(name);
+}
+function togglePanel(id, on){
+  const el = $(id);
+  if(el) el.classList.toggle("hidden", !on);
+}
 function setTab(tab){
   activeTab = tab;
   document.querySelectorAll(".tab").forEach(btn => {
@@ -220,15 +227,15 @@ function setTab(tab){
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-selected", on ? "true" : "false");
   });
-  $("panel-init").classList.toggle("hidden", tab !== "init");
-  $("panel-metadata").classList.toggle("hidden", tab !== "metadata");
-  $("panel-database").classList.toggle("hidden", tab !== "database");
-  $("panel-members").classList.toggle("hidden", tab !== "members");
+  togglePanel("panel-init", tab === "init");
+  togglePanel("panel-metadata", tab === "metadata");
+  togglePanel("panel-database", tab === "database");
+  togglePanel("panel-members", tab === "members");
   showMetadataSubtab();
   closeMemberPop();
   if(tokenVisible) hideToken();
   renderHeader();
-  if(tab === "database") loadDatabase();
+  if(tab === "database" && hasCap("database")) loadDatabase();
 }
 function showMetadataSubtab(){
   document.querySelectorAll(".subtab").forEach(btn => {
@@ -459,9 +466,11 @@ function renderAll(){
   renderInit();
   renderRemote();
   renderMembers();
-  renderTableList();
-  renderTableDetail();
-  renderRelations();
+  if(hasCap("metadata")){
+    renderTableList();
+    renderTableDetail();
+    renderRelations();
+  }
   setTab(activeTab);
 }
 function tableKeys(app){

@@ -51,6 +51,27 @@ def requires(name: str):
     return wrap
 
 
+def has_capability(name: str) -> bool:
+    """False when the build does not offer the view, e.g. the database browser in a public tree."""
+    try:
+        from ext import capabilities
+        return name in capabilities()
+    except ImportError:
+        return False
+
+
+def requires_capability(name: str):
+    """Skip the test when the build has no such view."""
+    def wrap(func):
+        @functools.wraps(func)
+        def run(self, *args, **kwargs):
+            if not has_capability(name):
+                self.skipTest(f"{name} is not part of this build")
+            return func(self, *args, **kwargs)
+        return run
+    return wrap
+
+
 def requires_real_pack(target):
     """Skip a test method or a whole TestCase when the checkout only has the demo pack."""
     if isinstance(target, type):

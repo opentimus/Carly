@@ -18,7 +18,7 @@ SCRIPTS = ROOT / "skills" / "timus-app-data" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "runtime"))
 
-from support import requires, requires_real_pack  # noqa: E402
+from support import requires, requires_capability, requires_real_pack  # noqa: E402
 
 import data_backend  # noqa: E402
 import import_sqlite  # noqa: E402
@@ -508,6 +508,7 @@ class SqliteServerTests(unittest.TestCase):
                     thread.join()
                     service.server_close()
 
+    @requires_capability("database")
     def test_config_database_routes(self):
         import config_page
         import server
