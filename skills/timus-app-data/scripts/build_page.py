@@ -70,11 +70,14 @@ def _board(args: argparse.Namespace, pack: dict[str, Any]) -> dict[str, Any]:
     statuses = table_options(pack, APP, TODO, fields.get("status", ""))
     if not statuses:
         raise BuildError("semantic pack has no status options for {}".format(TODO))
+    # Labels stay data-side values; the page renders them in the UI language from this metadata map.
+    option_i18n = (pack["apps"][APP].get("option_i18n") or {}).get(fields.get("status", ""), {})
     return {
         "title": args.title, "subtitle": "",
         "columns": [{"key": "task", "label": "Todo"}], "rows": [],
         "board": {
             "app_name": team, "table_name": TODO, "fields": fields, "statuses": statuses,
+            "status_i18n": option_i18n,
             "members": [],
             "member_table": {"app_name": team, "table_name": MEMBER,
                              "fields": _fields(pack, MEMBER, ("member", "unit_id", "role"))},

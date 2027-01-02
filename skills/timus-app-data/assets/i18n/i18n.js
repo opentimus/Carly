@@ -11,6 +11,9 @@
     return;
   }
   var TEXT = DICT.text || {};
+  /* Metadata option values (status names, kinds) carry their own English label: translate them
+     anywhere, even as short words, because they are enums rather than free-form data. */
+  var ENUMS = (typeof window !== "undefined" && window.__I18N_ENUMS__) || {};
   var PATTERNS = [];
   (DICT.patterns || []).forEach(function (pair) {
     try { PATTERNS.push([new RegExp(pair[0]), String(pair[1]).replace(/\{(\d)\}/g, "$$$1")]); } catch (err) {}
@@ -77,6 +80,10 @@
     if (!value) return value;
     var key = String(value).trim();
     if (!key) return value;
+    if (ENUMS[key] !== undefined) {
+      var at0 = value.indexOf(key);
+      return at0 < 0 ? value : value.slice(0, at0) + ENUMS[key] + value.slice(at0 + key.length);
+    }
     if (key.length <= 6 && !allowShort) return value;
     /* Most text on a page is data that never matches; remembering it skips 383 regex tests per node. */
     if (missed[key]) return value;

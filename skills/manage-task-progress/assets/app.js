@@ -15,6 +15,10 @@ const labelWidth=()=>matchMedia("(max-width:790px)").matches
 const ROW_H=34;
 document.documentElement.style.setProperty("--row-height",ROW_H+"px");
 const STATUSES=(DATA.status_options&&DATA.status_options.length)?DATA.status_options:["产品","设计","开发","测试","上线"];
+/* Status values are metadata enums; their English labels ship in __I18N_ENUMS__ so composed
+   strings ("Milestone · Status", bar tooltips) match the rest of the English UI. */
+const OPTION_ENUMS=(typeof window!=="undefined"&&window.__I18N_ENUMS__)||{};
+function enumLabel(value){const text=value==null?"":String(value);return OPTION_ENUMS[text]||text}
 const MILE_COLORS=["#4d9de0","#e0a44d","#5fbf7f","#c98be0","#e07a7a","#4dc9c9","#b0b04d"];
 
 let currentProject=DATA.selected_project||"";
@@ -495,7 +499,7 @@ function makeTaskDragGhost(row){
   const title=document.createElement("span");title.className="tdg-title";
   title.textContent=taskView(row.任务).title||"Untitled task";
   const sub=document.createElement("span");sub.className="tdg-sub";
-  sub.textContent=(row.里程碑||"No milestone")+" · "+(row.任务状态||STATUSES[0]);
+  sub.textContent=(row.里程碑||"No milestone")+" · "+enumLabel(row.任务状态||STATUSES[0]);
   main.appendChild(title);main.appendChild(sub);
   ghost.appendChild(grip);ghost.appendChild(main);
   return ghost;
@@ -641,7 +645,7 @@ function renderGantt(){
       const right=document.createElement("div");right.className="handle r";
       bar.appendChild(txt);bar.appendChild(left);bar.appendChild(right);
       setBarLabel(bar,g.width,days);
-      bar.title=(row.任务状态||STATUSES[0])+" · "+days+" days";
+      bar.title=enumLabel(row.任务状态||STATUSES[0])+" · "+days+" days";
       left.addEventListener("mousedown",ev=>startDrag(ev,row,bar,"left"));
       right.addEventListener("mousedown",ev=>startDrag(ev,row,bar,"right"));
       bar.addEventListener("mousedown",ev=>{if(ev.target===left||ev.target===right)return;startDrag(ev,row,bar,"move")});

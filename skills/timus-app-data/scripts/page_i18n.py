@@ -95,6 +95,31 @@ def pack_labels(pack: dict[str, Any]) -> dict[str, str]:
     return labels
 
 
+def enums(pack: dict[str, Any]) -> dict[str, str]:
+    """Metadata names that carry their own English label and are safe to translate anywhere.
+
+    Two kinds: option values (status names, kinds) and table names. Short words are normally only
+    translated inside controls, because the same word may be data (a project or member name); these
+    are metadata, so board columns, lane headers, pills and column titles all read from here.
+    """
+    labels: dict[str, str] = {}
+    for app in ((pack or {}).get("apps") or {}).values():
+        if not isinstance(app, dict):
+            continue
+        sources = app.get("sources") or {}
+        for table, names in (app.get("i18n") or {}).items():
+            form = ((names or {}).get(FORM_KEY) or {}).get("en")
+            name = str(sources.get(table) or "")
+            if form and name:
+                labels.setdefault(name, str(form))
+        for options in (app.get("option_i18n") or {}).values():
+            for option, langs in (options or {}).items():
+                en = (langs or {}).get("en")
+                if en and option:
+                    labels.setdefault(str(option), str(en))
+    return labels
+
+
 def payload(pack: dict[str, Any], lang: str | None = None) -> dict[str, Any]:
     target = normalize_lang(lang if lang is not None else pack_lang(pack))
     data = catalog(target)
@@ -109,7 +134,10 @@ def script(pack: dict[str, Any], lang: str | None = None) -> str:
     target = normalize_lang(lang if lang is not None else pack_lang(pack))
     blob = json.dumps(payload(pack, target), ensure_ascii=False).replace("</", "<\\/")
     body = SCRIPT_PATH.read_text(encoding="utf-8")
+    # Enums ride in their own script tag so the dictionary tag keeps its exact shape for tooling.
+    option_blob = json.dumps(enums(pack) if target == "en" else {}, ensure_ascii=False).replace("</", "<\\/")
     return ('<script>window.__LANG__="' + target + '";window.__I18N__=' + blob + ';</script>'
+            + '<script>window.__I18N_ENUMS__=' + option_blob + ';</script>'
             + "<script>" + body + "</script>")
 
 

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Convert "day N" ranges into real dates (day 1 = --start-date).
 
-  date_util.py batch --start-date 2026-12-01 --task '环境部署|1|2' --task '联调|3|5'
+  date_util.py batch --start-date 2026-12-01 --task 'deploy|1|2' --task 'integration|3|5'
 """
 from __future__ import annotations
 

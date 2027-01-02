@@ -15,6 +15,14 @@ const HAS_UNIT = !!F.unit;
 const HAS_CREATED = !!F.created;
 const HAS_PRIORITY = !!F.priority;
 const STATUSES = Array.isArray(B.statuses) ? B.statuses : [];
+/* Status values are data (the Chinese option names); their labels come from the pack's option_i18n. */
+const LANG = (typeof window !== "undefined" && window.__LANG__) || "zh";
+const STATUS_I18N = (B.status_i18n && typeof B.status_i18n === "object") ? B.status_i18n : {};
+function statusLabel(status){
+  const row = status ? STATUS_I18N[status] : null;
+  const text = row && typeof row === "object" ? row[LANG] : "";
+  return text || status || "";
+}
 const HIDDEN_STATUSES = new Set(["已验收"]);
 const BOARD_STATUSES = STATUSES.filter(s => !HIDDEN_STATUSES.has(s));
 const COLLAPSE_STATUS = "已完成";
@@ -200,7 +208,7 @@ function render(){
   const parts = ['<div class="hcell corner">Owner</div>'];
   BOARD_STATUSES.forEach(status => {
     const total = totals.get(status) || 0;
-    parts.push('<div class="hcell st"><span class="nm">' + esc(status) +
+    parts.push('<div class="hcell st" data-status-label="' + esc(statusLabel(status)) + '"><span class="nm">' + esc(statusLabel(status)) +
       '</span><span class="n">' + total + '</span></div>');
   });
   people.forEach(p => {
@@ -225,7 +233,7 @@ function render(){
       const more = many ? (isOpen
         ? '<button type="button" class="more-btn" data-collapse="' + esc(key) + '">Collapse</button>'
         : '<button type="button" class="more-btn" data-expand="' + esc(key) + '">Show ' + (list.length - COLLAPSE_LIMIT) + ' more</button>') : "";
-      parts.push('<div class="cell' + (isOpen ? " scroll-y" : "") + '" data-status="' + esc(status) + '" data-status-label="' + esc(status) + '" data-assignee="' + esc(p.value) + '">' + cards + more + '</div>');
+      parts.push('<div class="cell' + (isOpen ? " scroll-y" : "") + '" data-status="' + esc(status) + '" data-status-label="' + esc(statusLabel(status)) + '" data-assignee="' + esc(p.value) + '">' + cards + more + '</div>');
     });
   });
   board.style.setProperty("--cols", String(BOARD_STATUSES.length));
@@ -239,8 +247,8 @@ function renderUnknown(rows){
   $("unknownBox").classList.toggle("hidden", unknown.length === 0);
   $("unknownCount").textContent = String(unknown.length);
   $("unknownCells").innerHTML = unknown.map(r =>
-    '<div class="cell" data-status="' + esc(r.status) + '" data-status-label="' + esc(r.status) + '" data-assignee="' + esc(r.assignee) + '">' +
-    '<div class="u-status">' + esc(r.status || "Empty status") + '</div>' + cardHtml(r) + '</div>'
+    '<div class="cell" data-status="' + esc(r.status) + '" data-status-label="' + esc(statusLabel(r.status)) + '" data-assignee="' + esc(r.assignee) + '">' +
+    '<div class="u-status">' + esc(statusLabel(r.status) || "Empty status") + '</div>' + cardHtml(r) + '</div>'
   ).join("");
 }
 
@@ -520,7 +528,7 @@ function onUp(event){
   endDrag();
   if(!active || !target || !rec) return;
   if(BOARD_STATUSES.indexOf(target.status) < 0){
-    toast("Can only drop into a status column: " + BOARD_STATUSES.join(" / "));
+    toast("Can only drop into a status column: " + BOARD_STATUSES.map(statusLabel).join(" / "));
     return;
   }
   if(target.status === rec.status && (target.assignee || "") === (rec.assignee || "")) return;

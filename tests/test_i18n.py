@@ -75,6 +75,20 @@ class InjectTest(unittest.TestCase):
         self.assertEqual(payload["text"]["负责人"], "Owner")
         self.assertEqual(payload["text"]["进行中"], "In progress")
 
+    def test_option_values_ship_as_enums(self):
+        # Enum values translate anywhere, so short status words reach board headers and lane titles.
+        enums = page_i18n.enums(pack_with("en"))
+        self.assertEqual(enums["对接中"], "Engaging")
+        self.assertEqual(enums["待处理"], "Pending")
+        self.assertEqual(enums["产品"], "Product")
+        # Table names travel the same way: cascade column titles come from the pack's form labels.
+        self.assertEqual(enums["模块结构"], "Module Structure")
+        en_page = page_i18n.inject(self.PAGE, pack_with("en")).decode()
+        injected = json.loads(en_page.split("window.__I18N_ENUMS__=", 1)[1].split(";</script>", 1)[0])
+        self.assertEqual(injected["对接中"], "Engaging")
+        zh_page = page_i18n.inject(self.PAGE, pack_with("zh")).decode()
+        self.assertEqual(zh_page.split("window.__I18N_ENUMS__=", 1)[1].split(";</script>", 1)[0], "{}")
+
 
 class DictionaryTest(unittest.TestCase):
     def test_en_zh_shape_and_direction(self):

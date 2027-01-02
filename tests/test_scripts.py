@@ -180,6 +180,8 @@ class PageTests(unittest.TestCase):
             self.assertIn(token, page)
         data = json.loads(page.split("const DATA = ", 1)[1].split(";\n", 1)[0])
         self.assertEqual(data["board"]["statuses"], ["待处理", "进行中", "已完成", "已验收"])
+        # Labels for the English UI come from the pack's option_i18n, not from the raw option value.
+        self.assertEqual(data["board"]["status_i18n"]["待处理"]["en"], "Pending")
         self.assertEqual(data["board"]["unit_table"]["fields"]["unit_id"], "sys.org.unit_id")
 
     def test_master(self) -> None:

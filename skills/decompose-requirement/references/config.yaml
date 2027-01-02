@@ -1,4 +1,5 @@
-# decompose-requirement 的唯一业务配置。改列、改可填字段、改状态枚举都改这里，模板与脚本不用动。
+# Single business config for decompose-requirement: columns, editable fields and status enums all live
+# here; templates and scripts stay untouched.
 
 app: SPMP
 title: 需求拆解管理看板
@@ -8,10 +9,10 @@ project:
   filter_field: sys.domain.project_id
   id_field: sys.project.project_id
   name_field: sys.project.project
-  # 项目下拉的取值来源：直接取「签约项目」表里的 项目ID / 项目
-  # 创建首条需求时仅从签约项目选择项目 ID，项目名称由平台关联。
+  # Where the project dropdown reads from: project ID / project straight out of the signed-project table.
+  # The first requirement only picks a project ID; the platform resolves the project name.
   contract_table: sys.project
-  # 项目表单写入各列「项目ID / 项目」时使用的字段键（域字段带表前缀）
+  # Field keys the project form uses when writing each column's project ID / project (domain fields keep the table prefix)
   form_id_field: sys.domain.project_id
   form_name_field: sys.domain.project
   source_app: SPMP
@@ -19,7 +20,7 @@ project:
   status_field: ""
   active_status: ""
 
-# 左上角「盒子」抽屉：客户需求列表 + 新增（客户需求、描述），自动带上当前项目
+# Top-left drawer: requirement list plus create (requirement, description), always carrying the current project
 requirements:
   label: 客户需求
   app: SPMP
@@ -79,7 +80,7 @@ columns:
     title: sys.module.module
     desc: sys.module.description
     fk: sys.module.subcontract_id
-    # 关联字段名为分包ID，存的是上级「专业分包」的专业ID
+    # The FK column is named subcontract ID but stores the parent specialty subcontract's own ID
     parent_pk: sys.subcontract.subcontract_id
     meta: [sys.module.description]
     fields:
@@ -113,9 +114,9 @@ columns:
     title: sys.step.step
     desc: sys.step.description
     fk: sys.step.structure_id
-    # 这一列额外按「客户需求」筛选：只显示 sys.step.need_id 命中右侧所选需求的记录
+    # Extra filter on this column: only rows whose sys.step.need_id matches the requirement picked on the right
     req_field: sys.step.need_id
-    # 角色仅从上级专业分包读取，不写入工序细项。
+    # Role is read from the parent specialty subcontract and never written back to the step item.
     meta: [sys.step.description, sys.step.points, sys.step.status]
     inherit:
       - field: sys.subcontract.role
