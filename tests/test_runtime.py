@@ -20,6 +20,7 @@ from pages import Pages
 from cache import QueryCache
 from metrics import summarize, record
 import build_page
+from support import requires  # noqa: E402
 
 with patch.dict(os.environ, API_BASE_URL="https://example.invalid", CLIENT_TOKEN="mock-token"):
     import server
@@ -461,6 +462,7 @@ class MockServiceTests(unittest.TestCase):
                 status, _ = self._post(other + "config/init", {"version": version})
                 self.assertEqual(status, 404)
 
+    @requires("remote_config")
     def test_config_token_mask_and_reveal(self):
         import config_page
         import remote_config

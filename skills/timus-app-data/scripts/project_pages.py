@@ -7,6 +7,10 @@ import math
 import sys
 from pathlib import Path
 
+try:  # modules this tree keeps out of git; see runtime/ext.py
+    import overlay  # noqa: F401
+except ImportError:
+    pass
 from build_cred import read_connector, write_cred
 from pack_lib import value_text
 from skill_files import load_builder, read_template

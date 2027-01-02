@@ -13,6 +13,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+try:  # modules this tree keeps out of git; see runtime/ext.py
+    import overlay  # noqa: F401
+except ImportError:
+    pass
 from build_cred import read_connector
 from build_html import BuildError, render_html
 import data_backend

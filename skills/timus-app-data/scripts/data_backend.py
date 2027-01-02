@@ -20,6 +20,11 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote
 
+try:  # modules this tree keeps out of git; see runtime/ext.py
+    import overlay  # noqa: F401
+except ImportError:
+    pass
+
 from pack_lib import DEFAULT_SQLITE_PATH, key_of_source, load_config, number_text, value_text
 
 HERE = Path(__file__).resolve().parent

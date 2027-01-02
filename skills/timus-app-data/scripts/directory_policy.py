@@ -5,6 +5,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+try:  # modules this tree keeps out of git; see runtime/ext.py
+    import overlay  # noqa: F401
+except ImportError:
+    pass
 import timus_api
 from pack_lib import value_text
 

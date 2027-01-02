@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "timus-app-data" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import overlay  # noqa: E402,F401  -- adds the overlay directories before importing the pipeline
 
 import timus_api  # noqa: E402
 from pack_lib import load_pack, resolve_field, resolve_app, resolve_table  # noqa: E402

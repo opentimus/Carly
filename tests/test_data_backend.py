@@ -19,6 +19,8 @@ PACK = ROOT / "skills" / "timus-app-data" / "references" / "timus-team.yaml"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "runtime"))
 
+from support import requires  # noqa: E402
+
 import data_backend  # noqa: E402
 import import_sqlite  # noqa: E402
 from pack_lib import PackError, dump_config, load_config, parse_config_text, validate_config  # noqa: E402
@@ -316,6 +318,7 @@ class ReinitializeTests(unittest.TestCase):
             values.append(value)
         return values
 
+    @requires("sync_engine")
     def test_rebuilds_from_remote_and_resets_ids(self):
         import config_page
         import sync_engine
@@ -342,6 +345,7 @@ class ReinitializeTests(unittest.TestCase):
         self.assertIn("meta", state)
         self.assertIn("init", state)
 
+    @requires("sync_engine")
     def test_remote_failure_leaves_local_data_untouched(self):
         import config_page
         import sync_engine
@@ -354,6 +358,7 @@ class ReinitializeTests(unittest.TestCase):
         self.assertEqual(self.units(), ["OLD"])
         self.assertEqual(list(Path(self.temp.name).glob("reinit.sqlite.pre-init-*")), [])
 
+    @requires("sync_engine")
     def test_merge_failure_restores_the_backup(self):
         import config_page
         import sync_engine
@@ -376,6 +381,7 @@ class ReinitializeTests(unittest.TestCase):
         self.assertEqual(self.units(), ["OLD"])
         self.assertEqual(data_backend.database_overview(self.config)["total"], 2)
 
+    @requires("sync_engine")
     def test_requires_a_remote(self):
         import sync_engine
         self.config["init"]["sync"] = dict(self.config["init"]["sync"], enabled="false")
@@ -423,6 +429,7 @@ class ImportTests(unittest.TestCase):
 
 
 class SqliteServerTests(unittest.TestCase):
+    @requires("sync_engine")
     def test_status_reports_a_pull_in_progress(self):
         import config_page
         import sync_engine
@@ -615,6 +622,7 @@ class SqliteServerTests(unittest.TestCase):
                     config_page.sync(config_page.file_version(pack), APP, path=pack)
             self.assertEqual(pack.read_text(encoding="utf-8"), before)
 
+    @requires("sync_engine")
     @patch.dict(os.environ, REMOTE_ENV)
     def test_revision_queue_merges_and_flushes(self):
         import config_page
@@ -762,6 +770,7 @@ class LocalIdentityTests(unittest.TestCase):
             {"name": "sys.customer.channel"}]}, 1, 10)["data"]["rows"]
         self.assertEqual(rows[0]["payloadFieldList"][0]["value"][0]["text"], "Emoo")
 
+    @requires("sync_engine")
     def test_push_translates_the_local_link_and_defers_unknown_targets(self):
         import sync_engine
         app = self.config["metadata"]["apps"]["03.SPMP.TIMUS"]
@@ -788,6 +797,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.backend.mark_local_remote_id("SPMP", "sys.org", created["id"], "rec-1", "hash")
         self.assertEqual(self.backend.platform_no("sys.org", created["localId"]), "")
 
+    @requires("sync_engine")
     @patch.dict(os.environ, REMOTE_ENV)
     def test_drop_removes_one_stuck_revision(self):
         import sync_engine
@@ -798,6 +808,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(sync_engine.drop(self.config, revision_id)["dropped"], 0)
         self.assertEqual(len(self.backend.database_rows("SPMP", "sys.org", 1, 10)["rows"]), 1)
 
+    @requires("sync_engine")
     @patch.dict(os.environ, REMOTE_ENV)
     def test_delete_revision_keeps_the_local_id_after_the_row_is_gone(self):
         created = self.unit("A")["data"]
@@ -810,6 +821,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(row["remote_id"], "rec-7")
         self.assertEqual(row["local_id"], created["localId"])
 
+    @requires("sync_engine")
     @patch.dict(os.environ, REMOTE_ENV)
     def test_queue_rows_show_the_record_text_not_the_table_key(self):
         self.backend.add("SPMP", "sys.todo", {"payloadFieldList": [
@@ -818,6 +830,7 @@ class LocalIdentityTests(unittest.TestCase):
         self.assertEqual(row["table_key"], "sys.todo")
         self.assertEqual(row["title"], "把点数池配置同步给各组")
 
+    @requires("sync_engine")
     @patch.dict(os.environ, REMOTE_ENV)
     def test_queue_rows_carry_remote_and_local_ids(self):
         created = self.unit("A")["data"]

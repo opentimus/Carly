@@ -44,6 +44,10 @@ CUSTOMER, PROJECT, CHANNEL = "sys.customer", "sys.project", "sys.channel"
 PRICING, DUE = "sys.pricing", "sys.due"
 
 sys.path.insert(0, str(HERE))
+try:  # modules this tree keeps out of git; see runtime/ext.py
+    import overlay  # noqa: F401,E402
+except ImportError:
+    pass
 from build_cred import write_cred  # noqa: E402
 from build_html import BuildError, render  # noqa: E402
 from pack_lib import PackError, billing_item, load_pack, role_field, table_options  # noqa: E402

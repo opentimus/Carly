@@ -7,7 +7,6 @@ import hashlib
 import json
 from pathlib import Path
 import secrets
-import sys
 import threading
 from urllib.parse import quote, urlencode
 
@@ -22,7 +21,8 @@ except ImportError:
 
 SKILLS = Path(ROOT) / "skills"
 DATA = SKILLS / "timus-app-data"
-sys.path.insert(0, str(DATA / "scripts"))
+from ext import activate as _activate_modules
+_activate_modules()
 import build_page as build
 import config_page
 import page_i18n
